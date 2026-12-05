@@ -1,4 +1,3 @@
-/** Check https://github.com/svg/svgo#configuration for `svgoOptions` configuration. */
 export type IconSettings = {
   iconDir: string;
   svgoOptions: {

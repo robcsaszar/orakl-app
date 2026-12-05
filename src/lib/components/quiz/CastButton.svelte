@@ -6,7 +6,6 @@
 
   interface Props {
     size?: "sm" | "md";
-    /** "header": unstyled text-register recipe for header nav; "button": default filled Button. */
     register?: "button" | "header";
   }
 
@@ -72,7 +71,6 @@
         }
       }
     } catch {
-      // no active lobby or network error
     }
     return null;
   }

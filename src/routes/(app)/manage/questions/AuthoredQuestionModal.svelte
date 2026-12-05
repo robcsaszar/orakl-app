@@ -126,7 +126,7 @@ import { toIsoTimestamp } from "@orakl/shared";
 </script>
 
 {#snippet promoteIcon()}
-  <Icon name="confirm" size="sm" />
+  <Icon name="confirm" usage="app.authored-modal-promote" size="sm" />
 {/snippet}
 
 <ResponsiveOverlay
@@ -188,7 +188,7 @@ import { toIsoTimestamp } from "@orakl/shared";
     </h2>
 
     {#if detail.snapshot.mediaUrl && detail.snapshot.mediaType === "image"}
-      <QuestionMedia src={detail.snapshot.mediaUrl} />
+      <QuestionMedia src={detail.snapshot.mediaUrl} credit={detail.snapshot.mediaCredit} />
     {/if}
 
     {#if detail.matchItems}

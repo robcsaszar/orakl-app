@@ -96,6 +96,26 @@ describe("QuestionMedia report link", () => {
     });
     expect(screen.queryByRole("link", { name: "Report" })).toBeNull();
   });
+
+  it("shows a caption holding only the Report link for an uncredited image", () => {
+    const { container } = render(QuestionMedia, {
+      props: { src: "https://x.test/a.png", questionId: "q-42" },
+    });
+    const caption = container.querySelector("[data-image-credit]");
+    expect(caption).toHaveTextContent(/^\s*Report\s*$/);
+    const report = screen.getByRole("link", { name: "Report" });
+    expect(report).toHaveAttribute("href", "/report-image?question=q-42");
+    expect(report).toHaveAttribute("target", "_blank");
+    expect(report).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("renders no caption on the display for an uncredited image", () => {
+    const { container } = render(QuestionMedia, {
+      props: { src: "https://x.test/a.png", questionId: "q-42", compact: true },
+    });
+    expect(container.querySelector("[data-image-credit]")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
 });
 
 describe("QuestionMedia display variant", () => {

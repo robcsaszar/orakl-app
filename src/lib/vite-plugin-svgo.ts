@@ -25,11 +25,9 @@ export default function svgoPlugin(): Plugin {
           {
             name: "preset-default",
           } as PluginConfig,
-          // Remove viewBox attribute — we don't want to allow scaling of SVGs, only CSS size-* classes
+          // WHY: docs/adr/0038-media-and-theming-rules.md
           "removeViewBox",
-          // Strip hardcoded width/height — CSS size-* classes control dimensions
           "removeDimensions",
-          // Strip fill/color from child elements so currentColor cascades from root
           {
             name: "strip-child-fills",
             fn: () => ({
@@ -61,7 +59,6 @@ export default function svgoPlugin(): Plugin {
               },
             }),
           },
-          // Add fill="currentColor" to root <svg> if no fill is set
           {
             name: "add-current-color",
             fn: () => ({

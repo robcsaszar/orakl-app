@@ -1,13 +1,3 @@
-/**
- * DOM-drawing match-line helpers for image-matching questions. The pure
- * question rendering, validation, and styling helpers (`formatCorrectAnswer`,
- * `isAnswerCorrect`, `selectMatchItem`, `getAnswerButtonClass`,
- * `getMatchItemClass`, `getTrueFalseButtonClass`) live in
- * `@orakl/client-core`'s `question-helpers.ts` — this file holds only the
- * pieces that touch the DOM (`SVGSVGElement`, `HTMLElement`, `document`),
- * which can't move into that framework-neutral package.
- */
-
 import { splitMatchPair } from "@orakl/client-core";
 
 function makeMatchPath(
@@ -52,9 +42,7 @@ function makeMatchPath(
   }
 }
 
-/** Draw animated bezier lines between correct (and wrong) match pairs.
- *  Colors must be resolved by the caller from CSS custom properties to avoid
- *  reading mid-transition computed styles off the buttons. */
+// WHY: docs/adr/0037-game-and-question-rules.md
 export function drawMatchLines(
   container: HTMLElement,
   correctAnswerId: string,
@@ -71,8 +59,6 @@ export function drawMatchLines(
   const svgRect = container.getBoundingClientRect();
   const [correctLeft, correctRight] = splitMatchPair(correctAnswerId);
 
-  // "" right half means the correct answer's pipe separator is missing
-  // (see splitMatchPair's JSDoc) — no pair to draw.
   if (correctRight) {
     const b1c = container.querySelector(
       `[data-match-left="${correctLeft}"]`,
@@ -99,7 +85,6 @@ export function drawMatchLines(
   }
 }
 
-/** Draw a confirmed pending-selection bezier (both sides chosen, awaiting reveal). */
 export function drawPendingLine(
   container: HTMLElement,
   leftItem: string,
@@ -121,7 +106,6 @@ export function drawPendingLine(
   if (b1 && b2) makeMatchPath(svg, svgRect, b1, b2, color, {});
 }
 
-/** Draw a transient hover-preview line into a dedicated SVG overlay. */
 export function drawHoverLine(
   container: HTMLElement,
   hoverSvg: SVGSVGElement,

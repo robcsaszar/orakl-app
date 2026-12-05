@@ -6,11 +6,6 @@ const G = 9.81;
 const MAX_ROLL = 1.0;
 const B = new Float32Array(9);
 
-/**
- * Structure-of-arrays storage for one group of birds. Events write positions
- * (kinematic) or accelerations (steering); `integrate` / `follow` keep the
- * velocity, bank angle and wingbeat phase the renderer reads.
- */
 export class Flock {
   readonly n: number;
   readonly species: Species;
@@ -23,19 +18,13 @@ export class Flock {
   readonly ax: Float32Array;
   readonly ay: Float32Array;
   readonly az: Float32Array;
-  /** Wingbeat phase, radians. */
   readonly phase: Float32Array;
-  /** 0 = gliding pose, 1 = full wingbeat. */
   readonly flap: Float32Array;
-  /** Bank angle about the forward axis, radians; positive = left wing down. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   readonly roll: Float32Array;
-  /** 0 = wings spread, 1 = tucked for a stoop. */
   readonly tuck: Float32Array;
-  /** Body size relative to the species, ~0.9–1.1. */
   readonly size: Float32Array;
-  /** Wingbeat rate relative to the species, ~0.9–1.12. */
   readonly tempo: Float32Array;
-  /** Temperament: how readily this bird glides or dawdles, ~0.5–1.6. */
   readonly habit: Float32Array;
 
   constructor(n: number, species: Species) {
@@ -59,7 +48,6 @@ export class Flock {
     this.habit = new Float32Array(n).fill(1);
   }
 
-  /** Gives every bird its own size, beat and temperament. */
   vary(rng: Rng): void {
     for (let i = 0; i < this.n; i++) {
       this.size[i] = rng.range(0.9, 1.1);
@@ -68,7 +56,6 @@ export class Flock {
     }
   }
 
-  /** Applies accumulated acceleration, clamps speed, moves, banks and clears the accumulator. */
   integrate(i: number, dt: number, minSpeed: number, maxSpeed: number): void {
     let vx = this.vx[i] + this.ax[i] * dt;
     let vy = this.vy[i] + this.ay[i] * dt;
@@ -98,7 +85,6 @@ export class Flock {
     this.beat(i, dt);
   }
 
-  /** Moves a bird to a kinematic position, deriving velocity and bank from the motion. */
   follow(i: number, x: number, y: number, z: number, dt: number): void {
     const nvx = (x - this.px[i]) / dt;
     const nvy = (y - this.py[i]) / dt;
@@ -116,7 +102,6 @@ export class Flock {
     this.beat(i, dt);
   }
 
-  /** Places a bird with a velocity, no history (spawn). */
   place(
     i: number,
     x: number,
@@ -141,7 +126,6 @@ export class Flock {
     az: number,
     dt: number,
   ): void {
-    // Lateral acceleration along the right vector sets the bank.
     basis(this.vx[i], this.vy[i], this.vz[i], B);
     const lat = ax * B[3] + ay * B[4] + az * B[5];
     let target = Math.atan(-lat / G);
@@ -158,13 +142,8 @@ export class Flock {
   }
 }
 
-/** Bank beyond which a large bird stops beating and rides the turn. */
 const TURN_GLIDE = 0.3;
 
-/**
- * Eases a flap amount toward a target (1 = beating, 0 = gliding). Species
- * that glide in turns hold their wings still once banked past `TURN_GLIDE`.
- */
 export function easeFlap(
   flock: Flock,
   i: number,

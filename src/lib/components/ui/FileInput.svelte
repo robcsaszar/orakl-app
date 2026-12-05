@@ -15,16 +15,12 @@
     ...props
   }: {
     id: string;
-    /** Visible prompt — becomes the control's accessible name */
     label: string;
     name?: string;
     accept?: string;
-    /** Fired on both a picked file and a dropped file */
     onfiles?: (files: FileList) => void;
-    /** Full drop-target panel instead of a compact button-like row */
     dropzone?: boolean;
     class?: string;
-    /** Hint text under the label */
     children?: Snippet;
   } & Omit<HTMLInputAttributes, "id" | "name" | "type" | "accept" | "class" | "files" | "onchange"> = $props();
 

@@ -14,7 +14,6 @@ export interface LobbyPlayer {
   role: "player" | "observer";
   isEditing?: boolean;
   editedNickname?: string;
-  /** True only for the curator's own row (playing curator, ADR 0019). */
   isCurator?: true;
 }
 
@@ -26,7 +25,6 @@ export interface CuratorPlayer {
   status: PlayerStatus;
   role?: "player" | "observer";
   hasAnswered?: boolean;
-  /** True only for the curator's own row (playing curator, ADR 0019). */
   isCurator?: true;
 }
 
@@ -44,9 +42,8 @@ export interface CuratorQuestion {
   mediaCredit?: MediaCredit;
 }
 
-/** Question sent to player client — no isCorrect field (anti-cheat) */
+// WHY: docs/adr/0036-wire-protocol-rules.md
 export interface GameQuestion {
-  /** Live `questions` table id — see GameQuestionMessage in @orakl/protocol's ws.ts. */
   questionId: string;
   questionIndex: number;
   totalQuestions: number;

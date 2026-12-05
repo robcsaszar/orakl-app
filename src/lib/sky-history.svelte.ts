@@ -1,12 +1,9 @@
-/** One change, and the thing as it stood after it. */
 export interface Change {
   label: string;
-  /** When, in ms since the epoch. */
   at: number;
   state: string;
 }
 
-/** A thing's changes in order, from the state it started in. `at` points at the change it stands on, -1 for the start. */
 interface Timeline {
   base: string;
   changes: Change[];
@@ -14,16 +11,9 @@ interface Timeline {
 }
 
 const HISTORY_CAP = 60;
-/** Changes with the same label this close together are one change: a slider dragged, not forty steps. */
 const MERGE_MS = 1500;
-/** How long after the last change the history is written to storage, ms. */
 const WRITE_AFTER_MS = 400;
 
-/**
- * Undo history for things known by a numeric id, kept in localStorage under
- * `store`. `snapshot` gives a thing as text to compare and restore; `restore`
- * puts that text back.
- */
 export function createHistory(
   store: string,
   snapshot: (id: number) => string,
@@ -34,7 +24,6 @@ export function createHistory(
 
   let pending: ReturnType<typeof setTimeout> | undefined;
 
-  /** Writes the history out now, if a write is waiting. */
   function flush() {
     if (pending === undefined) return;
     clearTimeout(pending);
@@ -42,18 +31,17 @@ export function createHistory(
     try {
       localStorage.setItem(store, JSON.stringify([...timelines]));
     } catch {
-      // storage full or blocked: the history lasts for this visit
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     }
   }
 
-  // A dragged slider logs many times a second, and the history is large: it is written once the hand rests.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   function persist() {
     version.n++;
     clearTimeout(pending);
     pending = setTimeout(flush, WRITE_AFTER_MS);
   }
 
-  /** Moves a thing to the state after change `index`, or to its start for -1. */
   function goTo(id: number, index: number) {
     const t = timelines.get(id);
     if (!t || index < -1 || index >= t.changes.length) return;
@@ -66,7 +54,6 @@ export function createHistory(
     snapshot,
     goTo,
     flush,
-    /** Reads the kept history back in; call once the things themselves are loaded. */
     load() {
       flush();
       timelines.clear();
@@ -74,7 +61,7 @@ export function createHistory(
         for (const [id, timeline] of JSON.parse(
           localStorage.getItem(store) ?? "[]",
         ) as [number, Timeline][]) {
-          // A timeline only holds if the thing still stands where it says.
+          // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
           const now =
             timeline.at < 0
               ? timeline.base
@@ -82,15 +69,10 @@ export function createHistory(
           if (now === snapshot(id)) timelines.set(id, timeline);
         }
       } catch {
-        // nothing kept, or not readable
+        // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       }
       version.n++;
     },
-    /**
-     * Records a change that has just been made: `before` is the snapshot from
-     * before it. Changes that were undone past are dropped, as in any undo
-     * history.
-     */
     log(id: number, label: string, before: string) {
       const state = snapshot(id);
       if (state === before) return;
@@ -102,7 +84,6 @@ export function createHistory(
       if (last && last.label === label && now - last.at < MERGE_MS) {
         last.state = state;
         last.at = now;
-        // A change taken straight back (a slider dragged out and home again) is no change.
         const prior = t.at > 0 ? (t.changes[t.at - 1] as Change).state : t.base;
         if (state === prior) {
           t.changes.pop();
@@ -118,22 +99,18 @@ export function createHistory(
     },
     undo: (id: number) => goTo(id, (timelines.get(id)?.at ?? -1) - 1),
     redo: (id: number) => goTo(id, (timelines.get(id)?.at ?? -1) + 1),
-    /** Forgets one thing's changes; the thing stays as it is. */
     clear(id: number) {
       timelines.delete(id);
       persist();
     },
-    /** Forgets every change. */
     clearAll() {
       timelines.clear();
       persist();
     },
-    /** The ids of the things that have changes. */
     ids(): number[] {
       void version.n;
       return [...timelines.keys()];
     },
-    /** A thing's changes, and which one it stands on (-1 for its start). */
     of(id: number): { changes: readonly Change[]; at: number } {
       void version.n;
       const t = timelines.get(id);

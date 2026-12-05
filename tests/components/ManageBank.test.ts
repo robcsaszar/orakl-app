@@ -51,7 +51,9 @@ const CATEGORIES = [
   { id: "cat-his", name: "History", count: 3 },
 ];
 
-function renderBank(props: Partial<{ q: string; category: string }> = {}) {
+function renderBank(
+  props: Partial<{ initial: typeof ROWS; q: string; category: string }> = {},
+) {
   return render(ManageBank, {
     props: {
       initial: ROWS,
@@ -144,6 +146,54 @@ describe("ManageBank", () => {
       "Who forged Mjolnir?",
     );
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+  });
+
+  it("offers Delete on built-in rows only", async () => {
+    const { unmount } = renderBank({
+      initial: [{ ...ROWS[0], id: "q-3", source: "promoted" as const }],
+    });
+    await settle();
+    expect(
+      screen.getAllByRole("button", { name: "Edit question" }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: "Delete question" }),
+    ).toBeNull();
+    unmount();
+
+    renderBank({ initial: [ROWS[0]] });
+    await settle();
+    expect(
+      screen.getAllByRole("button", { name: "Delete question" }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("asks twice, then DELETEs the question and drops its row", async () => {
+    const fetchMock = mockFetch();
+    const user = userEvent.setup();
+    renderBank();
+    await settle();
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Delete question" })[0],
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText("Delete question?")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Click again to delete this question",
+      }),
+    );
+
+    await vi.waitFor(() =>
+      expect(screen.queryByText("Which Norse god forged Mjolnir?")).toBeNull(),
+    );
+    expect(fetchMock).toHaveBeenCalledWith("/api/manage/bank/q-1", {
+      method: "DELETE",
+    });
+    expect(screen.getAllByText("Order these emperors").length).toBeGreaterThan(
+      0,
+    );
   });
 
   it("puts the category filter in the URL and returns to page 1", async () => {

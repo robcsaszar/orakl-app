@@ -15,10 +15,7 @@
     progress?: number;
     mode?: string;
     strikes?: number;
-    /** Points just earned this round — drives the delta cue + step-up count
-     *  instead of an instant jump (IdentityPill). */
     lastPointsEarned?: number;
-    /** Prototype toggle (mimic mode) for the IdentityPill layout. */
     pillVariant?: 1 | 2 | 3;
   }
 
@@ -33,7 +30,6 @@
 </script>
 
 {#if hasIdentity}
-  <!-- Rich layout: optional progress bar + identity pill + badges -->
   <div class="flex flex-col gap-8">
     <IdentityPill
       avatarSrc={data.avatarSrc}
@@ -45,7 +41,6 @@
       variant={data.pillVariant}
     />
 
-    <!-- Badges -->
     <div class="flex flex-col gap-4">
       <QuestionBadges difficulty={data.difficulty} categoryLabel={data.categoryLabel} />
       {#if data.progress !== undefined}
@@ -54,7 +49,6 @@
     </div>
   </div>
 {:else}
-  <!-- Generic layout: counter + badges (curator / display / multiplayer) -->
   <div class="flex flex-col gap-4">
     <div class="flex items-center justify-between gap-2">
       {#if data.counter}

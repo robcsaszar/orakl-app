@@ -1,13 +1,10 @@
 import { untrack } from "svelte";
 
-const DRAG_THRESHOLD = 4; // px — below this, treat as a click, not a drag
+const DRAG_THRESHOLD = 4;
 const EDGE_MARGIN = 16;
 const SETTLE_MS = 300;
 
-// Same curve as the old `cubic-bezier(0.32,0.72,0,1)` CSS transition, but
-// evaluated in JS so the post-drop "settle" animation can drive `transform`
-// every frame itself — see the note on `_snapToEdge` for why this replaced
-// a CSS transition entirely, not just a differently-sequenced one.
+// WHY: docs/adr/0041-client-session-state-rules.md
 function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
   const cx = 3 * x1;
   const bx = 3 * (x2 - x1) - cx;
@@ -49,12 +46,7 @@ const SETTLE_EASE = cubicBezier(0.32, 0.72, 0, 1);
 
 type Vec = { x: number; y: number };
 
-/** Tweens `from` -> `to` over `duration`ms via `requestAnimationFrame`,
- *  calling `onUpdate` every frame and `onComplete` once at the end. Returns
- *  a cancel function. JS-driven (not a CSS transition) specifically so the
- *  animated value is always whatever the last `onUpdate` call set it to —
- *  there's no separate "arm the transition" step that a browser could ever
- *  misattribute to a stale earlier value (see `_snapToEdge`). */
+// WHY: docs/adr/0041-client-session-state-rules.md
 function animateVector(
   from: Vec,
   to: Vec,
@@ -77,29 +69,7 @@ function animateVector(
   return () => cancelAnimationFrame(frame);
 }
 
-/**
- * Free-drag + edge-snap engine for a `position:fixed` FAB, shared by
- * DevToolbar and FeedbackWidget (previously two near-identical copies of
- * this pointer/snap/persist logic). One instance per FAB.
- *
- * Position model: `x`/`y` is the resting spot (changed only when a drag or
- * settle ends), `offsetX`/`offsetY` is the live delta on top of it (from an
- * active drag, or from the post-drop settle tween) — always applied via
- * `transform`, never `left`/`top`, and `left`/`top`'s CSS `transition` is
- * always `none`. Earlier versions animated the settle with a one-shot CSS
- * transition on `left`/`top` instead, toggling `transition` on in the same
- * update that first moved `left`/`top` to the drop point — which the browser
- * reads as "transition-property just changed AND `left` changed", so it
- * animated `left` from its *pre-drag* value, producing a visible flash back
- * to the old resting corner before the (separately, correctly) rAF'd snap.
- * Driving the whole settle through `transform` via JS instead (this file's
- * `animateVector`) removes the CSS transition engine from the picture
- * entirely, so there's no stale-value misattribution to guard against.
- *
- * `x`/`y` start `null` so a consumer can CSS-anchor the FAB to a corner
- * until the user's first drag — or call `restore()` with a fallback to
- * place it eagerly instead.
- */
+// WHY: docs/adr/0041-client-session-state-rules.md
 export class DraggableFab {
   x = $state<number | null>(null);
   y = $state<number | null>(null);
@@ -122,9 +92,6 @@ export class DraggableFab {
     this._storageKey = storageKey;
   }
 
-  /** Restore a persisted position once. If nothing was persisted and
-   *  `fallback` is given, use it instead — called lazily so the fallback
-   *  can measure the real element (e.g. `offsetWidth`) once it exists. */
   restore(fallback?: () => { x: number; y: number }) {
     if (this._restored) return;
     this._restored = true;
@@ -136,9 +103,7 @@ export class DraggableFab {
         this.y = p.y;
         return;
       }
-    } catch {
-      /* ignore */
-    }
+    } catch {}
     if (fallback) {
       const p = fallback();
       this.x = p.x;
@@ -146,16 +111,7 @@ export class DraggableFab {
     }
   }
 
-  /** Keep a resting position on-screen across viewport resizes — call from
-   *  an `$effect` that reacts to viewport width/height. No-op while still
-   *  CSS-anchored (`x`/`y` null).
-   *
-   *  Wrapped in `untrack` because it reads (and sometimes writes) `x`/`y` —
-   *  without it, the calling `$effect` would pick up `x`/`y` as *its own*
-   *  dependencies and re-run on every drag/settle position update, not just
-   *  real resizes. That previously clamped the settle tween's base back
-   *  in-bounds mid-flight the instant a drop landed off-screen (which the
-   *  tween is supposed to correct smoothly on its own), corrupting it. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   clampToViewport(
     el: HTMLElement,
     vw: number,
@@ -179,13 +135,7 @@ export class DraggableFab {
     const rect = el.getBoundingClientRect();
 
     if (this._cancelSettle) {
-      // Grabbing mid-settle: cancel the tween and re-home the base to the
-      // element's actual current on-screen position (which already accounts
-      // for whatever the tween's live offset was) so the drag picks up from
-      // exactly where it visually is, with zero jump. A plain tap/drag that
-      // *isn't* interrupting a settle leaves `x`/`y` untouched — otherwise
-      // every tap would permanently convert a still CSS-anchored FAB (`x`
-      // null) to a JS-pixel-positioned one for no reason.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       this._cancelSettle();
       this._cancelSettle = null;
       this.isSettling = false;
@@ -205,8 +155,6 @@ export class DraggableFab {
     el.setPointerCapture(e.pointerId);
   }
 
-  /** Returns true exactly once per gesture, the frame the drag threshold is
-   *  first crossed — lets a caller react (e.g. close an open panel). */
   onPointerMove(e: PointerEvent): boolean {
     if (e.pointerId !== this._pointerId || !this.isDragging) return false;
     const dx = e.clientX - this._startPx;
@@ -219,9 +167,6 @@ export class DraggableFab {
     return crossedThreshold;
   }
 
-  /** Ends the gesture: snaps to the nearest edge if it was a real drag.
-   *  Returns "tap" for a plain click/tap so the caller decides what that
-   *  means (open a panel, toggle, cancel picking, etc). */
   onPointerUp(e: PointerEvent): "tap" | "drag" | "ignored" {
     if (e.pointerId !== this._pointerId) return "ignored";
     const el = e.currentTarget as HTMLElement;
@@ -238,9 +183,7 @@ export class DraggableFab {
     return "drag";
   }
 
-  /** Force-end an in-progress drag with no matching pointerup — e.g. on
-   *  window `blur` (alt-tab, a native dialog stealing focus mid-drag), where
-   *  the pointer never actually releases so pointer capture doesn't help. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   forceEnd(el: HTMLElement | undefined) {
     if (this._pointerId === -1) return;
     this._pointerId = -1;
@@ -296,12 +239,7 @@ export class DraggableFab {
     ];
     const target = candidates.reduce((a, b) => (a.d < b.d ? a : b)).snap();
 
-    // Re-base to the current visual spot, offset folded to zero — pure
-    // arithmetic (curX = old base + old offset), and `transition` is always
-    // "none" on this class's styles, so this can never trigger a CSS
-    // animation no matter how the DOM update batches. Only *then* does the
-    // settle tween below carry `offset` from 0 up to `target - curX`, i.e.
-    // it always animates from wherever the drag actually ended.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     this.x = curX;
     this.y = curY;
     this.offsetX = 0;
@@ -329,19 +267,10 @@ export class DraggableFab {
 
     try {
       sessionStorage.setItem(this._storageKey, JSON.stringify(target));
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   }
 
-  /** Inline style for a `position:fixed` element resting at `x`/`y` (or still
-   *  CSS-anchored, if null) with the live drag/settle delta layered on via
-   *  `transform`. `right`/`bottom` are explicitly cancelled once `x`/`y` are
-   *  set — a leftover CSS-anchored `bottom`/`right` combined with a new
-   *  `top`/`left` would over-constrain the box and stretch it to fill the
-   *  gap instead of sizing to content. `transition` is always `none`: every
-   *  bit of motion, drag or settle, is a per-frame `transform` write, never
-   *  a CSS-transitioned `left`/`top`. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   style(cursor: string): string {
     const transform = `transform:translate(${this.offsetX}px,${this.offsetY}px);`;
     if (this.x !== null && this.y !== null) {

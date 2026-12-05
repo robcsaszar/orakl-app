@@ -25,12 +25,10 @@
     class: className = "",
     onchange,
   }: {
-    /** Accessible name. The switch carries no visible text of its own. */
     label: string;
     checked?: boolean;
     disabled?: boolean;
     class?: string;
-    /** Receives the state the switch is being moved to. */
     onchange?: (checked: boolean) => void;
   } = $props();
 
@@ -63,10 +61,7 @@
     onchange?.(!checked);
   }}
 >
-  <!-- Travel is the track's inner width less the thumb: the 44px track less
-       4px of border and 8px of padding leaves 32px, less the 16px thumb = 16px.
-       Transform, never `left` — DESIGN.md keeps layout properties out of
-       micro-interactions. -->
+  <!-- WHY: docs/adr/0042-interface-component-rules.md -->
   <span
     class="size-4 rounded-[0.3rem] corner-shape-squircle transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none {checked
       ? 'translate-x-4 bg-background'

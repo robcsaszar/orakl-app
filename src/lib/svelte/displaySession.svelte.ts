@@ -1,11 +1,3 @@
-/**
- * Deep, socket-free controller behind DisplayReceiver.svelte — mirrors
- * curatorPlaySession.svelte.ts's shape: owns the WS session lifecycle and the
- * `ServerMessage` routing table for the projector/display actor. The
- * component reads `state`; every side effect (socket, fetch) is injected so
- * this is testable with a fake session and no DOM.
- */
-
 import {
   applyQuestionDisplay,
   compensateForLag,
@@ -34,13 +26,9 @@ export type DisplayView =
   | "round-results"
   | "final";
 
-/** Socket health: "reconnecting" while the socket reopens, "lost" once the
- *  server refuses it or the reopen budget runs out. */
 export type DisplayConnection = "live" | "reconnecting" | "lost";
 
-/** Pause between reopen attempts after the server reports no lobby. */
 export const NO_LOBBY_RETRY_MS = 15_000;
-/** Reopen attempts after the server reports no lobby. */
 export const NO_LOBBY_MAX_RETRIES = 20;
 
 const LINK_EXPIRED_COPY =
@@ -48,7 +36,6 @@ const LINK_EXPIRED_COPY =
 const UNREACHABLE_COPY =
   "The quiz is not reachable right now. Reload to try again.";
 
-/** Copy for a `lobby:ended` reason. */
 function endedCopy(reason: string | undefined): string {
   if (reason === "no_lobby") return "The quiz is not reachable right now.";
   if (reason === "moderated") return "An admin closed the quiz.";
@@ -56,16 +43,12 @@ function endedCopy(reason: string | undefined): string {
 }
 
 export interface DisplaySessionOptions {
-  /** Mock (dev fixture) mode — the socket is never opened; DisplayReceiver.svelte
-   *  feeds curatorStore + URL params through {@link DisplaySession.applyMockState}. */
   mock: boolean;
   displayToken: string;
-  /** Test seam: socket factory (defaults to the real WS-backed session). */
   createSession?: typeof createPlayerSession;
   fetchImpl?: typeof fetch;
 }
 
-/** Snapshot DisplayReceiver derives from curatorStore + URL params in mock mode. */
 export interface MockDisplayState {
   view: DisplayView;
   question: GameQuestionMessage | null;
@@ -93,11 +76,11 @@ export interface DisplaySession {
     correctAnswerId: string;
     playerAnswerMap: Record<string, string>;
     answerRevealed: boolean;
-    /** The curator's explanation, withheld until the round-result message (map #912). */
+    // WHY: docs/adr/0041-client-session-state-rules.md
     postAnswerNote?: string;
     players: Player[];
     answeredPlayerIds: Set<string>;
-    /** Answered tally: the id set's size, or the server's count on a replay that carries no ids. */
+    // WHY: docs/adr/0041-client-session-state-rules.md
     answeredCount: number;
     sortedPlayers: Player[];
     roleSelectionActive: boolean;
@@ -107,19 +90,16 @@ export interface DisplaySession {
     initError: string | null;
     isIntermission: boolean;
     lobbyEnded: boolean;
-    /** Notice shown while `lobbyEnded`. */
     endedMessage: string;
     connection: DisplayConnection;
     lobbyCode: string | null;
   };
-  /** Apply mock-mode state snapshot (curatorStore + URL params). No-op when not mock. */
   applyMockState(mock: MockDisplayState): void;
-  /** Load current game state and open the socket. No-op in mock mode. */
   connect(): Promise<void>;
   destroy(): void;
 }
 
-/** Unverified read of `lobbyCode` from a signed token's payload segment. */
+// WHY: docs/adr/0041-client-session-state-rules.md
 function lobbyCodeFromToken(token: string): string | null {
   try {
     const payload = token.split(".")[0] ?? "";
@@ -172,13 +152,10 @@ export function createDisplaySession(
   });
 
   let session: PlayerSession | null = null;
-  /** A frame other than the lobby:update replay has arrived on this connection. */
   let frameSeen = false;
   let noLobbyTimer: ReturnType<typeof setInterval> | null = null;
-  /** Waiting-view reset held back by a replay's opening lobby:update; a game
-   *  frame later in the same replay cancels it. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   let pendingReset: ReturnType<typeof setTimeout> | null = null;
-  /** The token the last socket opened with; a no_lobby retry reuses it. */
   let socketToken: string | null = null;
 
   function stopNoLobbyRetry() {
@@ -186,9 +163,7 @@ export function createDisplaySession(
     noLobbyTimer = null;
   }
 
-  /** Opens a fresh socket every NO_LOBBY_RETRY_MS, NO_LOBBY_MAX_RETRIES times
-   *  in all: the server closes a no_lobby socket, so the socket's own reopen
-   *  is not used. A repeat notice keeps the running budget. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   function startNoLobbyRetry() {
     if (noLobbyTimer) return;
     let attempts = 0;
@@ -217,7 +192,6 @@ export function createDisplaySession(
     state.currentView = "question";
     state.isIntermission = false;
     state.currentQuestion = msg;
-    // applyQuestionDisplay mutates a context-like object; adapt it
     const ctx = {
       questionType: "text_choice" as QuestionType,
       answers: [] as { id: string; text: string }[],
@@ -250,7 +224,7 @@ export function createDisplaySession(
   function showFinalScores(msg: GameFinalScoresMessage) {
     state.players = msg.players;
     updateSortedPlayers();
-    // A stop from intermission sends no game:resume; final scores end the pause.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     state.isIntermission = false;
     state.currentView = "final";
   }
@@ -261,11 +235,7 @@ export function createDisplaySession(
       state.totalQuestions = msg.totalQuestions;
     },
     onLobbyUpdate(msg) {
-      // A replay opens with this frame. A lobby-phase snapshot sends nothing
-      // after it, so a game view still showing means the lobby was reset while
-      // the socket was down; a mid-game snapshot follows it with game frames in
-      // the same burst, so the reset waits for the next task and a game frame
-      // cancels it.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (!frameSeen && state.currentView !== "waiting" && !pendingReset) {
         pendingReset = setTimeout(() => {
           pendingReset = null;
@@ -276,11 +246,10 @@ export function createDisplaySession(
         }, 0);
       }
       state.players = [...(msg.players || [])];
-      // Curator's live "Update quiz" edit — only carried when the server sent
-      // meta, so a frame without it can't clobber the waiting view's title.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (msg.quizName !== undefined) {
         state.quizName = msg.quizName;
-        // A cleared description arrives as an absent key.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         state.description = msg.description ?? "";
       }
     },
@@ -295,7 +264,6 @@ export function createDisplaySession(
       showQuestion(msg);
     },
     onTick(msg) {
-      // Ignore ticks while paused so the frozen timer doesn't keep counting.
       if (state.isIntermission) return;
       state.timeRemaining = compensateForLag(msg.timeRemaining, msg.serverTs);
     },
@@ -309,15 +277,13 @@ export function createDisplaySession(
       state.lobbyEnded = true;
       state.endedMessage = endedCopy(msg.reason);
       if (msg.reason === "no_lobby") {
-        // After a restart the snapshot may rehydrate: this socket is closed
-        // by the server, so a fresh one is opened on a timer.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         session?.destroy();
         session = null;
         startNoLobbyRetry();
         return;
       }
-      // Terminal: tear down the socket so it stops reconnecting into a dead
-      // lobby, and show an ended notice instead of a frozen last frame.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       stopNoLobbyRetry();
       session?.destroy();
       session = null;
@@ -363,7 +329,6 @@ export function createDisplaySession(
   };
 
   function handleMessage(msg: ServerMessage) {
-    // A frame after a no_lobby notice means the lobby is back.
     if (state.lobbyEnded && session && msg.type !== "lobby:ended") {
       stopNoLobbyRetry();
       state.lobbyEnded = false;
@@ -377,10 +342,7 @@ export function createDisplaySession(
     session?.destroy();
     socketToken = token;
     frameSeen = false;
-    // The projector is cross-device with no cookie → first-frame token auth.
-    // The lobby code rides the upgrade URL so a non-owner machine can
-    // fly-replay the socket before the handshake (ADR 0024); the server still
-    // verifies the token itself.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     session = createSession(
       {
         onMessage: (msg) => handleMessage(msg as ServerMessage),
@@ -393,8 +355,7 @@ export function createDisplaySession(
           }
         },
         onFatal(info) {
-          // A refused token (1008) is final; the socket giving up on an
-          // unreachable server is not the link's fault.
+          // WHY: docs/adr/0041-client-session-state-rules.md
           stopNoLobbyRetry();
           state.lobbyEnded = false;
           state.connection = "lost";
@@ -411,7 +372,7 @@ export function createDisplaySession(
     state,
 
     async connect() {
-      if (mock) return; // layout seeds curatorStore; no API/SSE needed
+      if (mock) return;
 
       if (!displayToken) {
         state.initError = "No display token provided";

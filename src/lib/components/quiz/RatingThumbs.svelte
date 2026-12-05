@@ -12,7 +12,6 @@
   }: {
     rating: RatingState;
     onrate: (rating: QuestionRating) => void;
-    /** Rendered between the thumbs (e.g. the timer ring). */
     children?: Snippet;
   } = $props();
 
@@ -21,7 +20,6 @@
     { value: "up", label: "Good question", icon: "rate-up" },
   ] as const;
 
-  // The ✗ clears RATING_ERROR_MS after its ack; a new ack restarts the clock.
   let errorShownSeq = $state<number | null>(null);
   $effect(() => {
     const result = rating.result;
@@ -52,7 +50,7 @@
         type="button"
         variant="outline"
         intent="icon"
-        iconBefore={state === "ok" ? "confirm" : state === "error" ? "failed" : thumb.icon}
+        iconBefore={state === "ok" ? "confirm" : state === "error" ? "failed" : thumb.icon} iconUsage="game.rating-thumb"
         class={cn(
           rating.pending === thumb.value && "opacity-50",
           state === "ok" && "border-success text-success",

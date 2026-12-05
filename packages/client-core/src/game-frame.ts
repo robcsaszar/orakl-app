@@ -1,11 +1,3 @@
-/**
- * One frame dispatcher for all three actors (player, curator, display).
- * Pure — no Svelte imports. Each actor's session module supplies a
- * `GameFrameSink` (the subset of callbacks it cares about) and calls
- * `dispatchGameFrame` from its socket's `onMessage`, instead of hand-rolling
- * an if/else chain over `msg.type` per actor.
- */
-
 import type {
   GameErrorMessage,
   GameFinalScoresMessage,
@@ -37,8 +29,6 @@ import type {
   ServerMessage,
   SessionTokenMessage,
 } from "@orakl/protocol";
-/** One optional callback per `ServerMessage` variant. A consumer implements
- *  only the rows it needs — everything else silently no-ops. */
 export interface GameFrameSink {
   onJoinAccepted?(msg: JoinAcceptedMessage): void;
   onJoinRejected?(msg: JoinRejectedMessage): void;
@@ -70,11 +60,6 @@ export interface GameFrameSink {
   onLastCallCancelled?(msg: GameLastCallCancelledMessage): void;
 }
 
-/**
- * Single exhaustive switch on `msg.type`, routing to the matching optional
- * sink callback. Actor-specific behaviour lives in each actor's sink, not
- * here — the dispatcher stays actor-agnostic.
- */
 export function dispatchGameFrame(
   msg: ServerMessage,
   sink: GameFrameSink,

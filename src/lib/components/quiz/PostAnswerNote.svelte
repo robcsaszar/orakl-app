@@ -4,7 +4,6 @@
 
   interface Props {
     note: string;
-    /** "display" renders at the large display-mode text scale used when QuizDisplay is in display mode. */
     variant?: "default" | "display";
   }
 

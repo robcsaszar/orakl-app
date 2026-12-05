@@ -1,33 +1,5 @@
 <script lang="ts" generics="Row">
-  /**
-   * Shared table-or-cards wrapper. Below the `sm` breakpoint the device
-   * default is cards, above it the table; a "Show as cards" Switch above the
-   * rows overrides the default at every width and the choice is remembered
-   * per viewer under the persistent `orakl-table-layout` key. Owns the
-   * themed card shell and grid icons around `SvGrid`, the mount skeleton,
-   * the empty message, and a controlled Previous/Next pager over rows the
-   * page has already paginated server-side. A grid with no `card` snippet
-   * always renders the table and shows no Switch. In card mode, when at
-   * least one column sorts, a "Sort by" Select above the rows reorders a
-   * copy of the current page's cards; the table branch sorts itself via
-   * SvGrid and never shows the Select. A `cardHeader` snippet sits at the
-   * left of that same row, in card mode only — the page's own control
-   * (e.g. a select-all with no column to live in).
-   *
-   * SvGrid pass-through: named props would duplicate every SvGrid prop a
-   * page needs (`initialColumnPinning`, `columnVirtualization`, `filterMode`,
-   * ...), so `svgrid` is a bag spread onto `<SvGrid>` instead of one named
-   * prop per option. Typed as `SvGridPassthroughProps` (the stub's SvGrid
-   * props minus what this wrapper hard-wires), so a misspelled key fails
-   * to compile instead of reaching SvGrid silently.
-   *
-   * Pager: `total` given ⇒ "Showing a–b of n", Next disabled on the last
-   * page. `total` omitted ⇒ `Page {page}`, Next disabled on
-   * `hasMore === false`; if `hasMore` is also omitted there is no signal a
-   * further page exists, so Next is disabled rather than guessed open.
-   * `busy` ORs into both buttons' `disabled`, for a page still loading its
-   * next rows.
-   */
+  // WHY: docs/adr/0042-interface-component-rules.md
   import type { Snippet } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { SvGrid, type ColumnDef, type TableFeatures, type SvGridPassthroughProps } from "@svgrid/grid";
@@ -64,43 +36,25 @@
     columns: ColumnDef<TableFeatures, Row>[];
     features: TableFeatures;
     getRowId: (row: Row) => string;
-    /** Accessible name for the grid and the card list. */
     label: string;
-    /** Grid pixel height; defaults to the row-count arithmetic below. */
     height?: number;
-    /** Empty-state message; omit to render nothing when `data` is empty. */
     empty?: string;
     page: number;
-    /**
-     * Drives the wrapper's pager only. SvGrid's own pagination stays off
-     * (`showPagination={false}`, no `pageable`), so it never slices rows —
-     * the page hands over one page of rows and the wrapper pages between them.
-     */
+    // WHY: docs/adr/0042-interface-component-rules.md
     pageSize: number;
-    /** Row count across all pages. Omit when the page has no total, only a per-request page of rows. */
     total?: number;
-    /** Whether a further page exists. Read only when `total` is absent. */
     hasMore?: boolean;
-    /** Disables both pager buttons, e.g. while the page's own fetch is in flight. */
     busy?: boolean;
     onPageChange: (page: number) => void;
-    /** The page's card body for one row. Absent ⇒ always render the table. */
     card?: Snippet<[{ row: Row }]>;
-    /** The page's own control (e.g. a select-all), rendered at the left of the toggle row in card mode only — the table has no equivalent column there. Absent ⇒ no change to the row. */
     cardHeader?: Snippet;
-    /** Secondary fields for one row, revealed by a "More" disclosure below the card. Absent ⇒ no disclosure. */
     cardDetails?: Snippet<[{ row: Row }]>;
-    /** Extra class on the "More" disclosure, e.g. to match a gutter the page's `card` snippet reserves. Absent ⇒ the disclosure sits at the card's own left edge. */
     cardDisclosureClass?: string;
-    /** Extra props spread onto `<SvGrid>` (pinning, filter mode, etc). Typo'd keys fail to compile. */
     svgrid?: SvGridPassthroughProps;
   } = $props();
 
   type SortableColumn = { value: string; label: string; accessor: (row: Row) => unknown };
 
-  // Card-mode only: SvGrid sorts the table itself. A column sorts unless it
-  // opts out (`enableSorting: false`), has no accessor, or its header is a
-  // function (no usable Select label).
   const sortableColumns = $derived.by((): SortableColumn[] => {
     const result: SortableColumn[] = [];
     for (const column of columns) {
@@ -136,28 +90,17 @@
   const totalPages = $derived(
     total === undefined ? undefined : Math.max(1, Math.ceil(total / pageSize)),
   );
-  // Only meaningful when `total` is absent: no signal ⇒ no further pages.
   const nextDisabled = $derived(
     busy || (totalPages !== undefined ? page >= totalPages : hasMore !== true),
   );
-  // Skeleton and real grid share one row count: as many as the page's own
-  // rows, capped at ten so a one-row page doesn't render a twelve-row
-  // skeleton and a wide page doesn't grow past a screenful.
   const skeletonRows = $derived(Math.min(10, Math.max(1, data.length)));
-  // Header row, 44px rows, the scrollbar rail. Dropping the old
-  // Math.min(520, …) cap: skeletonRows already caps at 10 rows, so this
-  // tops out at 524px — close enough to the former 520px cap to keep as one
-  // number instead of two caps agreeing by coincidence.
+  // WHY: docs/adr/0042-interface-component-rules.md
   const gridHeight = $derived(height ?? 56 + skeletonRows * 44 + 28);
-  // Empty first page: no layout choice and no pager to show for zero rows.
-  // `page > 1` with no rows is "nothing on this page" — the pager stays so
-  // the viewer can get back.
   const emptyFirstPage = $derived(data.length === 0 && page === 1);
 
   let mounted = $state(false);
   const narrow = new MediaQuery("(max-width: 639px)");
-  // null ⇒ follow the device default; storage is read once at mount (SSR
-  // has no localStorage).
+  // WHY: docs/adr/0042-interface-component-rules.md
   let stored = $state<"table" | "cards" | null>(null);
   $effect(() => {
     mounted = true;
@@ -193,9 +136,7 @@
         {/each}
       </Select>
     {/if}
-    <!-- The visible text is a second target for the same switch, hidden from
-         assistive tech so the Switch beside it stays the one accessible
-         control. Keyboard reaches it through that Switch, never through here. -->
+    <!-- WHY: docs/adr/0042-interface-component-rules.md -->
     <button
       type="button"
       tabindex="-1"
@@ -210,8 +151,6 @@
 {#if data.length === 0}
   {#if empty}
     {#if cards && card}
-      <!-- Card mode has no sg-theme panel; give the message the same vertical
-           footprint a card list would have so the page doesn't collapse. -->
       <div class="flex items-center justify-center py-8" style="min-height: {gridHeight}px">
         <p role="status" class="text-center text-sm text-foreground-darker">{empty}</p>
       </div>
@@ -230,11 +169,11 @@
         <Card padding="sm" class="gap-3">
           {@render card({ row })}
           {#if cardDetails}
-            <!-- Keyed by getRowId via the surrounding {#each}, so a page change never leaves a disclosure open against a different row. -->
             <details class="group mt-2 border-t border-border pt-2{cardDisclosureClass ? ` ${cardDisclosureClass}` : ''}">
               <summary class="flex list-none cursor-pointer items-center gap-1 py-2 text-xs text-foreground-darker [&::-webkit-details-marker]:hidden">
                 <Icon
                   name="expand"
+                  usage="ui.data-grid-card-expand"
                   size="xs"
                   class="transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] group-open:rotate-180 motion-reduce:transition-none"
                 />

@@ -3,14 +3,9 @@ import { gzip as gzipCb } from "node:zlib";
 
 const gzip = promisify(gzipCb);
 
-/** Below this size gzip's overhead (and CPU) isn't worth the few saved bytes. */
 export const COMPRESS_MIN_BYTES = 1024;
 
-/**
- * Does the client actually accept gzip? Honors RFC 7231 §5.3.4 quality values:
- * `gzip;q=0` means gzip is explicitly *not* acceptable, so a plain
- * `includes("gzip")` would wrongly compress for such clients.
- */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 function acceptsGzip(header: string | null): boolean {
   if (!header) return false;
   for (const part of header.split(",")) {
@@ -22,12 +17,7 @@ function acceptsGzip(header: string | null): boolean {
   return false;
 }
 
-/**
- * Copy headers for a rebuilt Response, preserving multiple `Set-Cookie` headers.
- * The `Headers` copy constructor can fold repeated Set-Cookie into one
- * comma-joined value (corrupting cookies), so re-append them individually —
- * endpoints like /api/game/state reissue the game token via Set-Cookie.
- */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 function cloneHeaders(src: Headers): Headers {
   const headers = new Headers(src);
   const cookies = src.getSetCookie?.() ?? [];
@@ -38,22 +28,7 @@ function cloneHeaders(src: Headers): Headers {
   return headers;
 }
 
-/**
- * Gzip a JSON response body when the client advertises gzip support.
- *
- * Scope is deliberately narrow — **only `application/json`** is compressed:
- * - `text/event-stream` (SSE) and every other content type pass through
- *   untouched. Buffering an SSE stream to gzip it would defeat incremental
- *   flush and stall realtime updates.
- * - Responses already carrying `Content-Encoding`, or with no body, pass
- *   through unchanged.
- * - Payloads under {@link COMPRESS_MIN_BYTES} pass through (re-buffered, since
- *   reading the body consumes it) without compression.
- *
- * Returns a new `Response` with `Content-Encoding: gzip` + `Vary:
- * Accept-Encoding`, or the original/equivalent response when compression
- * doesn't apply.
- */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 export async function maybeGzipJson(
   response: Response,
   acceptEncoding: string | null,
@@ -69,7 +44,6 @@ export async function maybeGzipJson(
     return response;
   }
 
-  // Reading the body consumes the stream, so we rebuild the Response either way.
   const raw = Buffer.from(await response.arrayBuffer());
   const headers = cloneHeaders(response.headers);
 

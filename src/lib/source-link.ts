@@ -1,4 +1,3 @@
-/** Longest source-link label in characters before it is clamped. */
 export const MAX_LABEL_LENGTH = 80;
 
 export interface SourceLink {
@@ -20,11 +19,7 @@ function isHttpsUrl(url: string): boolean {
   }
 }
 
-/**
- * Derives the display link for a question source. Only https URLs render as
- * a link — a stored row is not re-validated on read, so a non-https URL
- * yields null rather than a broken link.
- */
+// WHY: docs/adr/0037-game-and-question-rules.md
 export function toSourceLink(
   source: SourceLike | null | undefined,
 ): SourceLink | null {
@@ -37,8 +32,7 @@ export function toSourceLink(
     hostname = source.url;
   }
 
-  // A stored label may be blank — the row is not revalidated on read — so
-  // fall back to the hostname rather than render a bare "Source:".
+  // WHY: docs/adr/0037-game-and-question-rules.md
   const fullLabel = source.label?.trim() || hostname;
   const label =
     fullLabel.length > MAX_LABEL_LENGTH

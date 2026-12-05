@@ -30,14 +30,9 @@ import type {
   PlayerSessionView,
 } from "./player-session-view.js";
 
-/** Bank id the fixture's rating state is keyed on. */
 const MOCK_QUESTION_ID = "mock-question";
 
-/** Dev-only mock session (ADR 0010). `implements PlayerSessionView` — the
- *  compiler, not a runtime cast, keeps this in lockstep with QuizSession's
- *  public surface. No SSE, no navigation. */
 export class MockQuizSession implements PlayerSessionView {
-  // ── Identity ──
   nickname = $state("Dev Player");
   lobbyCode = $state("dev");
   selectedAvatarId = $state(MOCK_AVATAR_ID);
@@ -49,15 +44,12 @@ export class MockQuizSession implements PlayerSessionView {
   curatorEditing = $state(false);
   connectionLost = $state(false);
   isCurator = $state(false);
-  // Demo default: logged-in, so rating is available at the reveal in mimic mode.
   isLoggedIn = $state(true);
 
-  // ── Routing (no navigation effect in mock) ──
   membership = $state<Membership>("active");
   phase = $state<ServerPhase | null>("playing");
   showingResult = $state(false);
 
-  // ── Quiz meta ──
   quizName = $state("Dev Fixture Quiz");
   description = $state("A mock session driven by URL params.");
   lobbyCategories = $state<string[]>(["science", "history"]);
@@ -68,38 +60,31 @@ export class MockQuizSession implements PlayerSessionView {
   isReconnecting = $state(false);
   isStarting = $state(false);
 
-  // ── Lobby access ──
   lobbyAccessMode = $state<"open" | "invite-only">("open");
   lobbyMaxPlayers = $state<number | null>(null);
 
-  // ── Players ──
   players = $state<PlayerData[]>([]);
   sortedPlayers = $derived([...this.players].sort((a, b) => b.score - a.score));
   playerById = $derived(new Map(this.players.map((p) => [p.id, p])));
   finalRoster = $state<PlayerData[]>([]);
 
-  // ── Badges (unused in mock; fields satisfy PlayerSessionView) ──
   myBadges = $state<BadgeAward[]>([]);
   stoppedAfter = $state<{ served: number; planned: number } | null>(null);
   badgeRun = $state<BadgeRunParams | null>(null);
   myBreakdown = $state<GameAnswerRecord[] | null>(null);
   resultsReadyCount = $state(0);
 
-  // ── Streak (own only; mimic's quiz layout seeds these from URL params) ──
   streak = $state(0);
   streakFlourish = $state<StreakFlourish | null>(null);
   streakNonce = $state(0);
 
-  // ── Role ──
   isObserver = $state(false);
   selectedRole = $state<"player" | "observer">("player");
   roleSelectionTimeRemaining = $state(20);
   roleSelectionLocked = $state(false);
   roleSubmitted = $state(false);
 
-  // ── Question rating ──
   rating = $state<RatingState>(ratingFor(MOCK_QUESTION_ID));
-  /** Set when the server answers a rating with "disabled". */
   ratingDisabled = $state(false);
   canRate = $derived(
     this.isLoggedIn &&
@@ -108,11 +93,9 @@ export class MockQuizSession implements PlayerSessionView {
       this.showingResult,
   );
 
-  // ── Avatars ──
   dbAvatars = $state<DbAvatar[]>([]);
   avatarGroups = $state<AvatarGroup[]>([]);
 
-  // ── Avatar dialog ──
   avatarPickerOpen = $state(false);
   dialogAvatarId = $state("");
   dialogAvatarSrc = $state("");
@@ -122,8 +105,6 @@ export class MockQuizSession implements PlayerSessionView {
   identityReady = $state(true);
   showSaveToProfileCheckbox = $state(false);
 
-  // ── Question UI (currentQuestion/timeRemaining/correctAnswerId folded in
-  //    from the retired gameStore — the mimic layout writes these directly) ──
   currentQuestion = $state<GameQuestion | null>(null);
   timeRemaining = $state(0);
   correctAnswerId = $state("");
@@ -163,9 +144,7 @@ export class MockQuizSession implements PlayerSessionView {
   );
   lastCallSeconds = $state(0);
 
-  // ── Emotes (seeded by the mimic/quiz layout via the `emotes` param) ──
   emotesEnabled = $state(false);
-  /** The seeded pack, as the gallery serves it. */
   emotePacks = $state<EmotePack[]>([
     {
       ...EMOTE_SEED_PACK,
@@ -196,9 +175,7 @@ export class MockQuizSession implements PlayerSessionView {
     }[]
   >([]);
 
-  /** Floats locally, no server round trip — mirrors QuizSession's optimistic add. */
   sendEmote(emoteId: string, offsetX: number, offsetY: number): void {
-    // On the results page no answer is needed, as on the server.
     if ((!this.answered && this.phase !== "final_scores") || !this.playerId)
       return;
     const uid = Math.random().toString(36).slice(2);
@@ -211,7 +188,6 @@ export class MockQuizSession implements PlayerSessionView {
     }, 1600);
   }
 
-  // ── Derived ──
   hasStoredData = $derived(!!this.nickname && !!this.playerId);
   routeKey = $derived(`${this.membership}:${this.phase ?? "none"}`);
 
@@ -250,7 +226,6 @@ export class MockQuizSession implements PlayerSessionView {
     this.feedbackStatus = "pending";
   }
 
-  /** Withdraws the answer locally, as QuizSession does on an ok ack. */
   undoAnswer() {
     if (!this.canUndo) return;
     this.answered = false;
@@ -261,7 +236,6 @@ export class MockQuizSession implements PlayerSessionView {
     this.undoRemaining--;
   }
 
-  /** Goes pending, then acks ok on the next timeout so the fixture shows ✓. */
   rate(rating: QuestionRating) {
     const r = tapRating(this.rating, rating);
     this.rating = r.state;
@@ -326,8 +300,6 @@ export class MockQuizSession implements PlayerSessionView {
     return null;
   }
 
-  // ── Lifecycle / actions no-op in mock — URL params drive state instead ──
-
   async validateCode(): Promise<boolean> {
     return true;
   }
@@ -365,9 +337,6 @@ export class MockQuizSession implements PlayerSessionView {
 
   connectStatusStream(): void {}
 
-  // ── Curator-only actions — no-op in mock; the mimic harness drives
-  //    `state` directly from URL params instead (mirrors the retired
-  //    curatorPlaySession's `mock` flag). ──
   startGame(): void {}
   advanceToNextQuestion(): void {}
   pauseGame(): void {

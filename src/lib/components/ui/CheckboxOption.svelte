@@ -22,13 +22,11 @@
   }: {
     variant?: VariantProps<typeof checkboxOptionVariants>["variant"];
     locked?: boolean;
-    /** Given an `id`, the option renders its own hidden checkbox; otherwise children supply one. */
     id?: string;
     name?: string;
     value?: string;
     checked?: boolean;
     disabled?: boolean;
-    /** Stays focusable and announced as disabled, but cannot be toggled. For locked options whose label text is information. */
     readonlyLocked?: boolean;
     describedBy?: string;
     onchange?: (e: Event & { currentTarget: HTMLInputElement }) => void;

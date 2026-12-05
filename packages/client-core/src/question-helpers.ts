@@ -1,18 +1,8 @@
-/**
- * Shared question rendering, validation, and styling helpers.
- * Framework-neutral — no DOM. The DOM-drawing match-line helpers
- * (`drawMatchLines`, `drawPendingLine`, `drawHoverLine`) stay in the web
- * app's `src/lib/question-helpers.ts`, which imports the pure pieces below
- * back from this package.
- */
-
 import type { QuestionType } from "@orakl/protocol";
 import type { AnswerStyleState, MatchStyleState } from "./answer-variants.ts";
 import { isTrueAnswerText, splitMatchPair } from "./answer-variants.ts";
 
 export type { AnswerStyleState, MatchStyleState };
-
-// --- True/false button styling ---
 
 export interface TrueFalseStyleState {
   correctAnswerId: string;
@@ -21,7 +11,6 @@ export interface TrueFalseStyleState {
   answers: { id: string; text: string }[];
 }
 
-/** True/false button classes (player-facing). Used by joinQuiz + soloMode. */
 export function getTrueFalseButtonClass(
   answerId: string,
   state: TrueFalseStyleState,
@@ -97,9 +86,6 @@ export function getTrueFalseButtonClass(
   return base.join(" ");
 }
 
-// --- Data helpers ---
-
-/** Format correct answer for display. Image matching: pipe → arrow; else: lookup text. */
 export function formatCorrectAnswer(
   answerId: string,
   questionType: QuestionType,
@@ -111,15 +97,12 @@ export function formatCorrectAnswer(
   return answers.find((a) => a.id === answerId)?.text ?? "";
 }
 
-/** Check if answer matches correct answer. */
 export function isAnswerCorrect(
   answerId: string,
   correctAnswerId: string,
 ): boolean {
   return answerId === correctAnswerId;
 }
-
-// --- Match item selection ---
 
 export interface MatchSelectionState {
   selectedLeftItem: string | null;
@@ -129,11 +112,9 @@ export interface MatchSelectionState {
 export interface MatchSelectionResult {
   selectedLeftItem: string | null;
   selectedRightItem: string | null;
-  /** Non-null pipe-delimited pair when both sides selected (auto-submit). */
   answerId: string | null;
 }
 
-/** Toggle match item, return updated state + answerId if both selected. */
 export function selectMatchItem(
   state: MatchSelectionState,
   column: "left" | "right",
@@ -155,9 +136,6 @@ export function selectMatchItem(
   };
 }
 
-// --- Player-facing styling ---
-
-/** Answer button classes (player-facing). Used by joinQuiz + soloMode. */
 export function getAnswerButtonClass(
   answerId: string,
   state: AnswerStyleState,
@@ -183,7 +161,6 @@ export function getAnswerButtonClass(
   return `${base} border-gray-700`;
 }
 
-/** Match item classes (player-facing). Used by joinQuiz + soloMode. */
 export function getMatchItemClass(
   column: "left" | "right",
   item: string,
@@ -196,7 +173,7 @@ export function getMatchItemClass(
 
   if (state.correctAnswerId) {
     const [correctLeft, correctRight] = splitMatchPair(state.correctAnswerId);
-    // "" right half means no separator (see splitMatchPair's JSDoc) — never a match.
+    // WHY: docs/adr/0037-game-and-question-rules.md
     const isCorrectItem =
       (column === "left" && item === correctLeft) ||
       (column === "right" && correctRight !== "" && item === correctRight);

@@ -7,6 +7,11 @@ build/
 sveltekit/.svelte-kit/
 sveltekit/build/
 .env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
 *.local
 local.db
 local-dev.db
@@ -31,6 +36,9 @@ playwright.local.config.ts
 
 # convoy/transit orchestration trail (briefs, reports, decisions)
 .claude/log/
+
+# interface-live helper state (config, session journal, annotations); .interface/design.json stays tracked
+.interface/live/
 
 # ShipStudio metadata
 .shipstudio/

@@ -103,6 +103,35 @@ describe("/admin/emotes page", () => {
     finish({ ok: true, json: async () => ({}) });
   });
 
+  it("two saves in flight keep both Save buttons disabled until each returns", async () => {
+    const finish: Array<(v: unknown) => void> = [];
+    fetchMock.mockImplementation(
+      () => new Promise((resolve) => finish.push(resolve)),
+    );
+    render(AdminEmotesPage, { data: data({ heart: "Heart", laugh: "Laugh" }) });
+    const saves = screen.getAllByRole("button", { name: "Save" });
+    await userEvent.click(saves[0]);
+    await userEvent.click(saves[1]);
+    expect(saves[0]).toBeDisabled();
+    expect(saves[1]).toBeDisabled();
+
+    finish[0]({ ok: true, json: async () => ({}) });
+    await vi.waitFor(() => expect(saves[0]).toBeEnabled());
+    expect(saves[1]).toBeDisabled();
+
+    finish[1]({ ok: true, json: async () => ({}) });
+    await vi.waitFor(() => expect(saves[1]).toBeEnabled());
+  });
+
+  it("each row's pack field reads Pack and is named for its emote", () => {
+    render(AdminEmotesPage, { data: data({ heart: "Heart", laugh: "Laugh" }) });
+    const select = screen.getByLabelText("Pack of Heart");
+    expect(select).toHaveValue("classic");
+    expect(select.closest("label")?.querySelector("span")).toHaveTextContent(
+      /^Pack$/,
+    );
+  });
+
   it("the default pack says it cannot be deleted", () => {
     render(AdminEmotesPage, { data: data({ heart: "Heart", laugh: "Laugh" }) });
     expect(

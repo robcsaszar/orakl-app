@@ -1,12 +1,3 @@
-<!--
-  Flocks over the sky: sparse events (a skein of geese, a starling
-  murmuration, wheeling gulls, a circling raptor) picked per sky phase by
-  `lib/birds/phases.ts`. The simulation and drawing run in a worker on an
-  OffscreenCanvas where the browser allows it (`lib/birds/sky.worker.ts`),
-  else on the page (`lib/birds/runner.ts`); either way the loop steps at
-  60 Hz and stops while the sky is empty. Nothing animates under
-  `prefers-reduced-motion`. `?birds` on any URL opens a control panel.
--->
 <script lang="ts">
 import type { SkyPhase } from "@orakl/shared";
   import { onMount, untrack } from "svelte";
@@ -26,7 +17,6 @@ import type { SkyPhase } from "@orakl/shared";
 
   let canvas: HTMLCanvasElement;
 
-  /** A worker-backed sky, or null where the page must run it. */
   function tryWorker(options: {
     width: number;
     height: number;
@@ -52,16 +42,14 @@ import type { SkyPhase } from "@orakl/shared";
     }
   }
 
-  /** The part of the viewport the flocks fly in: the top of it while a panel holds the bottom. */
   const share = $derived(cloudLab.skyShare);
 
-  // The bird controls' tables while the panel is up, the code's own after it goes.
   let lent = false;
   $effect(() => {
     const sky = current.runner;
     if (!sky) return;
     if (birdLab.active) {
-      // A dragged slider changes the tables many times a frame; the sky takes the last.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       const tables = $state.snapshot(birdLab.settings);
       const queued = requestAnimationFrame(() => sky.setSettings(tables));
       lent = true;
@@ -79,9 +67,7 @@ import type { SkyPhase } from "@orakl/shared";
 
   let livePhase = $state(untrack(() => timeOfDay));
   const opacity = $derived(skyStrength(livePhase).birds);
-  /** Whether the tab shows and motion is wanted; the sky also needs birds that can be seen. */
   let awake = $state(false);
-  // Birds at a strength of nothing are not flown or drawn.
   $effect(() => {
     const sky = current.runner as (SkyDriver & { setAllowed(allowed: boolean): void }) | null;
     if (!sky) return;
@@ -92,7 +78,7 @@ import type { SkyPhase } from "@orakl/shared";
   });
 
   onMount(() => {
-    // Everyone on the same date shares the seed, so a lobby sees one sky.
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     const seed = daySeed(new Date());
     const w0 = windFor(seed, timeOfDay);
     const options = {

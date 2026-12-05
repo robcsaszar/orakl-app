@@ -6,12 +6,6 @@ import type { AnalyticsState } from "@orakl/shared";
   import { reload } from "@/lib/reload.js";
   import { toast } from "@/lib/toast.js";
 
-  /**
-   * Analytics opt-out control (decision #12). `card` is the profile-page form;
-   * `inline` is the footer's icon + popover — an eye-free on/off glyph that
-   * tells the viewer whether they are counted, and offers the toggle unless
-   * their browser already asked not to be tracked.
-   */
   let {
     analytics,
     variant = "card",
@@ -20,9 +14,7 @@ import type { AnalyticsState } from "@orakl/shared";
 
   const tracked = $derived(analytics.enabled && !analytics.browserSignal);
 
-  /** POST the choice, then a full reload: the script tag lives in the
-   *  server-rendered head, so client-side navigation alone would keep an
-   *  already-loaded script tracking until the next hard load. */
+  // WHY: docs/adr/0042-interface-component-rules.md
   async function set(enabled: boolean) {
     saving = true;
     try {
@@ -47,6 +39,7 @@ import type { AnalyticsState } from "@orakl/shared";
 {#if variant === "inline"}
   <IconPopover
     id="analytics-notice"
+    usage="layout.analytics-control"
     icon={tracked ? "analytics-on" : "analytics-off"}
     ariaLabel={tracked ? "Analytics on" : "Analytics off"}
     title="Analytics"

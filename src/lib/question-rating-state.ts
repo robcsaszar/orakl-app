@@ -1,29 +1,20 @@
 import type { QuestionRating } from "@orakl/protocol";
 
-/** Per-reveal rating state for one question: what is in flight, what waits, and the last ack. */
 export interface RatingState {
-  /** Bank question id the state belongs to; acks for any other id are ignored. */
   questionId: string | null;
-  /** Rating sent and not yet acked. */
   pending: QuestionRating | null;
-  /** Newest tap made while one was in flight; sent when the ack arrives. */
   queued: QuestionRating | null;
-  /** Last ack; `seq` bumps on every ack so a repeat of the same outcome is a new event. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   result: { rating: QuestionRating; ok: boolean; seq: number } | null;
 }
 
-/** How long a failed rating shows ✗ before the thumb returns (ms). */
 export const RATING_ERROR_MS = 2000;
 
-/** Fresh state for a newly shown question. */
 export function ratingFor(questionId: string): RatingState {
   return { questionId, pending: null, queued: null, result: null };
 }
 
-/**
- * Applies a thumb tap. Idle → send it and go pending; in flight → queue the
- * newest tap, send nothing; the thumb already showing ✓ → no-op.
- */
+// WHY: docs/adr/0041-client-session-state-rules.md
 export function tapRating(
   state: RatingState,
   rating: QuestionRating,
@@ -37,16 +28,11 @@ export function tapRating(
   return { state: { ...state, pending: rating }, send: rating };
 }
 
-/** Drops the in-flight and queued ratings without recording a result. */
 export function clearRating(state: RatingState): RatingState {
   return { ...state, pending: null, queued: null };
 }
 
-/**
- * Applies a server ack. Ignored for another question or with nothing in
- * flight. Records the result; a queued tap becomes the next send unless this
- * ack was ok for that same rating.
- */
+// WHY: docs/adr/0041-client-session-state-rules.md
 export function ackRating(
   state: RatingState,
   questionId: string,

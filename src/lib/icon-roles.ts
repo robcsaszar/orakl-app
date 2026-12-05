@@ -1,28 +1,16 @@
-// Role metadata only — no drawings — so server code (the icon admin API,
-// which runs without Vite's `?raw` imports) can read names, tiers and pairs.
+// WHY: docs/adr/0038-media-and-theming-rules.md
 
-/** Size steps, `xs` smallest to `xl` largest. */
 export type IconStep = "xs" | "sm" | "md" | "lg" | "xl";
 
-/**
- * Icon tiers.
- * - `control`: line icons in buttons, links, inputs and tables; stroke follows size.
- * - `emblem`: filled Orakl glyphs for badges, nav and game feedback.
- * - `art`: detailed pieces for large decorative use.
- */
 export type IconTier = "control" | "emblem" | "art";
 
-/** Every step of every tier: `px` is the rendered width and height. */
 export type IconScale = {
-  /** `stroke` is the stroke width in 24-grid units. */
   control: Record<IconStep, { px: number; stroke: number }>;
   emblem: Record<IconStep, { px: number }>;
   art: Record<IconStep, { px: number }>;
 };
 
-/** Every role: its tier and, for an emblem, the `art` role of its `-detail` pair. */
 export const ROLE_META = {
-  // Control roles — one per meaning.
   dismiss: { tier: "control" },
   delete: { tier: "control" },
   confirm: { tier: "control" },
@@ -89,7 +77,6 @@ export const ROLE_META = {
   "leads-to": { tier: "control" },
   failed: { tier: "control" },
   met: { tier: "control" },
-  // Emblem roles named for a meaning.
   correct: { tier: "emblem" },
   incorrect: { tier: "emblem" },
   timeout: { tier: "emblem" },
@@ -98,7 +85,6 @@ export const ROLE_META = {
   "sign-up": { tier: "emblem" },
   "password-show": { tier: "emblem" },
   "password-hide": { tier: "emblem" },
-  // Emblem glyph roles, named as the glyph.
   banner: { tier: "emblem" },
   candle: { tier: "emblem" },
   check: { tier: "emblem" },
@@ -133,7 +119,6 @@ export const ROLE_META = {
   clock: { tier: "emblem" },
   flag: { tier: "emblem" },
   "chevron-up": { tier: "emblem" },
-  // Art roles.
   bonfire: { tier: "art" },
   "flame-detail": { tier: "art" },
   "horn-detail": { tier: "art" },

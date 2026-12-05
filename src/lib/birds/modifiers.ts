@@ -26,15 +26,10 @@ export type ModifierId =
 export interface Modifier {
   id: ModifierId;
   kind: EventKind;
-  /** Short on-screen name. */
   label: string;
-  /** What it does, as the end of "A skein of geese …". */
   phrase: string;
-  /** What is seen, in a full sentence, for the controls. */
   about: string;
-  /** Pick weight per phase; a phase not listed never rolls it. */
   weights: Partial<Record<SkyPhase, number>>;
-  /** Cannot be combined with these. */
   excludes?: ModifierId[];
 }
 
@@ -47,9 +42,7 @@ const DAY: Partial<Record<SkyPhase, number>> = {
   dusk: 1,
 };
 
-/** Small twists on a regular event, each with the phases it belongs to. */
 export const MODIFIERS: Modifier[] = [
-  // Skein
   {
     id: "echelon",
     kind: "skein",
@@ -75,7 +68,6 @@ export const MODIFIERS: Modifier[] = [
       "The line sinks as it goes and drops below the view before the far side, as geese do coming in to land.",
     weights: { dusk: 3, sunset: 1 },
   },
-  // Murmuration
   {
     id: "pulse",
     kind: "murmuration",
@@ -129,7 +121,6 @@ export const MODIFIERS: Modifier[] = [
       "One bird takes fright and the fright runs from bird to bird, so a dark band of turning birds rolls through the cloud.",
     weights: { evening: 1, sunset: 2, dusk: 2 },
   },
-  // Gulls
   {
     id: "frenzy",
     kind: "soar",
@@ -166,7 +157,6 @@ export const MODIFIERS: Modifier[] = [
     weights: { dawn: 3, evening: 2, sunset: 1 },
     excludes: ["frenzy", "loafing", "squabble"],
   },
-  // Raptor
   {
     id: "pair",
     kind: "raptor",
@@ -220,12 +210,9 @@ export const MODIFIER_BY_ID: Record<ModifierId, Modifier> = Object.fromEntries(
   MODIFIERS.map((m) => [m.id, m]),
 ) as Record<ModifierId, Modifier>;
 
-/** Chance of one modifier, and of two; the rest of events are plain. */
 export const ONE_CHANCE = 0.2;
 export const TWO_CHANCE = 0.03;
 
-/** Rolls the modifiers for one event: none most of the time, rarely two; the month shifts the odds. */
-/** The odds of twists: the chance of one and of two, and a multiplier on each twist's own weight. */
 export interface TwistOdds {
   one: number;
   two: number;
@@ -269,7 +256,6 @@ export function rollModifiers(
   return picked;
 }
 
-/** "Skein · echelon" for the stats line. */
 export function eventLabel(
   kind: EventKind,
   mods: readonly ModifierId[],
@@ -297,7 +283,6 @@ const PLAIN: Record<EventKind, string> = {
   raptor: "hunting a flock",
 };
 
-/** "A skein of geese in one echelon line, passing low." for the panel's top-left line. */
 export function eventSentence(
   kind: EventKind,
   mods: readonly ModifierId[],

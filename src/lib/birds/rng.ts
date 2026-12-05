@@ -1,16 +1,9 @@
-/** Seedable PRNG (mulberry32) so a simulation run is reproducible in tests. */
 export interface Rng {
-  /** Uniform in [0, 1). */
   next(): number;
-  /** Uniform in [min, max). */
   range(min: number, max: number): number;
-  /** Integer in [min, max]. */
   int(min: number, max: number): number;
-  /** -1 or 1. */
   sign(): number;
-  /** True with probability p. */
   chance(p: number): boolean;
-  /** A second generator that continues from here, leaving this one untouched. */
   clone(): Rng;
 }
 

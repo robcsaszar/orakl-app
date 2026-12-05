@@ -9,20 +9,16 @@
     barClass = "",
     ...props
   }: {
-    /** 0–100 */
     value: number;
-    /** Accessible name — what is progressing */
     label: string;
-    /** Track classes (height, colour) */
     class?: string;
-    /** Fill classes (colour) */
     barClass?: string;
   } & HTMLAttributes<HTMLDivElement> = $props();
 
   const clamped = $derived(Math.max(0, Math.min(100, value)));
 </script>
 
-<!-- Determinate bar. Fills by transform so the animation stays off the layout thread — never animate width. -->
+<!-- WHY: docs/adr/0042-interface-component-rules.md -->
 <div
   role="progressbar"
   aria-valuemin={0}

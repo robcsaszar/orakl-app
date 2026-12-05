@@ -2,17 +2,14 @@ import { basis } from "./event";
 import { buildLocal, layoutFor, MAX_VERTS } from "./model";
 import type { Species } from "./species";
 
-/** Frame edge, px. */
 export const FRAME = 64;
-/** Wingspan drawn into a frame, px. */
 export const FRAME_SPAN = 52;
-/** Wingbeat frames per atlas; frame `BEATS` is the gliding pose. */
 export const BEATS = 16;
 export const FRAMES = BEATS + 1;
 
 const CACHE_MAX = 64;
 
-// Same sun as the model renderer.
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 const LX = 0.3 / Math.hypot(0.3, 1, -0.35);
 const LY = 1 / Math.hypot(0.3, 1, -0.35);
 const LZ = -0.35 / Math.hypot(0.3, 1, -0.35);
@@ -21,8 +18,7 @@ export type AtlasCanvas = HTMLCanvasElement | OffscreenCanvas;
 
 export interface Atlas {
   canvas: AtlasCanvas;
-  /** Screen length of the canonical right vector per metre of span: the
-   * foreshortening already baked into the frames' wing axis. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   rightScale: number;
 }
 
@@ -34,23 +30,14 @@ function makeCanvas(w: number, h: number): AtlasCanvas {
   return c;
 }
 
-/**
- * Pre-rendered birds for the mid distances: one strip per species and
- * colour of sixteen wingbeat frames plus a glide, drawn once from the same
- * model and shading the close-range renderer uses, from the canonical view
- * of a bird crossing left to right. Drawing a bird is then one `drawImage`
- * under an affine transform for its heading, bank and foreshortening.
- */
 export class SpriteAtlas {
   private readonly cache = new Map<string, Atlas>();
   private readonly local = new Float32Array(MAX_VERTS * 3);
   private readonly world = new Float32Array(MAX_VERTS * 3);
   private readonly b = new Float32Array(9);
 
-  /** The strip for a species in a colour (lazily baked, bounded cache). */
   get(sp: Species, r: number, g: number, b: number, lit: number): Atlas {
-    // 32 levels per channel: a palette easing over two seconds bakes a few
-    // dozen strips at most, each a fraction of a millisecond.
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     const key = `${sp.id}:${r >> 3}:${g >> 3}:${b >> 3}:${Math.round(lit * 8)}`;
     let atlas = this.cache.get(key);
     if (atlas) return atlas;
@@ -84,8 +71,7 @@ export class SpriteAtlas {
       const glide = frame === BEATS;
       const phase = glide ? 0 : (frame / BEATS) * Math.PI * 2;
       const nv = buildLocal(sp, phase, glide ? 0 : 1, local, 0, "card", 0);
-      // Canonical view: camera on +z, bird flying +x, flight up tilted
-      // toward the viewer, orthographic. Screen x = world x, y = −world y.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       const ox = frame * FRAME + FRAME / 2;
       const oy = FRAME / 2;
       for (let v = 0; v < nv; v++) {

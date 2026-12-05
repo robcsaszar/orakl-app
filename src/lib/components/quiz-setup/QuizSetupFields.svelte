@@ -37,7 +37,6 @@
     onLocked,
   }: {
     categories: CategoryData[];
-    /** Seasons offered above the categories; the group is hidden when empty. */
     seasons?: SeasonOption[];
     selectedCategories: string[];
     selectedSeasons?: string[];
@@ -48,14 +47,12 @@
     showQuestionsPerRound?: boolean;
     beforeQuestionsPerRound?: Snippet;
     modeFields?: Snippet;
-    /** Guest entitlement caps/locks (omit for unrestricted users). `maxCategories` caps Seasons and categories together. */
     maxCategories?: number;
     lockedDifficulties?: readonly DifficultyFilter[];
     lockedQuestionCounts?: readonly QuestionsPerRound[];
     onLocked?: () => void;
   } = $props();
 
-  // At the cap, unselected Seasons lock (picks can still be swapped).
   const seasonsAtCap = $derived(
     maxCategories != null &&
       selectedSeasons.length + selectedCategories.length >= maxCategories,
@@ -67,8 +64,7 @@
       : selectedSeasons.filter((x) => x !== id);
   }
 
-  // `opensOn` is a calendar day (YYYY-MM-DD); build it in local time so the
-  // day does not shift with the viewer's offset.
+  // WHY: docs/adr/0042-interface-component-rules.md
   function openingDay(opensOn: string): string {
     const [y, m, d] = opensOn.split("-").map(Number);
     return formatDateShort(new Date(y, m - 1, d));
@@ -82,7 +78,6 @@
 {/if}
 
 {#if seasons.length > 0}
-  <!-- Seasons -->
   <div
     role="group"
     aria-labelledby="seasons-legend"
@@ -129,7 +124,7 @@
               {#if season.icon}
                 <img src={season.icon} alt="" class="size-5" />
               {:else}
-                <Icon name={locked ? "locked" : "scroll"} size="md" />
+                <Icon usage="game.setup-season-mark" name={locked ? "locked" : "scroll"} size="md" />
               {/if}
             </span>
           </span>
@@ -141,7 +136,6 @@
   </div>
 {/if}
 
-<!-- Categories -->
 <div
   role="group"
   aria-labelledby="categories-legend"
@@ -159,7 +153,6 @@
   <FieldDescription description="Choose which categories to include in this trial." id="categories-description" />
 </div>
 
-<!-- Difficulty -->
 <DifficultySelector
   bind:value={difficulty}
   name="difficulty"
@@ -168,7 +161,6 @@
   {onLocked}
 />
 
-<!-- Timer -->
 <RadioGroup
   options={GAME.roundConfig.timerOptions}
   bind:selected={timer}
@@ -182,12 +174,10 @@
   {/snippet}
 </RadioGroup>
 
-<!-- Optional slot before questions (e.g. play-mode selector that controls visibility) -->
 {#if beforeQuestionsPerRound}
   {@render beforeQuestionsPerRound()}
 {/if}
 
-<!-- Questions per round -->
 {#if showQuestionsPerRound}
   <RadioGroup
     options={GAME.roundConfig.questionCounts}
@@ -205,7 +195,6 @@
   </RadioGroup>
 {/if}
 
-<!-- Mode-specific fields (after shared fields) -->
 {#if modeFields}
   {@render modeFields()}
 {/if}

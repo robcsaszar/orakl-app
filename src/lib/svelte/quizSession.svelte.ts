@@ -1,12 +1,4 @@
-/**
- * Quiz session store (ADR 0004) — owns everything that must survive navigation
- * across the `/quiz/*` route tree: identity, lobby meta, players, role, the
- * live question UI, and the single WebSocket connection.
- *
- * Server-authoritative `membership` + `phase` drive routing; the `(game)/quiz`
- * layout reads `routeKey` and navigates. Pages are dumb renderers that read
- * this store from context.
- */
+// WHY: docs/adr/0004-phase-derived-route-tree.md
 
 import {
   type CountdownTimer,
@@ -71,11 +63,8 @@ import type {
   PlayerSessionView,
 } from "./player-session-view.js";
 
-// Re-export — canonical home is player-session-view.ts (ADR 0010).
 export type { FeedbackStatus, PlayerData } from "./player-session-view.js";
 
-/** Copy for `game:error` codes the UI owns; anything else falls back to the
- *  server's message. Sentence case, spartan. */
 const GAME_ERROR_COPY: Partial<Record<GameErrorMessage["code"], string>> = {
   game_in_progress: "A game is already underway.",
   no_categories: "Select at least one category to start.",
@@ -88,35 +77,26 @@ const GAME_ERROR_COPY: Partial<Record<GameErrorMessage["code"], string>> = {
   undo_disabled: "The curator turned answer changes off.",
 };
 
-/** Copy for a refused `player:undo`, by the ack's `reason`. */
 const UNDO_REFUSAL_COPY: Partial<Record<GameErrorMessage["code"], string>> = {
   undo_exhausted: GAME_ERROR_COPY.undo_exhausted,
   not_answered: "Nothing to change yet.",
   undo_disabled: GAME_ERROR_COPY.undo_disabled,
 };
 
-/** Toast for an action tapped while the socket is down; nothing changes locally. */
 export const NOT_CONNECTED_COPY = "Not connected — try again in a moment.";
 
-/** Wait between reconnect joins that failed for a passing reason (5xx, 429,
- *  network); the seat is kept meanwhile. */
 export const RECONNECT_RETRY_MS = 3_000;
-/** Reconnect joins retried before the seat is given up. */
 export const RECONNECT_RETRY_MAX = 5;
 
-/** A join failure the server or network may yet recover from. */
 function isTransientJoinStatus(status: number): boolean {
   return status === 429 || status >= 500;
 }
 
-/** Interval between pre-join lobby status polls. */
 export const STATUS_POLL_MS = 4000;
 
-/** Most floating emotes kept at once; the oldest drop first. */
 export const MAX_ACTIVE_EMOTES = 8;
 
-/** Copy for the join page's error states — shared with the mimic join route
- *  (ADR 0010) so the preview shows production text. */
+// WHY: docs/adr/0041-client-session-state-rules.md
 export const JOIN_ERROR_COPY = {
   device_in_lobby:
     "This device is already in the lobby. Open the game from your existing tab.",
@@ -137,7 +117,6 @@ export class QuizSession implements PlayerSessionView {
     this._sessionFactory = opts.sessionFactory ?? createPlayerSession;
   }
 
-  // ── Identity ──
   nickname = $state("");
   lobbyCode = $state("");
   selectedAvatarId = $state("");
@@ -145,96 +124,62 @@ export class QuizSession implements PlayerSessionView {
   deviceId = $state("");
   isDisconnected = $state(false);
   wasRemoved = $state(false);
-  /** The curator closed the lobby; the layout routes a player to /closed. */
   lobbyClosed = $state(false);
-  /** The `reason` on the `lobby:ended` frame: `"moderated"` when an Admin
-   *  closed the lobby, `"no_lobby"` when a reconnect found it gone, null for a
-   *  Curator close. */
   lobbyEndedReason = $state<string | null>(null);
-  /** `lobby:reset` arrived ("New quiz" or "Reset to setup") and the curator is
-   *  editing the next quiz; cleared on `game:start`. The layout routes the
-   *  curator's own client to /curator/create and tells players, who keep
-   *  their seat and follow phase to the waiting room. */
   curatorEditing = $state(false);
-  /** Terminal connection failure: socket gave up reconnecting; route to /join. */
   connectionLost = $state(false);
   isLoggedIn = $state(false);
   profileAvatarId = $state("");
-  /** The signed-in Player's saved emote set; undefined for a guest. */
   profileEmoteIds = $state<string[] | undefined>(undefined);
-  /** Curator's own row, one level up from a normal player (ADR 0019 route
-   *  unification) — same journey, same routes, plus the curator toolbox. */
   isCurator = $state(false);
 
-  // ── Question rating ──
-  /** Rating of the current question at the reveal; reset when a question arrives. */
   rating = $state<RatingState>(ratingFor(""));
-  /** The server attached the player's own streak to this round's result: they answered or timed out. */
   playedRound = $state(false);
-  /** Set when the server answers a rating with "disabled"; kept for the session's life. */
   ratingDisabled = $state(false);
-  /** Signed-in players who played the round, and the curator, may rate at the reveal. */
   canRate = $derived(
     this.isLoggedIn &&
       !this.ratingDisabled &&
       (this.isCurator || this.playedRound),
   );
 
-  // ── Server-authoritative routing axes ──
   membership = $state<Membership>("none");
   phase = $state<ServerPhase | null>(null);
-  /** Round result overlay sits on /quiz/play (phase stays "playing"). */
   showingResult = $state(false);
 
-  // ── Quiz meta ──
   quizName = $state("");
   description = $state("");
   lobbyCategories = $state<string[]>([]);
-  /** Names of the Seasons the lobby draws from. */
   lobbySeasons = $state<string[]>([]);
   lobbyDifficulty = $state<string | null>(null);
   error = $state("");
   isJoining = $state(false);
   isReconnecting = $state(false);
-  /** Curator pressed start; cleared by `game:start` or a `game:error`. */
   isStarting = $state(false);
 
-  // ── Lobby access ──
   lobbyAccessMode = $state<"open" | "invite-only">("open");
   lobbyMaxPlayers = $state<number | null>(null);
 
-  // ── Players ──
   players = $state<PlayerData[]>([]);
   sortedPlayers = $derived([...this.players].sort((a, b) => b.score - a.score));
-  // Roster as it stood at game end (roles included); results renders this,
-  // not `players`, so a role flip after the fact leaves the podium unchanged.
+  // WHY: docs/adr/0041-client-session-state-rules.md
   finalRoster = $state<PlayerData[]>([]);
 
-  // ── Badges (own honours only; server enriches game:final-scores per player) ──
   myBadges = $state<BadgeAward[]>([]);
-  /** Set when the curator stopped the game early: completed questions and the planned count. */
   stoppedAfter = $state<{ served: number; planned: number } | null>(null);
   badgeRun = $state<BadgeRunParams | null>(null);
-  // Own per-question breakdown, delivered the same way (null until the frame
-  // arrives; the results page falls back to its page-load data otherwise).
   myBreakdown = $state<GameAnswerRecord[] | null>(null);
-  // ── Streak (own only; server attaches `yourStreak` per connection on
-  //    game:round-result — see game-connection-handler.ts) ──
   streak = $state(0);
   streakFlourish = $state<StreakFlourish | null>(null);
   streakNonce = $state(0);
-  // Bumped on `game:results-ready` (game_results row persisted) so the
-  // results page can invalidateAll to pick up canFlag/alreadyFlaggedIds.
+  // WHY: docs/adr/0041-client-session-state-rules.md
   resultsReadyCount = $state(0);
 
-  // ── Role ──
   isObserver = $state(false);
   selectedRole = $state<"player" | "observer">("player");
   roleSelectionTimeRemaining = $state(0);
   roleSelectionLocked = $state(false);
   roleSubmitted = $state(false);
 
-  // ── Avatars ──
   dbAvatars = $state<DbAvatar[]>([]);
   avatarGroups = $state<AvatarGroup[]>([]);
   avatarSrcMap = $derived(
@@ -245,26 +190,20 @@ export class QuizSession implements PlayerSessionView {
   );
   playerById = $derived(new Map(this.players.map((p) => [p.id, p])));
 
-  // ── Avatar dialog ──
   avatarPickerOpen = $state(false);
   dialogAvatarId = $state("");
   dialogAvatarSrc = $state("");
   dialogAvatarTitle = $state("");
   dialogAvatarDesc = $state("");
   saveToProfile = $state(false);
-  /** `init()` has read the stored and profile avatar; the setup page's
-   *  auto-rally waits on this so it never fires before the stored choice
-   *  lands and then gets overwritten by it. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   identityReady = $state(false);
   showSaveToProfileCheckbox = $derived(this.isLoggedIn);
 
-  // ── Question UI ──
-  /** One reactive home for the live question (ADR 0010), shared by every page. */
   currentQuestion = $state<GameQuestion | null>(null);
   timeRemaining = $state(0);
   correctAnswerId = $state("");
-  /** The curator's explanation, revealed alongside correctAnswerId at round
-   *  end (map #912, decision 2). Cleared per question, never shown early. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   postAnswerNote = $state<string | undefined>(undefined);
   questionType = $state("text_choice");
   answers = $state<{ id: string; text: string }[]>([]);
@@ -277,7 +216,6 @@ export class QuizSession implements PlayerSessionView {
   selectedAnswerId = $state<string | null>(null);
   feedbackStatus = $state<FeedbackStatus>("none");
   nextQuestionCountdown = $state(0);
-  /** Seconds the between-question ring counts, from the lobby's advance mode; 0 when manual. */
   nextQuestionCountdownTotal = $derived(
     this.advanceMode === "manual"
       ? 0
@@ -285,22 +223,14 @@ export class QuizSession implements PlayerSessionView {
   );
   playerAnswers = $state<Record<string, string>>({});
   isIntermission = $state(false);
-  /** Live answer progress for the current question (server player:answered). */
   answeredCount = $state(0);
   totalToAnswer = $state(0);
-  /** Per-player answered status for this question — only ever populated for a
-   *  curator connection (player:answered is curator/display-only, ADR 0019
-   *  toolbox roster). Empty set for a normal player. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   answeredPlayerIds = $state<Set<string>>(new Set());
-  /** Points earned on the last round (server score delta) — drives the "+N" cue. */
   lastPointsEarned = $state(0);
 
-  // ── Undo ──
-  /** Undos each player may use this game, from `game:start`; 0 = undo is off. */
   undoBudget = $state(0);
-  /** This player's undos left: the budget at `game:start`, then each ack's count. */
   undoRemaining = $state(0);
-  /** An answered hero may withdraw their answer while the question is open. */
   canUndo = $derived(
     this.undoBudget > 0 &&
       this.undoRemaining > 0 &&
@@ -310,11 +240,8 @@ export class QuizSession implements PlayerSessionView {
       !this.isIntermission &&
       this.timeRemaining > 0,
   );
-  /** Seconds left before the round closes once every hero has answered with
-   *  undo on; 0 when no last call is running. */
   lastCallSeconds = $state(0);
 
-  // ── Emotes ──
   emotesEnabled = $state(false);
   emotePacks = $state<EmotePack[]>([]);
   selectedEmoteIds = $state<string[]>([]);
@@ -332,7 +259,6 @@ export class QuizSession implements PlayerSessionView {
       ),
     ),
   );
-  /** The set the server resolved for this Player's row, the same every question. */
   pickedEmotes = $derived(
     this.emotesEnabled
       ? (findPlayer(this.players, this.playerId)?.emotes ?? [])
@@ -348,26 +274,18 @@ export class QuizSession implements PlayerSessionView {
     }[]
   >([]);
 
-  // ── Derived ──
   hasStoredData = $derived(!!this.nickname && !!this.playerId);
-  /** Drives the layout's navigation effect; changes only on phase/membership. */
   routeKey = $derived(`${this.membership}:${this.phase ?? "none"}`);
 
-  // ── Non-reactive internals ──
   private _session: PlayerSession | null = null;
   private _countdownTimer: CountdownTimer | null = null;
   private _lastCallTimer: CountdownTimer | null = null;
-  /** Pre-join lobby poll. */
   private _statusPollTimer: ReturnType<typeof setInterval> | null = null;
-  /** Reconnect joins retried so far; reset by a successful join. */
   private _joinRetries = 0;
   private _joinRetryTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Set by destroy(): any request still in flight (a join, the avatars
-   *  load, a status poll tick) then changes nothing, and no socket or poll
-   *  opens afterwards. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private _destroyed = false;
-  /** Self emotes rendered optimistically whose server echo we still expect and
-   * must swallow to avoid a duplicate (one send → one `player:emote` echo). */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private _pendingSelfEmotes = 0;
 
   getAvatarSrc(avatarId: string): string {
@@ -404,18 +322,11 @@ export class QuizSession implements PlayerSessionView {
     return findPlayer(this.players, this.playerId)?.score ?? 0;
   }
 
-  /**
-   * Optimistically patch the self row in the roster (nickname/avatar) so the
-   * lobby reflects the change before the `lobby:update` WS round-trip. Returns
-   * a revert fn that restores the prior values (keyed by playerId, robust to a
-   * WS refresh landing in between). No-op when the self row isn't present.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private patchSelfPlayer(
     fields: Partial<Pick<PlayerData, "nickname" | "avatar">>,
   ): () => void {
-    // Capture the target id now so the revert matches the same row even if
-    // playerId changes; only snapshot/restore the fields this call patched, so
-    // an overlapping nickname/avatar save can't clobber the other's value.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     const selfId = this.playerId;
     const idx = this.players.findIndex((p) => p.id === selfId);
     if (idx === -1) return () => {};
@@ -445,18 +356,11 @@ export class QuizSession implements PlayerSessionView {
     this.lobbyDifficulty = meta.difficulty ?? null;
   }
 
-  /** Single seam for every phase write (sink callbacks, connect, connection
-   *  lifecycle, code-entry init) — `routeKey` traces back to just this + membership. */
   private setPhase(next: ServerPhase | null) {
     this.phase = next;
   }
 
-  /**
-   * Seed the SSR lobby roster + access config before the first WS frame
-   * (LOBBY-1). Only controls first paint — the first `lobby:update` replaces
-   * players wholesale. The cookie-derived `playerId` is seeded so the roster
-   * splits "me" vs others correctly; init() re-resolves identity from storage.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   seedLobbyRoster(data: {
     playerId?: string | null;
     players?: PlayerData[];
@@ -469,8 +373,6 @@ export class QuizSession implements PlayerSessionView {
     if (data.players?.length) this.players = data.players;
   }
 
-  // ── Streams ──
-
   private getSession(): PlayerSession {
     if (!this._session) {
       this._session = this._sessionFactory(
@@ -479,19 +381,14 @@ export class QuizSession implements PlayerSessionView {
           onStatus: (status) => this.onConnectionStatus(status),
           onFatal: () => this.onConnectionFatal(),
         },
-        // Owner routing (ADR 0024): the upgrade URL carries the lobby code so a
-        // non-owner machine can fly-replay the socket before the handshake.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         { lobbyCode: () => this.lobbyCode || null },
       );
     }
     return this._session;
   }
 
-  /**
-   * Reconnect affordance, driven by the socket. WsClient auto-reconnects with
-   * backoff; on reopen the server re-activates us and replays the snapshot, so
-   * the UI re-syncs without a POST rejoin. We only flag the transient state.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private onConnectionStatus(status: WsStatus) {
     if (!this.playerId) return;
     if (status === "reconnecting") {
@@ -504,19 +401,11 @@ export class QuizSession implements PlayerSessionView {
     }
   }
 
-  /** Page woke or came back online: reopen a dropped socket without waiting
-   *  out the backoff. No-op before the socket exists. */
   reconnectNow() {
     this._session?.reconnectNow();
   }
 
-  /**
-   * Terminal socket failure — the server closed with 1008 (lobby gone, unknown
-   * player, expired token, or a failed reconnect). Stop the "Reconnecting…"
-   * spinner, tear down stored identity and
-   * flag `connectionLost` so the layout can route the player back to /join
-   * instead of pinning them on an overlay forever.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private onConnectionFatal() {
     this.isReconnecting = false;
     this.isDisconnected = false;
@@ -532,29 +421,18 @@ export class QuizSession implements PlayerSessionView {
     this.connectionLost = true;
   }
 
-  /**
-   * Pre-join lobby watch — polls /api/lobby so quiz meta stays live while a
-   * visitor sits on /join or /setup before joining (no socket identity yet, so
-   * no WS). Stopped on join (connect) and destroy.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   connectStatusStream() {
     if (this._statusPollTimer !== null || this._destroyed) return;
-    // Snapshot once — poll by the code the visitor already arrived with (URL
-    // deep link), not whatever they're actively typing into the code-entry
-    // field. Re-reading `this.lobbyCode` live on every tick effectively
-    // auto-submits each keystroke to the server; explicit entry goes through
-    // validateCode() (the Next button / Enter key) instead.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     const code = this.lobbyCode.trim().toLowerCase();
     const poll = async () => {
       try {
-        // An anonymous visitor has no cookie, so a code-less /api/lobby
-        // returns active:false and would wrongly wipe the lobby they're
-        // trying to join.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         const res = await fetch(
           code ? `/api/lobby?code=${encodeURIComponent(code)}` : "/api/lobby",
         );
         const data = await res.json();
-        // A tick still in flight when the page was left changes nothing.
         if (this._destroyed) return;
         if (res.ok && data.active) {
           if (!this.lobbyCode && data.code) {
@@ -567,15 +445,13 @@ export class QuizSession implements PlayerSessionView {
           }
         } else {
           this.applyLobbyMeta({});
-          // Only fall back to code-entry when there's no code to anchor on —
-          // never wipe a code the visitor explicitly entered, or a transient
-          // poll miss bounces them off /quiz/setup back to /join.
+          // WHY: docs/adr/0041-client-session-state-rules.md
           if (this.membership === "none" && !this.lobbyCode) {
             this.setPhase(null);
           }
         }
       } catch {
-        /* transient — next tick retries */
+        // WHY: docs/adr/0041-client-session-state-rules.md
       }
     };
     void poll();
@@ -593,19 +469,11 @@ export class QuizSession implements PlayerSessionView {
     this.getSession().connect();
   }
 
-  /**
-   * Replay server state messages captured at SSR (the /quiz/play load) through
-   * the normal handler so the live question paints at mount without waiting for
-   * the /api/game/state round-trip. Idempotent — the reconnect path's
-   * restoreState() replays the same messages and reconciles to identical state.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   applyStateMessages(msgs: ReadonlyArray<Record<string, unknown>>) {
     for (const msg of msgs) this.handleMessage(msg);
   }
 
-  // ── Actions ──
-
-  /** Validate a typed code (called from /join). Returns true when a lobby is found. */
   async validateCode(): Promise<boolean> {
     if (!this.lobbyCode.trim()) return false;
     this.isJoining = true;
@@ -651,12 +519,7 @@ export class QuizSession implements PlayerSessionView {
     this.playerId = null;
   }
 
-  /**
-   * Player leaves the lobby or the running quiz (DELETE /api/lobby/me). On
-   * success the socket closes, the stored seat is forgotten so init() cannot
-   * rejoin it, and membership/phase drop to code-entry, which the layout
-   * routes to /join. On failure the player stays and sees a toast.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   async leaveLobby() {
     try {
       const res = await fetch("/api/lobby/me", { method: "DELETE" });
@@ -686,12 +549,6 @@ export class QuizSession implements PlayerSessionView {
     return null;
   }
 
-  /**
-   * Failed join POST: show `message` and re-enable the form. A reconnect
-   * attempt drops the stored seat and falls back to code-entry, which the
-   * layout routes to /join; a first join resumes the pre-join poll so the
-   * setup page's quiz meta stays live.
-   */
   private failJoin(message: string) {
     this.error = message;
     this.isJoining = false;
@@ -717,8 +574,7 @@ export class QuizSession implements PlayerSessionView {
 
     try {
       const storedPlayerId = this.playerId;
-      // Only ids the gallery still holds, once each, at most five: a stale or
-      // hand-edited stored choice never fails the join.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       const emoteIds = [...new Set(this.selectedEmoteIds)]
         .filter((id) => this.emoteSrcMap.has(id))
         .slice(0, MAX_EMOTE_SET);
@@ -747,8 +603,7 @@ export class QuizSession implements PlayerSessionView {
           this.retryReconnectJoin(nicknameArg);
           return;
         }
-        // A body that is not JSON is a dead hop, not a refusal: a reconnect
-        // keeps its seat and tries again.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         const errorData = await res.json().catch(() => null);
         if (this._destroyed) return;
         if (errorData === null) {
@@ -760,7 +615,7 @@ export class QuizSession implements PlayerSessionView {
           return;
         }
         if (errorData.code === "device_blocked") {
-          // A blocked device's seat is gone for good; never retry it.
+          // WHY: docs/adr/0041-client-session-state-rules.md
           storage.removePlayerId();
           this.playerId = null;
           this.failJoin(JOIN_ERROR_COPY.device_blocked);
@@ -781,7 +636,6 @@ export class QuizSession implements PlayerSessionView {
         this.isObserver = joinResult.role === "observer";
         this.selectedRole = joinResult.role;
       }
-      // Asked for hero, seated as observer — say why (game-store `admit`).
       if (joinResult.coerced) {
         toast.info(
           joinResult.coerced === "late_join"
@@ -799,9 +653,7 @@ export class QuizSession implements PlayerSessionView {
         this.applyLobbyMeta(joinResult);
       }
 
-      // Open the socket; the server replays the lobby/game snapshot on connect,
-      // so there is no separate state-restore round-trip. A pending player keeps
-      // membership "pending" until the curator approves (server pushes the rest).
+      // WHY: docs/adr/0041-client-session-state-rules.md
       this.connectToStreams();
 
       this._joinRetries = 0;
@@ -824,9 +676,6 @@ export class QuizSession implements PlayerSessionView {
     }
   }
 
-  /** A reconnect join hit a passing failure: keep the seat and try again
-   *  after RECONNECT_RETRY_MS, up to RECONNECT_RETRY_MAX times; then give the
-   *  seat up the way a refused join does. */
   private retryReconnectJoin(nickname: string) {
     if (this._destroyed) return;
     this.isJoining = false;
@@ -842,15 +691,7 @@ export class QuizSession implements PlayerSessionView {
     }, RECONNECT_RETRY_MS);
   }
 
-  /**
-   * Curator's own row already exists (ADR 0019 — created at lobby creation,
-   * Hero or Observer) and identity already rides the curator cookie — there is
-   * no join to POST. `membership`/`phase`/`players` are already resolved
-   * server-side (`+layout.server.ts`'s `resolveJourney` + `seedLobbyRoster`),
-   * so this just opens the socket, which replays the lobby/game snapshot. A
-   * lobby-less curator (`membership === "none"`) is caught by the layout's
-   * phase-effect redirect to `/curator/create` before this matters.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private async connectAsCurator() {
     if (this.membership === "none") return;
     this.isReconnecting = true;
@@ -859,20 +700,12 @@ export class QuizSession implements PlayerSessionView {
     this.isDisconnected = false;
   }
 
-  /**
-   * Routes every `ServerMessage` frame to a state write — one callback per
-   * case (ADR 0010's shared `dispatchGameFrame`, same shape as curator/display).
-   */
   private readonly _sink: GameFrameSink = {
     onLobbyUpdate: (msg) => {
-      // LobbyUpdateMessage.players is `readonly Player[]` — spread strips the
-      // readonly so it satisfies the mutable PlayerData[] field.
       this.players = [...msg.players];
       if (msg.accessMode !== undefined) this.lobbyAccessMode = msg.accessMode;
       if (msg.maxPlayers !== undefined) this.lobbyMaxPlayers = msg.maxPlayers;
-      // Curator's live "Update quiz" edit — only carried when the server sent
-      // meta (replay/live subscribe always do), so a frame without it can't
-      // clobber the lobby's current title/description/categories/difficulty.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (msg.quizName !== undefined) {
         this.applyLobbyMeta({
           quizName: msg.quizName,
@@ -889,9 +722,7 @@ export class QuizSession implements PlayerSessionView {
           storage.setNickname(me.nickname);
           this.nickname = me.nickname;
         }
-        // Resyncs a curator's own hero/observer flip from "Update quiz"
-        // (untick "Play along") — this frame is the only signal for that,
-        // there's no player:role round trip for it like role_selection has.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         if (me) this.isObserver = me.role === "observer";
         if (me?.status === "active" && this.membership === "pending")
           this.onApproved(me.role === "observer");
@@ -902,10 +733,7 @@ export class QuizSession implements PlayerSessionView {
       this.lobbyEndedReason = msg.reason ?? null;
       storage.removePlayerId();
       storage.removeLobbyCode();
-      // This frame routes the curator to /curator/create before the DELETE
-      // in closeLobby() resolves; with the config still stored that page
-      // mounts as "Update quiz". Dropped here so it mounts as "Host quiz",
-      // for an admin close as well.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (this.isCurator) storage.removeQuizConfig();
       this.playerId = null;
       this.lobbyCode = "";
@@ -919,10 +747,6 @@ export class QuizSession implements PlayerSessionView {
       this._session = null;
     },
     onLobbyReset: () => {
-      // Curator is hosting the next quiz; the game was cleared. Players
-      // return to the lobby waiting room until the new game starts (the role
-      // chosen during role selection is preserved); the curator's client
-      // goes to the create page to edit the quiz.
       this.showingResult = false;
       this.stoppedAfter = null;
       this.setPhase("lobby");
@@ -931,7 +755,6 @@ export class QuizSession implements PlayerSessionView {
     onGameStart: (msg) => {
       this.isStarting = false;
       this.curatorEditing = false;
-      // Fresh game, fresh honours — clear the previous run's badges.
       this.myBadges = [];
       this.stoppedAfter = null;
       this.badgeRun = null;
@@ -948,7 +771,6 @@ export class QuizSession implements PlayerSessionView {
     },
     onIntermission: () => {
       this.isIntermission = true;
-      // The reveal's countdown freezes with the game; resume restarts it.
       this._countdownTimer?.stop();
       this.stopLastCall();
     },
@@ -962,21 +784,18 @@ export class QuizSession implements PlayerSessionView {
     },
     onTick: (msg) => {
       this.timeRemaining = compensateForLag(msg.timeRemaining, msg.serverTs);
-      // Players get the "N of M answered" tally on the tick (per-answer
-      // player:answered is curator/display-only — see game-connection-handler).
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if ("answeredCount" in msg && msg.answeredCount !== undefined)
         this.answeredCount = msg.answeredCount;
       if ("answeredTotal" in msg && msg.answeredTotal !== undefined)
         this.totalToAnswer = msg.answeredTotal;
     },
     onPlayerAnswered: (msg) => {
-      // Only ever arrives on a curator's connection (see field comment above).
       this.answeredPlayerIds = new Set(this.answeredPlayerIds).add(
         msg.playerId,
       );
     },
     onPlayerUnanswered: (msg) => {
-      // A player withdrew their answer (undo); curator connection only.
       const ids = new Set(this.answeredPlayerIds);
       ids.delete(msg.playerId);
       this.answeredPlayerIds = ids;
@@ -1022,8 +841,7 @@ export class QuizSession implements PlayerSessionView {
       this.setPhase("final_scores");
     },
     onPlayerEmote: (msg) => {
-      // Our own emote was already rendered optimistically on send — swallow
-      // the server's echo so it doesn't show twice.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (msg.playerId === this.playerId && this._pendingSelfEmotes > 0) {
         this._pendingSelfEmotes--;
         return;
@@ -1067,13 +885,11 @@ export class QuizSession implements PlayerSessionView {
       this.undoRemaining = msg.remaining;
     },
     onGameError: (msg) => {
-      // Only ever arrives on the socket whose own action failed.
       this.isStarting = false;
       toast.error(GAME_ERROR_COPY[msg.code] ?? msg.message);
     },
     onSessionToken: (msg) => {
-      // A token frame is kept by the transport for its next auth; a cookie
-      // session re-slides its HttpOnly cookie, which only the server can write.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (msg.token) return;
       void fetch("/api/lobby/session/refresh", { method: "POST" }).catch(
         () => {},
@@ -1081,32 +897,20 @@ export class QuizSession implements PlayerSessionView {
     },
   };
 
-  /**
-   * Curator admitted this pending player — via `lobby:approved`, or via a
-   * `lobby:update` whose own row is active when that frame was missed while
-   * the socket was down. Phase is overridden by the snapshot the server
-   * replays right after.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private onApproved(asObserver: boolean) {
     this.membership = "active";
     this.setPhase("lobby");
     this.isDisconnected = false;
     this.isReconnecting = false;
     if (asObserver) {
-      // Approved mid-game → observer. The server subscribes this socket to
-      // the game stream and replays the snapshot, so no restore is needed.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       this.isObserver = true;
       this.selectedRole = "observer";
     }
   }
 
-  /**
-   * Player-approval frames — not part of `ServerMessage` (they're the
-   * `PlayerEvent` union the server emits to a still-pending player; see
-   * game-store.ts's `approvePlayer`/`rejectPlayer`). `GameFrameSink` has no
-   * row for these, so they're handled here before everything else routes
-   * through the shared dispatcher.
-   */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private handleMessage(rawMsg: Record<string, unknown>) {
     const msg = rawMsg as { type: string } & Record<string, unknown>;
     switch (msg.type) {
@@ -1125,7 +929,6 @@ export class QuizSession implements PlayerSessionView {
     dispatchGameFrame(msg as unknown as ServerMessage, this._sink);
   }
 
-  /** Count the last call down locally from the server's seconds. */
   private startLastCall(seconds: number) {
     this._lastCallTimer?.stop();
     this.lastCallSeconds = seconds;
@@ -1167,23 +970,18 @@ export class QuizSession implements PlayerSessionView {
     this.activeEmotes = [];
     this.rating = ratingFor(msg.questionId);
     this.playedRound = false;
-    // Snapshot replay carries the live tally; a fresh question carries neither.
     this.answeredCount = msg.answeredCount ?? 0;
     this.totalToAnswer = msg.answeredTotal ?? 0;
     this.answeredPlayerIds = new Set();
     this.lastPointsEarned = 0;
-    // Snapshot replay carries this player's undos left and a running last call.
     if (msg.undoRemaining !== undefined) this.undoRemaining = msg.undoRemaining;
     if (msg.lastCallSeconds) this.startLastCall(msg.lastCallSeconds);
-    // Snapshot replay (mid-question reconnect): restore our own submitted answer
-    // so the tiles stay locked/highlighted and we don't re-open a question the
-    // server will reject. feedback resolves to correct/incorrect at round end.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     if (msg.yourAnswerId) {
       this.answered = true;
       this.selectedAnswerId = msg.yourAnswerId;
       this.feedbackStatus = "pending";
-      // Image-matching answers encode `${left}|${right}`; restore the pair so
-      // ImageMatchingGrid renders the locked selection (not just a flag).
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (
         this.questionType === "image_matching" &&
         msg.yourAnswerId.includes("|")
@@ -1193,19 +991,16 @@ export class QuizSession implements PlayerSessionView {
         this.selectedRightItem = right ?? null;
       }
     }
-    // Bound the self-echo counter to the current question: a dropped echo (e.g.
-    // during reconnect) can't leak across questions and swallow a later emote.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     this._pendingSelfEmotes = 0;
   }
 
   selectAnswer(answerId: string) {
     if (this.answered || this.isObserver) return;
-    // Without an identity the answer would post playerId:null (fails auth) yet
-    // still flip `answered`, permanently locking the player out of this question.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     if (!this.playerId) return;
     if (this.timeRemaining <= 0) return;
-    // send() drops the frame on a closed socket; a locked tile would then
-    // wait for a reveal the server never scores.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     if (!this.canSend()) return;
     this.answered = true;
     this.selectedAnswerId = answerId;
@@ -1213,21 +1008,16 @@ export class QuizSession implements PlayerSessionView {
     this.getSession().send({ type: "player:answer", answerId });
   }
 
-  /** True when the socket is open; otherwise toasts, so an optimistic action
-   *  changes nothing locally for a frame send() would drop. */
   private canSend(): boolean {
     if (this.getSession().isConnected()) return true;
     toast.error(NOT_CONNECTED_COPY);
     return false;
   }
 
-  /** Asks the server to withdraw this player's answer; the state flips only
-   *  on the `player:undo-ack`. */
   undoAnswer() {
     this.getSession().send({ type: "player:undo" });
   }
 
-  /** Rates the current question at the reveal; one rating in flight, a later tap waits for its ack. */
   rate(rating: QuestionRating) {
     const r = tapRating(this.rating, rating);
     this.rating = r.state;
@@ -1257,14 +1047,12 @@ export class QuizSession implements PlayerSessionView {
     this.selectedRightItem = result.selectedRightItem;
     if (!result.answerId) return;
     this.selectAnswer(result.answerId);
-    // A pair the socket could not send is cleared, so the next tap starts over.
     if (!this.answered) {
       this.selectedLeftItem = null;
       this.selectedRightItem = null;
     }
   }
 
-  /** Add a floating emote; auto-expires after the float animation. Returns its uid. */
   private addEmote(
     playerId: string,
     emoteId: string,
@@ -1282,14 +1070,10 @@ export class QuizSession implements PlayerSessionView {
     return uid;
   }
 
-  /** offsetX/offsetY are fractions (0-1) of the answers container, from the
-   *  long-press point that opened the emote fan. */
   sendEmote(emoteId: string, offsetX: number, offsetY: number) {
-    // On the results page no answer is needed, as on the server.
     if ((!this.answered && this.phase !== "final_scores") || !this.playerId)
       return;
-    // Optimistic: float it immediately and swallow the server echo
-    // (broadcastEmote echoes the sender) so it doesn't render twice.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     this.addEmote(this.playerId, emoteId, offsetX, offsetY);
     this._pendingSelfEmotes++;
     this.getSession().send({
@@ -1313,8 +1097,7 @@ export class QuizSession implements PlayerSessionView {
     this.streak = msg.yourStreak?.streak ?? 0;
     this.streakFlourish = msg.yourStreak?.flourish ?? null;
     if (msg.yourStreak) this.streakNonce++;
-    // Points earned this round = server-authoritative score delta (works for
-    // both classic +1 and time-based; no client-side formula to drift).
+    // WHY: docs/adr/0041-client-session-state-rules.md
     const prevScore = this.getMyScore();
     this.correctAnswerId = msg.correctAnswerId;
     this.postAnswerNote = msg.postAnswerNote;
@@ -1340,9 +1123,7 @@ export class QuizSession implements PlayerSessionView {
     this.startNextQuestionCountdown(msg.countdownRemaining);
   }
 
-  /** Ring to the next question: the whole configured delay, so it reaches
-   *  zero as the server advances (decision 2 on map #1078). A reconnect
-   *  replay passes the seconds the server's advance timer has left. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   private startNextQuestionCountdown(from?: number) {
     const total = this.nextQuestionCountdownTotal;
     if (total === 0) return;
@@ -1386,31 +1167,20 @@ export class QuizSession implements PlayerSessionView {
   }
 
   submitRoleChoice() {
-    // Don't optimistically lock onto a closed socket: send() would no-op and the
-    // Confirm button is hidden once roleSubmitted, stranding the player on
-    // "waiting" forever. Surface the failure and keep the choice editable.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     if (!this.getSession().isConnected()) {
-      // Clear first so a repeat press re-fires the layout's error toast.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       this.error = "";
       this.error = "Not connected — your role wasn't submitted. Try again.";
       return;
     }
     this.error = "";
-    // Optimistic lock; the server applies the role and echoes it via lobby:update
-    // / role:selection-* frames over the socket.
     this.roleSubmitted = true;
     this.getSession().send({ type: "player:role", role: this.selectedRole });
   }
 
-  // ── Curator-only actions (ADR 0019 route unification) ──
-  // Only ever invoked by the curator toolbox, which only renders when
-  // isCurator is true — server-side, every curator:* frame is gated by
-  // connection role (game-connection-handler.ts) regardless, so these are
-  // harmless no-ops if ever called by a non-curator session.
+  // WHY: docs/adr/0041-client-session-state-rules.md
 
-  /** Start the game from the lobby (curator toolbox / lobby page). Server
-   *  draws questions and starts the game; game:start echoes back over the
-   *  socket, at which point the phase-effect navigates to /quiz/play. */
   startGame(config: Omit<CuratorStartMessage, "type">) {
     if (!this.canSend()) return;
     this.isStarting = true;
@@ -1423,13 +1193,13 @@ export class QuizSession implements PlayerSessionView {
 
   pauseGame() {
     if (!this.canSend()) return;
-    this.isIntermission = true; // optimistic; game:intermission confirms
+    this.isIntermission = true;
     this.getSession().send({ type: "curator:intermission", action: "start" });
   }
 
   resumeGame() {
     if (!this.canSend()) return;
-    this.isIntermission = false; // optimistic; game:resume confirms
+    this.isIntermission = false;
     this.getSession().send({ type: "curator:intermission", action: "end" });
   }
 
@@ -1471,9 +1241,7 @@ export class QuizSession implements PlayerSessionView {
     this.getSession().send({ type: "curator:start-role-selection" });
   }
 
-  /** Toolbox "Stop playing" shortcut (final scores only, same as any hero
-   *  choosing Observer) — reuses the ordinary role frame instead of a
-   *  bespoke row-delete; setPlayerRole is phase-agnostic server-side. */
+  // WHY: docs/adr/0041-client-session-state-rules.md
   stopPlaying() {
     if (!this.playerId) return;
     this.isObserver = true;
@@ -1489,9 +1257,6 @@ export class QuizSession implements PlayerSessionView {
     this.getSession().send({ type: "curator:reset" });
   }
 
-  /** Toolbox "Close lobby": deletes the lobby and drops the stored quiz
-   *  config, so the create page and home offer "Host quiz" again — the same
-   *  end state as the home-page dismiss (home-actions.ts). */
   async closeLobby() {
     try {
       const res = await fetch("/api/lobby", { method: "DELETE" });
@@ -1502,8 +1267,6 @@ export class QuizSession implements PlayerSessionView {
     }
   }
 
-  // ── Avatar dialog actions ──
-
   openAvatarSelector() {
     this.avatarPickerOpen = true;
   }
@@ -1511,8 +1274,7 @@ export class QuizSession implements PlayerSessionView {
   closeAvatarSelector() {
     this.dialogAvatarId = "";
     this.avatarPickerOpen = false;
-    // A ticked "save to profile" dies with the dialog; only a confirmed pick
-    // writes to the profile.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     this.saveToProfile = false;
   }
 
@@ -1542,7 +1304,7 @@ export class QuizSession implements PlayerSessionView {
 
   async updateAvatarOnServer() {
     const aid = this.selectedAvatarId;
-    const revert = this.patchSelfPlayer({ avatar: aid }); // optimistic roster
+    const revert = this.patchSelfPlayer({ avatar: aid });
     try {
       const res = await fetch("/api/lobby/player", {
         method: "PATCH",
@@ -1568,18 +1330,15 @@ export class QuizSession implements PlayerSessionView {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ avatar: this.selectedAvatarId }),
       });
-    } catch {
-      /* silent */
-    }
+    } catch {}
   }
 
-  /** Saves the current emote selection to the account; true when stored. */
   async saveEmotesToProfile(): Promise<boolean> {
     try {
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        // Only live ids, as the join sends: a retired one would refuse the save.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         body: JSON.stringify({
           emotes: this.selectedEmoteIds.filter((id) =>
             this.emoteSrcMap.has(id),
@@ -1597,16 +1356,13 @@ export class QuizSession implements PlayerSessionView {
     const err = this.validateNickname(trimmed);
     if (err) return err;
     if (trimmed === this.nickname) return null;
-    // Not in an active lobby (e.g. /join, pre-code-entry) — playerId may be a
-    // stale id from a past, since-ended lobby. Nothing to sync server-side;
-    // just update local state/storage, same guard confirmAvatar() already
-    // uses for its own server round-trip.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     if (!this.playerId || this.membership !== "active") {
       this.nickname = trimmed;
       storage.setNickname(trimmed);
       return null;
     }
-    const revert = this.patchSelfPlayer({ nickname: trimmed }); // optimistic roster
+    const revert = this.patchSelfPlayer({ nickname: trimmed });
     try {
       const res = await fetch("/api/lobby/player", {
         method: "PUT",
@@ -1627,18 +1383,12 @@ export class QuizSession implements PlayerSessionView {
     }
   }
 
-  // ── Lifecycle ──
-
-  /** Load identity from storage + fetch avatars. Resolves once initial state is set. */
   async init(opts: {
     isLoggedIn: boolean;
     profileAvatarId: string;
-    /** Saved emote set of a signed-in Player; absent for a guest. */
     profileEmoteIds?: string[];
-    /** Cookie-derived player id (server load) — fallback when localStorage is cleared. */
     playerId?: string | null;
     isCurator?: boolean;
-    /** Account-sourced identity for a curator (ADR 0019) — never device storage. */
     curatorNickname?: string;
     curatorAvatarId?: string;
   }) {
@@ -1661,9 +1411,7 @@ export class QuizSession implements PlayerSessionView {
     this.nickname = storage.getNickname() ?? "";
     this.selectedAvatarId = storage.getAvatar() ?? "";
     this.selectedEmoteIds = storage.getEmotes();
-    // Page access is cookie-driven; a returning player may hold a valid cookie
-    // but have lost localStorage. Fall back to the cookie id (and re-persist)
-    // so answer/role requests still carry a playerId.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     const storedPlayerId = storage.getPlayerId();
     this.playerId = storedPlayerId ?? opts.playerId ?? null;
     if (!storedPlayerId && opts.playerId) storage.setPlayerId(opts.playerId);
@@ -1682,8 +1430,7 @@ export class QuizSession implements PlayerSessionView {
     if (!this.selectedAvatarId && opts.profileAvatarId) {
       this.selectedAvatarId = opts.profileAvatarId;
     }
-    // An account's saved set wins over this browser's stored choice, so a set
-    // saved on another device is the one this device joins with.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     if (opts.profileEmoteIds?.length) {
       this.selectedEmoteIds = [...opts.profileEmoteIds];
     }
@@ -1700,23 +1447,15 @@ export class QuizSession implements PlayerSessionView {
     }
     if (this._destroyed) return;
 
-    // Reconnect path: stored identity → rejoin + open the socket directly.
     if (this.playerId && this.nickname) {
       this.isReconnecting = true;
       await this.connect(this.nickname);
       return;
     }
 
-    // Pre-join (setup): watch the status stream so quiz meta stays live when the
-    // curator edits the title/description/categories. connect() drops it on join.
     this.connectStatusStream();
   }
 
-  /**
-   * Lightweight init for the standalone /join (code-entry) page: load identity
-   * for display, fetch avatars, detect an active lobby, and watch the status
-   * stream. Does not reconnect — member redirection happens server-side.
-   */
   async initCodeEntry() {
     this.lobbyClosed = false;
     this.lobbyEndedReason = null;
@@ -1725,7 +1464,6 @@ export class QuizSession implements PlayerSessionView {
     this.selectedAvatarId = storage.getAvatar() ?? "";
     this.playerId = storage.getPlayerId();
 
-    // Prefill code from ?code= query param (QR code links: /join?code=xxx)
     let codeFromUrl = false;
     try {
       const url = new URL(window.location.href);
@@ -1748,7 +1486,6 @@ export class QuizSession implements PlayerSessionView {
 
     if (this._destroyed) return;
     if (codeFromUrl && this.lobbyCode) {
-      // Auto-validate code from URL; if found, advance directly to setup
       const found = await this.validateCode();
       if (this._destroyed) return;
       if (found) {
@@ -1756,7 +1493,6 @@ export class QuizSession implements PlayerSessionView {
         this.setPhase("lobby");
         return;
       }
-      // Validation failed — error is visible; fall through to status stream
     } else {
       try {
         const res = await fetch("/api/lobby");
@@ -1767,9 +1503,7 @@ export class QuizSession implements PlayerSessionView {
           this.setPhase("lobby");
           return;
         }
-      } catch {
-        /* no active lobby */
-      }
+      } catch {}
     }
 
     this.connectStatusStream();
@@ -1792,8 +1526,7 @@ export class QuizSession implements PlayerSessionView {
 
 const KEY = Symbol("quiz-session");
 
-/** Typed to the interface (ADR 0010), not the concrete class, so QuizSession
- *  and MockQuizSession are interchangeable at this seam without a cast. */
+// WHY: docs/adr/0041-client-session-state-rules.md
 export function setQuizSession(session: PlayerSessionView): PlayerSessionView {
   return setContext(KEY, session);
 }
