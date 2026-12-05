@@ -9,7 +9,6 @@
   }: {
     direction?: "up" | "down";
     showNoise?: boolean;
-    /** Radius of the strongest layer, px. The ramp below scales to it. */
     maxBlur?: number;
     class?: string;
   } = $props();
@@ -19,9 +18,7 @@
     `linear-gradient(${isUp ? "to bottom" : "to top"}, black 30%, transparent 100%)`
   );
 
-  // Hand-tuned ramp — near-doubling, easing off at the top. Scaled to `maxBlur`
-  // rather than listed in px so a caller can only change the strength, never
-  // the curve.
+  // WHY: docs/adr/0042-interface-component-rules.md
   const BLUR_RAMP = [0.0625, 0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 20];
   const RAMP_TOP = BLUR_RAMP[BLUR_RAMP.length - 1];
 

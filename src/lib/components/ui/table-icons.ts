@@ -1,7 +1,5 @@
 import type { RoleName } from "$lib/icons";
 
-/** SvGrid chrome icon names → the repo's icon roles. Shared by every
- *  grid under `/manage`, so one map decides the chrome for all of them. */
 export const TABLE_ICON_MAP: Record<string, RoleName> = {
   sort: "sort",
   "sort-asc": "sort-asc",

@@ -9,17 +9,24 @@
     type IconStep,
     ROLES,
     type RoleName,
+    USAGE_SVGS,
   } from "$lib/icons";
+  import { type IconUsage, usageKey } from "$lib/icon-usages";
 
   let {
     name,
+    usage,
     size = "md",
     class: className = "",
-  }: { name: RoleName; size?: IconStep | "fill"; class?: string } = $props();
+  }: {
+    name: RoleName;
+    usage: IconUsage;
+    size?: IconStep | "fill";
+    class?: string;
+  } = $props();
 
-  // The owner's drafts ride in layout data; outside a SvelteKit page (tests,
-  // isolated renders) there is no page state to read.
-  function draftFor(n: RoleName): string | undefined {
+  // WHY: docs/adr/0042-interface-component-rules.md
+  function draftFor(n: string): string | undefined {
     try {
       return page.data?.iconDrafts?.[n];
     } catch {
@@ -27,8 +34,6 @@
     }
   }
 
-  // A page can supply the scale it is editing (the icon admin does); otherwise
-  // the owner's drafted scale, then the code scale.
   const scaleOverride = getContext<(() => IconScale) | undefined>(
     ICON_SCALE_CONTEXT,
   );
@@ -43,7 +48,8 @@
 
   function getSvg(n: RoleName, step: IconStep | "fill"): string {
     const role = ROLES[n];
-    const raw = draftFor(n) || role.svg;
+    const key = usageKey(n, usage);
+    const raw = draftFor(key) || USAGE_SVGS[key] || draftFor(n) || role.svg;
     const entry = step === "fill" ? undefined : scaleNow()[role.tier][step];
     const stroke = entry && "stroke" in entry ? entry.stroke : undefined;
     const cls = cn([
@@ -55,10 +61,8 @@
     const style = entry
       ? `width:${entry.px}px;height:${entry.px}px;${stroke !== undefined ? `--icon-stroke:${stroke};` : ""}`
       : "";
-    // Target first <svg token (handles leading whitespace/XML prologs/comments).
-    // Merge with existing class attribute if present; otherwise insert a new one.
     return raw.replace(/<svg([^>]*)>/, (_, rawAttrs: string) => {
-      // Merge with an existing style attribute; the size comes last so it wins.
+      // WHY: docs/adr/0042-interface-component-rules.md
       let attrs = rawAttrs;
       let styleAttr = "";
       if (style) {

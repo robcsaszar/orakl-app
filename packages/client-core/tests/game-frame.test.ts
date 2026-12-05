@@ -2,7 +2,6 @@ import type { ServerMessage } from "@orakl/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { dispatchGameFrame, type GameFrameSink } from "../src/index.js";
 
-/** Every ServerMessage variant paired with the sink callback it must invoke. */
 const CASES: {
   callback: keyof GameFrameSink;
   msg: ServerMessage;

@@ -21,7 +21,6 @@ export type CuratorStore = {
   playerAnswerMap: Record<string, string>;
 };
 
-// Non-reactive ref for PresentationConnection (non-serialisable browser object)
 let _castConnection: PresentationConnection | null = null;
 
 export function getCastConnection(): PresentationConnection | null {
@@ -39,12 +38,11 @@ export function sendToDisplay(message: Record<string, unknown>): void {
     try {
       _castConnection.send(JSON.stringify(message));
     } catch {
-      // silently fail — display may have disconnected
+      // WHY: docs/adr/0041-client-session-state-rules.md
     }
   }
 }
 
-// Pure TS factory — no Svelte-reactive deps, safe to import in Vitest
 export function createCuratorStore(): CuratorStore {
   return {
     players: [],
@@ -57,8 +55,6 @@ export function createCuratorStore(): CuratorStore {
     playerAnswerMap: {},
   };
 }
-
-// Named action functions — pure, return new state
 
 export function setPlayers(
   s: CuratorStore,
@@ -157,5 +153,4 @@ export function resetAnswers(s: CuratorStore): CuratorStore {
   };
 }
 
-// Svelte writable singleton — shared across islands on the same page
 export const curatorStore = writable(createCuratorStore());

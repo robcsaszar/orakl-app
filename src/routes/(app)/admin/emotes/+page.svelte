@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { MediaQuery } from "svelte/reactivity";
+  import { MediaQuery, SvelteSet } from "svelte/reactivity";
   import { invalidate } from "$app/navigation";
   import Metatags from "$lib/components/seo/Metatags.svelte";
   import Badge from "$lib/components/ui/Badge.svelte";
@@ -19,7 +19,8 @@
   type Pack = PageData["packs"][number];
 
   const reduceMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
-  let busy = $state<string | null>(null);
+  /** Keys of the saves in flight. */
+  const busy = new SvelteSet<string>();
   type Draft = { title: string; description: string; packId: string };
   let drafts = $state<Record<string, Draft>>({});
   let packDrafts = $state<Record<string, { title: string; description: string }>>({});
@@ -83,7 +84,7 @@
     body: unknown,
     done: string,
   ): Promise<boolean> {
-    busy = key;
+    busy.add(key);
     try {
       const res = await fetch(path, {
         method,
@@ -103,7 +104,7 @@
       toast.error("Could not save.");
       return false;
     } finally {
-      busy = null;
+      busy.delete(key);
     }
   }
 
@@ -182,7 +183,7 @@
     form.append("title", uploadTitle);
     form.append("description", uploadDescription);
     form.append("packId", uploadPackId);
-    busy = "upload";
+    busy.add("upload");
     try {
       const res = await fetch("/api/admin/emotes", { method: "POST", body: form });
       if (!res.ok) {
@@ -204,7 +205,7 @@
     } catch {
       toast.error("Could not upload emote.");
     } finally {
-      busy = null;
+      busy.delete("upload");
     }
   }
 
@@ -254,7 +255,7 @@
               type="button"
               variant="outline"
               intent="compact"
-              disabled={busy === `default:${pack.id}`}
+              disabled={busy.has(`default:${pack.id}`)}
               onclick={() => makeDefault(pack)}
             >
               Make default
@@ -283,7 +284,7 @@
             bind:value={packDrafts[pack.id].description}
             class="min-w-64"
           />
-          <Button type="submit" variant="outline" intent="compact" disabled={busy === pack.id}>
+          <Button type="submit" variant="outline" intent="compact" disabled={busy.has(pack.id)}>
             Rename pack
           </Button>
         </form>
@@ -340,7 +341,8 @@
                   />
                   <Select
                     id={`emote-pack-${emote.id}`}
-                    label={`Pack of ${emote.title}`}
+                    label="Pack"
+                    aria-label={`Pack of ${emote.title}`}
                     bind:value={drafts[emote.id].packId}
                     class="min-w-40"
                   >
@@ -350,7 +352,7 @@
                   </Select>
                   {#if emote.retired}<Badge variant="status" tone="warning">Retired</Badge>{/if}
                   <span class="flex flex-wrap items-center gap-2">
-                    <Button type="submit" variant="outline" intent="compact" disabled={busy === emote.id}>
+                    <Button type="submit" variant="outline" intent="compact" disabled={busy.has(emote.id)}>
                       Save
                     </Button>
                     <Button
@@ -358,7 +360,7 @@
                       variant="ghost"
                       intent="compact"
                       aria-label={`Move up: ${emote.title}`}
-                      disabled={index === 0 || busy === `order:${pack.id}`}
+                      disabled={index === 0 || busy.has(`order:${pack.id}`)}
                       onclick={() => move(pack, index, -1)}
                     >
                       Move up
@@ -368,7 +370,7 @@
                       variant="ghost"
                       intent="compact"
                       aria-label={`Move down: ${emote.title}`}
-                      disabled={index === pack.emotes.length - 1 || busy === `order:${pack.id}`}
+                      disabled={index === pack.emotes.length - 1 || busy.has(`order:${pack.id}`)}
                       onclick={() => move(pack, index, 1)}
                     >
                       Move down
@@ -378,7 +380,7 @@
                       variant="ghost"
                       intent="compact"
                       aria-label={`${emote.retired ? "Restore" : "Retire"} ${emote.title}`}
-                      disabled={busy === emote.id}
+                      disabled={busy.has(emote.id)}
                       onclick={() => setRetired(emote, !emote.retired)}
                     >
                       {emote.retired ? "Restore" : "Retire"}
@@ -433,8 +435,8 @@
           <option value={option.id}>{option.title}</option>
         {/each}
       </Select>
-      <Button type="submit" variant="primary" intent="compact" disabled={busy === "upload"}>
-        {busy === "upload" ? "Uploading…" : "Upload emote"}
+      <Button type="submit" variant="primary" intent="compact" disabled={busy.has("upload")}>
+        {busy.has("upload") ? "Uploading…" : "Upload emote"}
       </Button>
     </form>
   </Card>
@@ -450,7 +452,7 @@
         bind:value={newDescription}
         class="min-w-64"
       />
-      <Button type="submit" variant="primary" intent="compact" disabled={busy === "new-pack"}>
+      <Button type="submit" variant="primary" intent="compact" disabled={busy.has("new-pack")}>
         Create pack
       </Button>
     </form>

@@ -76,7 +76,6 @@
     drawHoverLine(containerEl, hoverSvgEl, left, right, token("--color-secondary"));
   });
 
-  // Derive the overlay pair string for a given button state — shared by both columns
   function overlayPair(state: AnswerState): string | null {
     if (state === "correct") return styleState.correctAnswerId;
     if (state === "incorrect" && styleState.selectedLeftItem && styleState.selectedRightItem)
@@ -87,11 +86,7 @@
 
 <svelte:window onkeydown={handleKeyDown} />
 
-<!--
-  State and overlayPair are computed HERE in the {#each} body where Svelte CAN
-  track styleState as a reactive dependency. They are then passed as explicit
-  snippet args so the snippet re-renders whenever the caller does.
--->
+<!-- WHY: docs/adr/0042-interface-component-rules.md -->
 {#snippet matchBtn(
   col: "left" | "right",
   item: string,

@@ -16,7 +16,6 @@ import { calculatePercentageOffset } from "@orakl/shared";
   const ARROW_PROTRUSION = -2;
   const BASE_GAP = 8;
 
-  // Component-local runtime state (timers, DOM refs — not in store)
   let targetElement: HTMLElement | null = null;
   let targetRect: DOMRect | null = null;
   let scrollRafId: number | null = null;
@@ -35,7 +34,6 @@ import { calculatePercentageOffset } from "@orakl/shared";
   let lastShowTime = 0;
   let isAutoShow = false;
   let dismissListener: AbortController | null = null;
-  /** Owns the window/document listeners added on mount. */
   let listeners: AbortController | undefined;
   let hiddenByScroll = false;
   let scrollHiddenContext: {
@@ -47,14 +45,13 @@ import { calculatePercentageOffset } from "@orakl/shared";
   } | null = null;
   let mutationObserver: MutationObserver | null = null;
 
-  /** A tooltip with no `data-tooltip-timeout` goes by itself: this long, plus reading time for its text, up to the cap. */
   const AUTO_HIDE_MS = 1500;
   const AUTO_HIDE_PER_CHAR_MS = 45;
   const AUTO_HIDE_MAX_MS = 6000;
   const autoHideAfter = (content: string) =>
     Math.min(AUTO_HIDE_MAX_MS, AUTO_HIDE_MS + content.length * AUTO_HIDE_PER_CHAR_MS);
 
-  /** Controls a tap works: on a touch screen a tap would open their tooltip over the thing just tapped. */
+  // WHY: docs/adr/0042-interface-component-rules.md
   const INTERACTIVE =
     'a[href], button, input, select, textarea, summary, label, [role="button"], [role="link"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="slider"], [role="menuitem"], [role="option"]';
   const onTouch = () => globalThis.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
@@ -79,11 +76,7 @@ import { calculatePercentageOffset } from "@orakl/shared";
 
   function handleScroll() {
     if ($tooltipStore.isVisible && targetElement) {
-      // startPositionTracking() already repositions the tooltip via rAF on every
-      // frame while the tooltip is visible — calling getBoundingClientRect() +
-      // updatePosition() here would be a redundant forced layout reflow on every
-      // scroll event (potentially >60 per second). Delegate position sync to the
-      // rAF loop and only manage the scrolling-state flag here.
+      // WHY: docs/adr/0042-interface-component-rules.md
       if (!isAutoShow) {
         if (scrollRafId === null) {
           scrollRafId = requestAnimationFrame(() => {
@@ -116,7 +109,7 @@ import { calculatePercentageOffset } from "@orakl/shared";
   ) {
     const st = $tooltipStore;
     if (st.isVisible && targetElement === target && st.content === content) {
-      // Hover and focus often both ask for the same tooltip: it stays, and still goes on its first timer.
+      // WHY: docs/adr/0042-interface-component-rules.md
       if (hideTimeout) { clearTimeout(hideTimeout); hideTimeout = null; }
       return;
     }
@@ -530,7 +523,6 @@ import { calculatePercentageOffset } from "@orakl/shared";
     hideImmediate();
   });
 
-  // Svelte action for declarative use in Svelte components
   export function tooltip(el: HTMLElement, _opts?: TooltipOptions & { content?: string }) {
     attachTooltipHandlers(el);
     return { destroy() {} };

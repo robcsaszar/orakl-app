@@ -15,6 +15,8 @@
   } from "$lib/components/questions/question-form.js";
   import Button from "$lib/components/ui/Button.svelte";
   import Card from "$lib/components/ui/Card.svelte";
+  import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
+  import Icon from "$lib/components/ui/Icon.svelte";
   import Input from "$lib/components/ui/Input.svelte";
   import ResponsiveOverlay from "$lib/components/ui/ResponsiveOverlay.svelte";
   import Select from "$lib/components/ui/Select.svelte";
@@ -178,6 +180,28 @@
     }
   }
 
+  const deleting = new Set<string>();
+
+  /** Deletes the question for good and drops its row. */
+  async function deleteQuestion(row: BankQuestionRow) {
+    if (deleting.has(row.id)) return;
+    deleting.add(row.id);
+    try {
+      const res = await fetch(`/api/manage/bank/${row.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const d = (await res.json().catch(() => ({}))) as { error?: string };
+        toast.error(d.error ?? "Failed to delete question.");
+        return;
+      }
+      rows = rows.filter((r) => r.id !== row.id);
+      toast.success("Question deleted.");
+    } catch {
+      toast.error("Network error. Try again.");
+    } finally {
+      deleting.delete(row.id);
+    }
+  }
+
   const hasActiveFilter = $derived(Boolean(q || category));
 
   const features = tableFeatures({ rowSortingFeature, rowPaginationFeature });
@@ -194,7 +218,7 @@
     {
       id: "actions",
       header: "Actions",
-      width: 140,
+      width: 240,
       fieldFn: (row) => row.id,
       cell: (ctx) => renderSnippet(RowAction, { row: ctx.row.original }),
       enableSorting: false,
@@ -210,13 +234,31 @@
 {/snippet}
 
 {#snippet RowAction(p: { row: BankQuestionRow })}
-  {#if p.row.type in EDITABLE_TYPES}
-    <Button variant="secondary" intent="compact" aria-label="Edit question" onclick={() => startEdit(p.row)}>
-      Edit
-    </Button>
-  {:else}
-    <span class="text-xs text-foreground-darker">Not editable here</span>
-  {/if}
+  <span class="flex items-center gap-2">
+    {#if p.row.type in EDITABLE_TYPES}
+      <Button variant="secondary" intent="compact" aria-label="Edit question" onclick={() => startEdit(p.row)}>
+        Edit
+      </Button>
+    {:else}
+      <span class="text-xs text-foreground-darker">Not editable here</span>
+    {/if}
+    {#if p.row.source === "built-in"}
+      <ConfirmButton
+        label="Delete"
+        ariaLabel="Delete question"
+        confirmLabel="Delete question?"
+        confirmAriaLabel="Click again to delete this question"
+        variant="danger"
+        progressStyle="border"
+        class="px-3 py-1.5 text-sm leading-none"
+        onConfirm={() => deleteQuestion(p.row)}
+      >
+        {#snippet icon()}
+          <Icon name="delete" usage="app.bank-delete" size="sm" />
+        {/snippet}
+      </ConfirmButton>
+    {/if}
+  </span>
 {/snippet}
 
 <div>

@@ -1,18 +1,4 @@
-/**
- * Renders a post-answer note's emphasis as safe HTML.
- *
- * Recognises paired `**bold**`/`__bold__` and `*italic*`/`_italic_` and emits
- * `<strong>`/`<em>` for them. Everything else — including raw HTML, markdown
- * link syntax, and bare URLs — is HTML-escaped and rendered as literal text.
- * There is no code path that emits an anchor tag or any attribute: links are
- * impossible by construction, not stripped afterwards.
- *
- * Delimiters must hug their content, so `2 * 2 = 4` and `snake_case_name`
- * render as written.
- *
- * Nesting supports one level (e.g. `**bold with *italic* inside**`); a
- * second level of nesting is not parsed and renders literally.
- */
+// WHY: docs/adr/0037-game-and-question-rules.md
 
 const ESCAPE_RE = /[&<>"']/g;
 const ESCAPE_MAP: Record<string, string> = {
@@ -27,20 +13,10 @@ function escapeHtml(text: string): string {
   return text.replace(ESCAPE_RE, (char) => ESCAPE_MAP[char] ?? char);
 }
 
-/**
- * Matches a paired `**...**`, `__...__`, `*...*`, or `_..._` span, non-greedy
- * so a bold span's content can hold one nested pair of italic delimiters.
- *
- * A delimiter must hug its content: an opener is not followed by whitespace
- * and a closer is not preceded by it, so arithmetic like `2 * 2 = 4` stays
- * literal. Underscore spans additionally need a non-word character on the
- * outside, which keeps `snake_case_name` intact.
- */
+// WHY: docs/adr/0037-game-and-question-rules.md
 const SPAN_RE =
   /\*\*(?!\s)(.+?)(?<!\s)\*\*|(?<![A-Za-z0-9])__(?!\s)(.+?)(?<!\s)__(?![A-Za-z0-9])|\*(?!\s)(.+?)(?<!\s)\*|(?<![A-Za-z0-9])_(?!\s)(.+?)(?<!\s)_(?![A-Za-z0-9])/g;
 
-/** Matches a paired `*...*`/`_..._` span for the nested level inside bold,
- *  under the same flanking rules as {@link SPAN_RE}. */
 const NESTED_ITALIC_RE =
   /\*(?!\s)(.+?)(?<!\s)\*|(?<![A-Za-z0-9])_(?!\s)(.+?)(?<!\s)_(?![A-Za-z0-9])/g;
 
@@ -60,7 +36,6 @@ function renderNestedItalic(text: string): string {
   return out;
 }
 
-/** Renders a note string's emphasis as safe HTML (`<strong>`/`<em>` only). */
 export function renderNoteHtml(note: string): string {
   let out = "";
   let lastIndex = 0;

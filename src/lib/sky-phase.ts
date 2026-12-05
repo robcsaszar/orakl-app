@@ -1,13 +1,7 @@
 import type { SkyPhase } from "@orakl/shared";
 import { SKY_PHASES } from "@orakl/shared";
 
-// Single source of truth for the live client-side sky phase.
-//
-// The phase lives on the `data-sky-phase` DOM attribute, written client-side by
-// the theme picker (fixed phases), DynamicBackground (clock) and the system-mode
-// inline script (matchMedia) — none of which round-trip through server data. One
-// shared MutationObserver fans changes out to all subscribers so consumers don't
-// each spin up their own observer.
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 
 type Listener = (phase: SkyPhase) => void;
 
@@ -39,11 +33,6 @@ function ensureObserver() {
   });
 }
 
-/**
- * Subscribe to live sky-phase changes. Fires immediately with the current phase
- * (if known) and on every subsequent change. Returns an unsubscribe fn. No-op
- * on the server. Call from onMount / client-only code.
- */
 export function subscribeSkyPhase(cb: Listener): () => void {
   ensureObserver();
   listeners.add(cb);

@@ -61,15 +61,12 @@
     avatarSrc?: string;
     prefix?: string;
     suffix?: string;
-    /** 1-based placement; drives row accent and chip colour when no `variant` is set. */
     rank?: number;
     score?: number | string;
     variant?: RowVariant;
     badge?: Snippet;
     actions?: Snippet;
-    /** Replaces the nickname text (e.g. an inline editor) */
     name?: Snippet;
-    /** `lg` = room-scale nickname with always-visible prefix/suffix, one row per line; for displays. */
     size?: "md" | "lg";
     class?: string;
   } = $props();
@@ -101,11 +98,7 @@
 
 <div class={rowVariants({ variant: resolvedVariant, class: className })}>
 
-  <!--
-    Mobile: a flex bar — rank chip left, score right (ml-auto).
-    Desktop: sm:contents dissolves this div; rank/score become direct flex
-    children of the outer row, ordered via sm:order-*.
-  -->
+  <!-- WHY: docs/adr/0042-interface-component-rules.md -->
   {#if rank !== undefined || score !== undefined}
     <div class="flex items-center sm:contents">
       {#if rank !== undefined}
@@ -124,7 +117,6 @@
     </div>
   {/if}
 
-  <!-- Identity: avatar + name + snippet badges -->
   <div class="flex items-center gap-3 sm:order-2 sm:flex-1 min-w-0">
     <Avatar src={avatarSrc} alt={nickname} size="md" />
     <div class="min-w-0 flex-1 flex flex-nowrap items-baseline">
@@ -149,7 +141,6 @@
     </div>
   </div>
 
-  <!-- Action buttons -->
   {#if actions}
     <div class="flex shrink-0 items-center gap-1 sm:order-3">
       {@render actions()}

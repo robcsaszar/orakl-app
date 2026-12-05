@@ -1,10 +1,6 @@
 import type { SkyPhase } from "@orakl/shared";
 
-/**
- * Sky gradient per phase, top to bottom. `offsets` are each stop's position in
- * percent, ascending; `colors` pair with them by index. Every phase keeps six
- * stops, so a phase change fades stop i into stop i.
- */
+// WHY: docs/adr/0037-game-and-question-rules.md
 export const PHASE_STOPS: Record<
   SkyPhase,
   { readonly offsets: readonly number[]; readonly colors: readonly string[] }
@@ -39,7 +35,6 @@ export const PHASE_STOPS: Record<
   },
 };
 
-/** Base bird colour per phase (hex). Individual birds get ±20 jitter per channel. */
 export const BIRD_COLORS: Record<SkyPhase, string> = {
   night: "#0b1a2a",
   dawn: "#3a2a50",
@@ -50,7 +45,6 @@ export const BIRD_COLORS: Record<SkyPhase, string> = {
   dusk: "#c8b8d0",
 };
 
-/** Cloud tint per phase, lit top to shaded underside; the sprite masks this gradient. */
 export const CLOUD_TINT: Record<SkyPhase, readonly [string, string]> = {
   night: ["#ffffff", "#ffffff"],
   dawn: ["#f3e6e6", "#b58a90"],

@@ -16,7 +16,7 @@ export type TooltipStore = {
   isScrolling: boolean;
 };
 
-// Pure TS factory — no Svelte-reactive deps, safe to import in Vitest
+// WHY: docs/adr/0041-client-session-state-rules.md
 export function createTooltipStore(): TooltipStore {
   return {
     isVisible: false,
@@ -30,8 +30,6 @@ export function createTooltipStore(): TooltipStore {
     isScrolling: false,
   };
 }
-
-// Named action functions — pure, return new state
 
 export function showTooltipState(
   s: TooltipStore,
@@ -74,5 +72,4 @@ export function resetTooltipStore(_s: TooltipStore): TooltipStore {
   return createTooltipStore();
 }
 
-// Singleton Svelte writable store
 export const tooltipStore = writable<TooltipStore>(createTooltipStore());

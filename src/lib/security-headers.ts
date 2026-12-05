@@ -22,13 +22,8 @@ export const CSP_HEADER = Object.entries(CSP_DIRECTIVES)
   .map(([key, values]) => `${key} ${values.join(" ")}`)
   .join("; ");
 
-/**
- * Apply the shared security header set to a response: CSP (when the response
- * doesn't already carry a nonce-bearing one), nosniff, frame denial, referrer
- * policy, permissions policy, HSTS, and no-store on uncached HTML.
- */
 export function applySecurityHeaders(response: Response): Response {
-  // For HTML responses SvelteKit sets a nonce-bearing CSP via kit.csp; don't overwrite it.
+  // WHY: docs/adr/0035-access-gates-and-api-runtime.md
   if (!response.headers.has("Content-Security-Policy")) {
     response.headers.set("Content-Security-Policy", CSP_HEADER);
   }

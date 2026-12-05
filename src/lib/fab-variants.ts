@@ -1,7 +1,5 @@
 import { tv } from "tailwind-variants";
 
-/** Draggable floating trigger (feedback widget, mimic dev toolbar) — one
- *  squircle shape; the consumer supplies its own position classes. */
 export const fabVariants = tv({
   base: "z-[51] flex items-center justify-center gap-1.5 rounded-2xl corner-shape-squircle border-2 p-3 shadow-lg select-none",
   variants: {

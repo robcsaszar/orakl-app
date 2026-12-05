@@ -7,13 +7,6 @@ import type { AnalyticsState } from "@orakl/shared";
   
   import type { UseCaseId } from "@/lib/legal/ledger.js";
 
-  /**
-   * The footer every route renders (map #840, decision #13). `showNav` picks
-   * the full variant (legal nav, analytics control, copyright, version) or
-   * the compact one-liner used where nav is hidden — live game phases, auth
-   * screens, the display. Both carry the privacy-policy link and the
-   * analytics control; a collection point adds the use-case notice.
-   */
   let {
     class: className = "",
     showNav = true,

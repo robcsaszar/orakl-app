@@ -1,7 +1,5 @@
 <script module lang="ts">
-  /** Hold time before a press opens the emote fan. */
   export const LONG_PRESS_MS = 500;
-  /** Longest gap between two taps that opens the emote fan (play page only). */
   export const DOUBLE_TAP_MS = 300;
 </script>
 
@@ -13,13 +11,6 @@
   import EmotePetal from "./EmotePetal.svelte";
   import SentEmote from "./SentEmote.svelte";
 
-  /**
-   * Wraps a question's answer UI with the emote reaction gesture: long-press
-   * (touch + mouse/trackpad), or a double tap in `overlay` mode, opens a fan
-   * of `pickedEmotes` at the press point; picking one sends it (one tap, no
-   * answer targeting) and renders every player's incoming emotes as floats
-   * positioned by fraction-of-area coordinates.
-   */
   let {
     pickedEmotes,
     emoteSrc,
@@ -33,11 +24,8 @@
     children,
   }: {
     pickedEmotes: string[];
-    /** Image path of an emote id. */
     emoteSrc: (emoteId: string) => string;
-    /** Still first frame of an emote, drawn when the viewer asks for reduced motion. */
     emoteStillSrc?: (emoteId: string) => string;
-    /** Gallery title of an emote, for its petal's name and tooltip. */
     emoteTitle?: (emoteId: string) => string;
     activeEmotes: {
       uid: string;
@@ -49,61 +37,42 @@
     canEmote: boolean;
     onSend: (emoteId: string, offsetX: number, offsetY: number) => void;
     intermission?: boolean;
-    /**
-     * `overlay` (play page): a surface over the content catches every press;
-     * the answer tiles beneath are disabled by then. `wrapper` (results page):
-     * no surface, so the content's links, buttons and scrolling keep working;
-     * a long press or right-click on it opens the fan, and the click that ends
-     * a long press is swallowed so it does not also press what is under it.
-     */
+    // WHY: docs/adr/0042-interface-component-rules.md
     mode?: "overlay" | "wrapper";
     children: Snippet;
   } = $props();
 
   let areaEl = $state<HTMLDivElement | undefined>(undefined);
   let emoteMenu = $state<{ x: number; y: number } | null>(null);
-  /** Index of the fan icon currently under the held pointer, while dragging. */
   let hoverIndex = $state<number | null>(null);
   let longPressTimer: ReturnType<typeof setTimeout> | null = null;
   let pressStart: { x: number; y: number } | null = null;
-  /** Wrapper mode: the release that ends the opening press keeps the fan open for a tap. */
+  // WHY: docs/adr/0042-interface-component-rules.md
   let keepOnRelease = false;
   let swallowClick: AbortController | null = null;
   const MOVE_CANCEL_PX = 10;
-  /** How far apart two taps may land and still be one double tap. */
   const DOUBLE_TAP_SLOP_PX = 30;
-  /** Where and when the last plain tap on the overlay ended. */
   let lastTap: { x: number; y: number; at: number } | null = null;
-  // Fan opens upward from the tap point, spanning this many degrees.
   const FAN_ARC_DEG = 140;
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
   const srcOf = (emoteId: string) =>
     reducedMotion.current ? emoteStillSrc(emoteId) : emoteSrc(emoteId);
-  // A finger hides what it touches: on coarse pointers the petals, the sent
-  // emote, the fan radius and the hit target are all larger.
+  // WHY: docs/adr/0042-interface-component-rules.md
   const coarsePointer = new MediaQuery("(pointer: coarse)");
   const petalSize = $derived(coarsePointer.current ? 64 : 48);
   const emoteSize = $derived(coarsePointer.current ? 80 : 56);
   const fanRadiusPx = $derived(coarsePointer.current ? 112 : 88);
-  // Generous touch target — bigger than the icon itself.
   const hitRadiusPx = $derived(coarsePointer.current ? 50 : 38);
 
   $effect(() => {
-    // Close the fan whenever it's no longer valid to react (answered reset,
-    // round resolved, or emotes disabled) rather than leaving it stranded.
     if (!canEmote) emoteMenu = null;
   });
 
-  // Belt-and-suspenders for touch: pointer capture should route the release
-  // back to the element that opened the fan (handlePointerUp), but some
-  // mobile browsers drop or reroute pointerup/pointercancel once their own
-  // long-press gesture recognizer has taken over mid-hold — leaving the fan
-  // stuck open with nothing selected. A window-level fallback guarantees the
-  // fan still closes even when that per-element event never arrives.
+  // WHY: docs/adr/0042-interface-component-rules.md
   $effect(() => {
     if (!emoteMenu) return;
     const dismissIfNoPick = (e: PointerEvent) => {
-      // A release on a petal: its click, which comes next, picks it.
+      // WHY: docs/adr/0042-interface-component-rules.md
       if ((e.target as Element | null)?.closest?.("[data-emote-fan]")) return;
       if (keepOnRelease) {
         keepOnRelease = false;
@@ -151,8 +120,7 @@
 
   function handlePointerDown(e: PointerEvent) {
     if (!canEmote || (e.pointerType === "mouse" && e.button !== 0)) return;
-    // Capture so the drag-to-select below keeps tracking this pointer even
-    // once the fan (a higher stacking layer) is what's visually underneath it.
+    // WHY: docs/adr/0042-interface-component-rules.md
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const tap = lastTap;
     lastTap = null;
@@ -172,8 +140,7 @@
     }, LONG_PRESS_MS);
   }
 
-  // Wrapper mode: no capture and no touch-action change, so a press that moves
-  // is a scroll and a short one is a click on the content beneath.
+  // WHY: docs/adr/0042-interface-component-rules.md
   function wrapperPointerDown(e: PointerEvent) {
     if (!canEmote || emoteMenu || (e.pointerType === "mouse" && e.button !== 0)) return;
     pressStart = { x: e.clientX, y: e.clientY };
@@ -184,7 +151,6 @@
     }, LONG_PRESS_MS);
   }
 
-  /** Opens the fan so it stays open after the release that opened it, and swallows that release's click. */
   function openForTap(clientX: number, clientY: number) {
     openEmoteMenu(clientX, clientY);
     if (!emoteMenu || !areaEl) return;
@@ -197,13 +163,11 @@
     areaEl.addEventListener("click", stop, { capture: true, once: true, signal: swallowClick.signal });
   }
 
-  // A touch tap has no hover, so the release point picks the petal.
   function wrapperPointerUp(e: PointerEvent) {
     cancelLongPress();
     if (emoteMenu) updateHoverFromPoint(e.clientX, e.clientY);
     if (emoteMenu && hoverIndex !== null) {
-      // Picking here closes the fan; the window listener must not see it as
-      // the opening release.
+      // WHY: docs/adr/0042-interface-component-rules.md
       keepOnRelease = false;
       pickEmote(pickedEmotes[hoverIndex]);
     }
@@ -211,14 +175,13 @@
     dropSwallow();
   }
 
-  /** Removes the ending-click swallow; the click, if any, is dispatched before this timer runs. */
+  // WHY: docs/adr/0042-interface-component-rules.md
   function dropSwallow() {
     const swallow = swallowClick;
     swallowClick = null;
     if (swallow) setTimeout(() => swallow.abort(), 0);
   }
 
-  // A touch that turns into a scroll: nothing was released, so nothing to keep.
   function wrapperPointerCancel() {
     cancelLongPress();
     keepOnRelease = false;
@@ -227,7 +190,7 @@
 
   function wrapperContextMenu(e: MouseEvent) {
     if (!canEmote) return;
-    // Links and controls keep the browser's own menu (copy, open in new tab).
+    // WHY: docs/adr/0042-interface-component-rules.md
     if ((e.target as Element | null)?.closest("a, button, input, select, textarea, label"))
       return;
     e.preventDefault();
@@ -288,16 +251,11 @@
     if (Math.hypot(dx, dy) > MOVE_CANCEL_PX) cancelLongPress();
   }
 
-  // Mobile/trackpad: release over an icon (without lifting the finger in
-  // between) to pick it, same as WhatsApp/Slack-style reaction pickers —
-  // no second tap needed.
   function handlePointerUp(e: PointerEvent) {
-    // Released before the hold opened the fan and without moving: a tap.
     lastTap = longPressTimer ? { x: e.clientX, y: e.clientY, at: Date.now() } : null;
     cancelLongPress();
     dropSwallow();
-    // A right-click's or double tap's release keeps the fan open; the window
-    // listener clears the flag.
+    // WHY: docs/adr/0042-interface-component-rules.md
     if (keepOnRelease) return;
     if (emoteMenu) {
       const emoteId = hoverIndex !== null ? pickedEmotes[hoverIndex] : undefined;
@@ -315,9 +273,7 @@
     hoverIndex = null;
   }
 
-  // Overlay mode: a right-click opens the fan at the pointer, as a long press
-  // does. A touch long-press fires contextmenu on Android after the press
-  // timer already opened the fan, so an open fan is left as it is.
+  // WHY: docs/adr/0042-interface-component-rules.md
   function handleContextMenu(e: MouseEvent) {
     e.preventDefault();
     if (!canEmote || emoteMenu) return;
@@ -326,8 +282,7 @@
     keepOnRelease = !!emoteMenu;
   }
 
-  // Always send from the initial long-press point, regardless of
-  // which fan icon is picked — the fan is just a menu, not a target.
+  // WHY: docs/adr/0042-interface-component-rules.md
   function pickEmote(emoteId: string) {
     if (!emoteMenu) return;
     onSend(emoteId, emoteMenu.x, emoteMenu.y);
@@ -368,9 +323,7 @@
   {/each}
 
   {#if canEmote && mode === "overlay"}
-    <!-- The answer tiles beneath are disabled once answered, and disabled
-         buttons swallow pointer events before they bubble — this overlay
-         is the only reliable long-press surface. -->
+    <!-- WHY: docs/adr/0042-interface-component-rules.md -->
     <div
       class="emote-area absolute inset-0 z-20"
       role="presentation"
@@ -394,7 +347,6 @@
       {#each pickedEmotes as emoteId, i (emoteId)}
         {@const { dx, dy } = fanOffset(i, pickedEmotes.length)}
         <EmotePetal {dx} {dy} index={i} size={petalSize} reducedMotion={reducedMotion.current}>
-          <!-- The held-over petal lifts and grows so a finger does not hide it. -->
           <Button
             unstyled
             onclick={() => pickEmote(emoteId)}

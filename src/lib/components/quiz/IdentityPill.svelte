@@ -1,7 +1,5 @@
 <script module lang="ts">
-  /** How long the "+N" delta cue stays visible after points are earned. */
   export const DELTA_CUE_MS = 1800;
-  /** Duration of the step-up count from the previous to the new score. */
   export const SCORE_COUNT_MS = 600;
 </script>
 
@@ -17,11 +15,7 @@
     score?: number;
     mode?: string;
     strikes?: number;
-    /** Points just earned this round — drives the delta cue and a step-up
-     *  count instead of an instant jump. */
     lastPointsEarned?: number;
-    /** Prototype toggle (mimic mode): 1 = compact inline, 2 = prev→new
-     *  equation, 3 = split total/round segments. Defaults to 1. */
     variant?: 1 | 2 | 3;
   }
 
@@ -105,9 +99,10 @@
     <div class="flex shrink-0 items-center gap-1">
       {#each Array(GAME.endless.lives) as _, i}
         <Icon
+          usage="game.identity-pill-strikes"
           name="heart"
           size="sm"
-          class={cn([i < (strikes ?? 0) ? "text-gray-500" : "text-danger"])}
+          class={cn([i < (strikes ?? 0) ? "text-foreground-darker" : "text-danger"])}
         />
       {/each}
     </div>
@@ -128,10 +123,10 @@
       >
         {#if activeDelta !== null}
           <span class="text-sm text-foreground-darker/50">{fmt(prevScore)}</span>
-          <Icon name="leads-to" size="xs" class="text-foreground-darker/40" />
+          <Icon usage="game.identity-pill-score-delta-arrow" name="leads-to" size="xs" class="text-foreground-darker/40" />
         {/if}
         <span class="flex items-center gap-1 text-primary">
-          <Icon name="rhombus" size="xs" />
+          <Icon usage="game.identity-pill-score" name="rhombus" size="xs" />
           <span class="text-lg font-bold">{fmt(displayScore)}</span>
         </span>
         {#if activeDelta !== null}
@@ -163,7 +158,7 @@
           <span class="text-sm font-bold text-success-light">+{fmt(activeDelta)}</span>
         {/if}
         <span class="flex items-center gap-1 text-primary">
-          <Icon name="rhombus" size="xs" />
+          <Icon usage="game.identity-pill-score" name="rhombus" size="xs" />
           <span class="text-lg font-bold">{fmt(displayScore)}</span>
         </span>
       </div>

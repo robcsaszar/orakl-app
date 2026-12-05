@@ -9,22 +9,10 @@ import { halfWidthAt, type View, worldYAt, Z_NEAR } from "./view";
 const MAX_TURN = 0.75;
 const WIDE = 28;
 const FEED_FOR = 30;
-/** Where unarrived gulls wait: behind the camera, never drawn. */
 const PARKED_Z = -100;
 
-type State = 0 | 1 | 2 | 3; // waiting, circling (or commuting), leaving, gone
+type State = 0 | 1 | 2 | 3;
 
-/**
- * Gulls over a feeding spot. One by one they arrive from the sides, take a
- * wide circle over the spot at the bottom of the view and tighten it while
- * staying high. Once the last one is in they feed for a while, then drift
- * off one at a time, each in its own direction, as the food runs out.
- *
- * Modifiers: `frenzy` (more birds, tighter, busier wings), `loafing` (wide,
- * lazy, hardly a flap), `squabble` (one gull chases another through the
- * ring), `commute` (no ring at all: a loose line crossing the view, roost to
- * feeding ground).
- */
 export class Soar implements SkyEvent {
   readonly kind = "soar";
   flock: Flock;
@@ -40,7 +28,6 @@ export class Soar implements SkyEvent {
   private cu: number;
   private cw: number;
   private readonly wind: [number, number];
-  /** How many gulls this event wants up; the lobby can change it. */
   private wanted: number;
   private readonly depth: number;
   private readonly commute: boolean;
@@ -102,7 +89,6 @@ export class Soar implements SkyEvent {
       this.chased = -1;
       this.chaser = -1;
     }
-    // The imagined food sits low in the view; the ring is centred over it.
     this.cu = rng.range(-0.15, 0.15) * halfWidthAt(view, z);
     this.cw = planeW(worldYAt(view, z, rng.range(0.6, 0.72)), z);
     this.arriveAt = new Float32Array(count);
@@ -144,8 +130,6 @@ export class Soar implements SkyEvent {
     const rng = this.rng;
     const hw = halfWidthAt(this.view, this.depth);
     const side = this.commute ? -this.commuteDir : rng.sign();
-    // Enter high, from one side, already pointed at the ring (or, on a
-    // commute, at a point past the far side).
     const y = worldYAt(this.view, this.depth, rng.range(0.1, 0.4));
     const u = side * (hw + 6);
     const jitter = rng.range(-4, 4);
@@ -172,7 +156,6 @@ export class Soar implements SkyEvent {
   }
 
   private leave(i: number): void {
-    // Pick a far point in a random direction; each gull goes its own way.
     const a = this.rng.range(0, Math.PI * 2);
     this.exitU[i] = this.cu + Math.cos(a) * 400;
     this.exitW[i] = this.cw + Math.sin(a) * 400;
@@ -188,10 +171,6 @@ export class Soar implements SkyEvent {
     return Math.abs(f.px[i]) > hw || Math.abs(f.py[i]) > hh;
   }
 
-  /**
-   * The lobby's head count: more gulls come in one by one, surplus ones
-   * leave. Grows the flock when asked for more than it was built with.
-   */
   setWanted(n: number): void {
     const want = Math.max(1, Math.min(60, Math.round(n)));
     if (want > this.flock.n) this.grow(want);
@@ -213,7 +192,6 @@ export class Soar implements SkyEvent {
     this.wanted = want;
   }
 
-  /** Re-allocates every per-gull array for `n` birds, keeping the ones up. */
   private grow(n: number): void {
     const old = this.flock;
     const f = new Flock(n, old.species);
@@ -270,7 +248,6 @@ export class Soar implements SkyEvent {
     this.flocks = [f];
   }
 
-  /** Food's gone: whoever is here leaves over the next few seconds, the rest never come. */
   retire(): void {
     for (let i = 0; i < this.flock.n; i++) {
       if (this.state[i] === 0) this.state[i] = 3;
@@ -285,7 +262,6 @@ export class Soar implements SkyEvent {
     const f = this.flock;
     const rng = this.rng;
     this.dodgeIn -= dt;
-    // The feeding spot stays; the air over it moves, so every gull drifts.
     const wx = this.wind[0] * dt;
     const wz = this.wind[1] * dt;
     let left = 0;
@@ -312,17 +288,14 @@ export class Soar implements SkyEvent {
           continue;
         }
       } else if (i === this.chaser && this.state[this.chased] === 1) {
-        // Squabble: the chaser dogs the chased bird's tail.
         const j = this.chased;
         desired = seekHeading(u, w, f.px[j], planeW(f.py[j], f.pz[j]));
       } else {
-        // Close the circle over the food, keeping each gull's own radius.
         const tight =
           this.tight[0] +
           ((i * 7) % Math.max(1, this.tight[1] - this.tight[0]));
         this.radius[i] += (tight - this.radius[i]) * Math.min(1, 0.06 * dt);
         if (i === this.chased && this.dodgeIn <= 0) {
-          // The chased one jinks the other way now and then.
           this.sense[i] = -this.sense[i];
           this.dodgeIn = rng.range(2, 5);
         }
@@ -341,7 +314,6 @@ export class Soar implements SkyEvent {
       this.heading[i] += this.turn[i] * dt;
       const h = this.heading[i];
       const v = this.speed[i];
-      // Slow vertical sway on top of the planar flight.
       const dy = Math.cos(this.t * 0.35 + this.bob[i]) * 0.2 * dt;
       f.follow(
         i,

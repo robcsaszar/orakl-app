@@ -1,10 +1,4 @@
-<!--
-  Every sky module behind one dynamic-import boundary (map #859, decision 5).
-  `+layout.svelte` imports this only inside `if (__FEATURE_SKY__)`, so with the
-  build flag off the whole chunk — Background, DynamicBackground and
-  cloud painter — is dropped from the bundle. Birds sit behind `__FEATURE_BIRDS__`
-  as well.
--->
+<!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
 <script lang="ts">
 import type { SkyPhase } from "@orakl/shared";
   import Background from "$lib/components/Background.svelte";
@@ -14,12 +8,10 @@ import type { SkyPhase } from "@orakl/shared";
 
   let { phase, dynamic }: { phase: SkyPhase; dynamic: boolean } = $props();
 
-  // One seed and one wind for clouds and birds alike, the day's, per phase.
   const seed = daySeed(new Date());
   const wind = $derived(windFor(seed, phase));
 
-  // The flocks sit behind their own build flag, inside the sky's: with
-  // BIRDS off the engine, worker and sprites never enter the bundle.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const birds = __FEATURE_BIRDS__ ? import("$lib/components/Birds.svelte") : null;
 </script>
 
@@ -28,7 +20,7 @@ import type { SkyPhase } from "@orakl/shared";
   {#await birds then { default: Birds }}
     <Birds timeOfDay={phase} />
   {:catch}
-    <!-- the sky stays up without its birds -->
+    <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
   {/await}
 {/if}
 {#if dynamic}

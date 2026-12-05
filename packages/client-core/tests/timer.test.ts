@@ -69,9 +69,9 @@ describe("createCountdown", () => {
     });
 
     timer.start(3);
-    vi.advanceTimersByTime(COUNTDOWN_TICK_MS); // tick: 2
-    timer.start(5); // restart
-    vi.advanceTimersByTime(COUNTDOWN_TICK_MS); // tick: 4
+    vi.advanceTimersByTime(COUNTDOWN_TICK_MS);
+    timer.start(5);
+    vi.advanceTimersByTime(COUNTDOWN_TICK_MS);
 
     expect(ticks).toEqual([2, 4]);
     expect(timer.running).toBe(true);

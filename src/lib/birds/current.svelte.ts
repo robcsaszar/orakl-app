@@ -1,7 +1,4 @@
 import type { SkyDriver } from "./driver";
 
-/**
- * The mounted sky's runner, published by `Birds.svelte` so the `?birds`
- * control panel (rendered outside the inert sky layer) can drive it.
- */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export const current = $state<{ runner: SkyDriver | null }>({ runner: null });

@@ -1,6 +1,5 @@
 import type { MediaCredit } from "@orakl/shared";
 
-/** A category the question form offers in its select. */
 export interface QuestionFormCategory {
   id: string;
   name: string;
@@ -8,7 +7,6 @@ export interface QuestionFormCategory {
   count: number;
 }
 
-/** A stored question as the form edits it (the `GET /api/custom-questions/:id` shape). */
 export interface QuestionFormQuestion {
   id: string;
   category: string;
@@ -18,7 +16,7 @@ export interface QuestionFormQuestion {
   correctAnswer: string;
   incorrectAnswers: string[];
   matchItems?: { left: string[]; right: string[] };
-  /** Signed /media/ path for the stored image; the canonical URL never resolves on its own. */
+  // WHY: docs/adr/0042-interface-component-rules.md
   previewUrl?: string;
   source?: { url: string; label?: string };
   postAnswerNote?: string;

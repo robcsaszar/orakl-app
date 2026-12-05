@@ -17,9 +17,7 @@
   let sentinel: HTMLDivElement | undefined = $state();
   let curtainEl: HTMLDivElement | undefined = $state();
 
-  // Publishes the sticky band's rendered height as `--sticky-header-height`
-  // on the document root, so siblings outside this subtree (e.g. the curator
-  // toolbox rail) can offset against the real header instead of a guess.
+  // WHY: docs/adr/0042-interface-component-rules.md
   $effect(() => {
     const el = stickyEl;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -33,12 +31,7 @@
     };
   });
 
-  // Curtain progress, linked to scroll. The 1px sentinel marks the header's
-  // natural top, so the header sticks when the sentinel leaves the top of the
-  // viewport. From there the curtain comes in over one band height of scroll,
-  // in step with the first content passing under the header, and goes back
-  // out the same way. Before that (e.g. the wordmark still above it) the
-  // header scrolls with the page and needs no curtain.
+  // WHY: docs/adr/0042-interface-component-rules.md
   $effect(() => {
     const marker = sentinel;
     const curtain = curtainEl;

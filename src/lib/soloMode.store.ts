@@ -43,24 +43,17 @@ import { storage } from "./storage.js";
 import { buildWsUrl as buildWsUrlBase } from "./ws-url.js";
 
 interface QuestionResult {
-  /** Question id (question-flagging follow-up needs this to key the staging
-   *  store / flag submission — absent would silently no-op that feature). */
   questionId: string;
   text: string;
   correct: boolean;
   selectedAnswer: string | null;
   correctAnswer: string;
   difficulty: string;
-  /** Results-only extras (map #912) — filled in from `solo:final`, never
-   *  present before the run ends. */
   mediaUrl?: string;
   mediaType?: MediaType;
   mediaCredit?: MediaCredit;
   source?: QuestionSource;
   postAnswerNote?: string;
-  /** Whether this account already has a flag on this question — hides the
-   *  results screen's flag control. Filled in from `solo:final`, absent
-   *  (falsy) before the run ends. */
   alreadyFlagged?: boolean;
 }
 
@@ -68,22 +61,14 @@ function buildWsUrl(): string {
   return buildWsUrlBase("/api/solo/ws");
 }
 
-/** Backoff between resume attempts after a drop (ms); the last entry repeats. */
 export const RESUME_DELAYS_MS = [1000, 2000, 4000, 8000];
-/** Hard cap on failed reopens before the run is given up. A tab returning to
- *  view or the network coming back retries at once without waiting out the
- *  backoff; the server holds the run for SOLO_PLAYING_ABANDON_MS or more. */
+// WHY: docs/adr/0041-client-session-state-rules.md
 export const MAX_RESUME_ATTEMPTS = 40;
 const CONNECTION_LOST = "Connection lost. Your trial has ended.";
-
-// Survives a full page refresh so an in-flight game resumes seamlessly (review
-// list included) and a finished game keeps its results screen. Cleared when a
-// new game starts or the run is left.
 
 interface PersistedSolo {
   phase: "playing" | "result";
   sessionId: string | null;
-  /** Resume secret for the in-flight session; required to resume after a refresh. */
   resumeToken?: string;
   claimId: string | null;
   isGuest: boolean;
@@ -108,7 +93,6 @@ function writeStoredState(state: PersistedSolo | null): void {
   else storage.removeSoloState();
 }
 
-/** Coarse device class for cross-device stats (STATS-11). SSR-safe. */
 function detectDevice(): "mobile" | "tablet" | "desktop" | undefined {
   if (typeof window === "undefined") return undefined;
   const w = window.innerWidth;
@@ -121,28 +105,20 @@ export function createSoloModeStore(
   topicDataJson: string,
   profileAvatarSrc: string,
   isGuest = false,
-  // Identity that owns persisted state ("anon" for guests, else the user id).
-  // Restored state belonging to a different identity is discarded.
+  // WHY: docs/adr/0041-client-session-state-rules.md
   ownerId = "anon",
-  // Native (Capacitor) bearer-token source. Null on web/guest → cookie-on-
-  // upgrade auth. When it yields a token, the socket authenticates first
-  // (US #26 / ADR 0014). Injectable for tests.
+  // WHY: docs/adr/0041-client-session-state-rules.md
   getAuthToken: () => string | null = () => null,
-  // Seasons the setup screen offers (SeasonOption[] as JSON).
   seasonDataJson = "[]",
 ) {
   let _ws: WsClient<SoloClientMessage> | null = null;
   let _pingTimeout: ReturnType<typeof setTimeout> | null = null;
   let _authToken: string | null = null;
-  // Wake/online listeners for the resume socket; aborted with the socket.
   let _resumeWake: AbortController | null = null;
-  // Current question's anti-replay nonce, echoed on solo:answer (CHEAT-7).
   let _questionNonce: string | undefined;
-  // Secret from solo:ready; echoed on solo:resume to reclaim the session (CHEAT-1).
   let _resumeToken: string | undefined;
 
   const store = {
-    // Setup state
     phase: "setup" as "setup" | "playing" | "result",
     categories: JSON.parse(topicDataJson) as {
       id: string;
@@ -158,13 +134,10 @@ export function createSoloModeStore(
     mode: "normal" as "normal" | "endless",
     difficulty: "all" as DifficultyFilter,
     errors: [] as string[],
-    // Set when a guest hits an entitlement wall on submit — US #16/#29. The
-    // page toasts `reason` and folds `upgradeHint` into the guest CTA's subline.
     guestLimit: null as { reason: string; upgradeHint: string } | null,
     avatarSrc: profileAvatarSrc,
     isGuest,
 
-    // Playing state (mirrors server)
     questions: [] as QuizQuestion[],
     currentIndex: 0,
     totalAnswered: 0,
@@ -175,52 +148,35 @@ export function createSoloModeStore(
     correctAnswerId: "",
     displayMediaUrl: "" as string,
     score: 0,
-    /** Points earned on the last round (server score delta) — drives the
-     *  IdentityPill "+N" fly-up cue, same as multiplayer's QuizSession field. */
     lastPointsEarned: 0,
     showingAnswer: false,
-    // How the last answer was submitted — drives whether the continue button
-    // takes focus on reveal (#1099). Reset when a new question arrives.
     lastAnswerInput: null as "keyboard" | "pointer" | null,
     timerTransition: false,
     streak: 0,
-    // Streak flourish (gain/loss/near-miss/best/life-spent) — `streakNonce`
-    // bumps on every event so the UI replays it even when the same one recurs.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     streakFlourish: null as {
       kind: "gain" | "loss" | "near-miss" | "best" | "life-spent";
       value: number;
     } | null,
     streakNonce: 0,
-    // "% of players you beat on time" for the last correct answer (US #11); null
-    // when not applicable.
     fasterThanPercent: null as number | null,
-    // The curator's explanation, revealed alongside the round result (map
-    // #912, decision 2) — undefined while playing and cleared per question.
     postAnswerNote: undefined as string | undefined,
-    // Rating of the current question at the reveal; reset when a question arrives.
     rating: ratingFor("") as RatingState,
-    // Set when the server answers a rating with "disabled"; kept for the page's life, never persisted.
     ratingDisabled: false,
 
     totalQuestions: null as number | null,
     sessionId: null as string | null,
-    // Claimable persisted session id for a finished guest run (link on signup).
     claimId: null as string | null,
-    // True while attempting to resume a server session after a refresh/drop.
     reconnecting: false,
-    /** True from Begin trial until the first question or a rejection; disables the submit button. */
     starting: false,
 
-    // Image matching state
     matchItems: null as { left: string[]; right: string[] } | null,
     selectedLeftItem: null as string | null,
     selectedRightItem: null as string | null,
 
-    // Result state
     results: [] as QuestionResult[],
     finalData: null as SoloFinalMessage | null,
 
-    // Computed getters
     get currentQuestion(): QuizQuestion | null {
       return this.questions[this.currentIndex] ?? null;
     },
@@ -302,8 +258,6 @@ export function createSoloModeStore(
       return this.currentQuestion?.answers ?? [];
     },
 
-    // ─── Internal WS helpers ────────────────────────────────────────────────
-
     _createWs(options: Omit<WsClientOptions<SoloClientMessage>, "onMessage">) {
       const url = buildWsUrl();
       if (!url) return;
@@ -343,8 +297,6 @@ export function createSoloModeStore(
           if (this.phase === "playing") {
             this._wsReconnect();
           } else if (this.starting) {
-            // Closed before the run began (e.g. a 1011 with no frame). Same
-            // text as the open-failure path, so setup toasts it once.
             this.starting = false;
             this.errors = ["Connection error — check your connection"];
           }
@@ -365,13 +317,8 @@ export function createSoloModeStore(
       _ws?.send(msg);
     },
 
-    /**
-     * Resume socket for the rest of the run: reopens with backoff after every
-     * unintentional drop and sends solo:resume on each open. Ends the run
-     * (back to setup) once the attempts are spent or the server closes fatally.
-     */
     _wsReconnect() {
-      if (!buildWsUrl()) return; // SSR guard before flipping reconnecting
+      if (!buildWsUrl()) return;
       if (_ws && (_ws.isConnected() || _ws.status === "connecting")) return;
       this.reconnecting = true;
       _resumeWake?.abort();
@@ -387,8 +334,7 @@ export function createSoloModeStore(
       window.addEventListener("online", () => _ws?.reconnectNow(), { signal });
       this._createWs({
         onOpen: () => this._sendResume(),
-        // Each drop re-enters the resume handshake, so a session_expired
-        // answer ends the run (see solo:error).
+        // WHY: docs/adr/0041-client-session-state-rules.md
         onClose: ({ intentional }) => {
           if (!intentional) this.reconnecting = true;
         },
@@ -396,18 +342,12 @@ export function createSoloModeStore(
         reopenDelays: RESUME_DELAYS_MS,
         maxReopenAttempts: MAX_RESUME_ATTEMPTS,
         staleAfterMs: STALE_SOCKET_MS,
-        // 1011: the server failed the frame. Each open resets the attempt
-        // count, so retrying it could loop forever.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         fatalCloseCodes: [1008, 1011],
         onFatal: () => this._failResume(CONNECTION_LOST),
       });
     },
 
-    /**
-     * Parse-and-dispatch entry retained for the test seam (it feeds raw JSON
-     * strings). The live socket path delivers already-parsed frames straight to
-     * {@link _dispatch} via WsClient.
-     */
     _handleServerMessage(raw: string) {
       let msg: { type: string } & Record<string, unknown>;
       try {
@@ -424,8 +364,7 @@ export function createSoloModeStore(
           this.isGuest = (msg.isGuest as boolean) ?? true;
           this.sessionId = (msg.sessionId as string) ?? null;
           _resumeToken = msg.resumeToken as string | undefined;
-          // Authed (token) flow sends start in response to ready. The cookie/guest
-          // flow already sent start on open, so don't re-send here.
+          // WHY: docs/adr/0041-client-session-state-rules.md
           if (_authToken) this._sendStart();
           break;
 
@@ -498,13 +437,12 @@ export function createSoloModeStore(
           this.showingAnswer = true;
           this.answered = true;
           this.reconnecting = false;
-          // On a resume the question message cleared our selection; restore it
-          // from the server so the reveal highlights the player's own answer.
+          // WHY: docs/adr/0041-client-session-state-rules.md
           if (res.selectedAnswerId && !this.selectedAnswerId) {
             this.selectedAnswerId = res.selectedAnswerId;
           }
           const q = this.currentQuestion;
-          // Skip if this question is already recorded (resume re-emits the result).
+          // WHY: docs/adr/0041-client-session-state-rules.md
           if (q && this.results.length <= this.currentIndex) {
             const qType = q.type;
             this.results.push({
@@ -584,8 +522,6 @@ export function createSoloModeStore(
           const fin = msg as unknown as SoloFinalMessage;
           this.finalData = fin;
           this.claimId = fin.claimId;
-          // The image/source/note never rode the wire before now (map #912)
-          // — fold them into the already-built review rows by question id.
           const extrasByQuestion = new Map(
             fin.results.map((r) => [r.questionId, r] as const),
           );
@@ -606,8 +542,6 @@ export function createSoloModeStore(
           this.phase = "result";
           this.reconnecting = false;
           this._wsDisconnect();
-          // Keep the results (stats + review + claim handle) for a seamless
-          // refresh on the results/leaderboard screens.
           this._persist();
           break;
         }
@@ -618,9 +552,7 @@ export function createSoloModeStore(
 
         case "solo:error":
           this.starting = false;
-          // A resume the server cannot honour ends the run: back to
-          // setup, which toasts the message. The reconnecting guard keeps the
-          // engine's late-answer session_expired a plain error.
+          // WHY: docs/adr/0041-client-session-state-rules.md
           if (msg.code === "session_expired" && this.reconnecting) {
             this._failResume(msg.message as string);
             break;
@@ -651,17 +583,11 @@ export function createSoloModeStore(
       });
     },
 
-    // ─── Public interface ────────────────────────────────────────────────────
-
     init() {
-      // Restore across a full refresh: a finished run keeps its results screen;
-      // an in-flight run resumes its WebSocket session (review list included).
       const stored = readStoredState();
       if (!stored) return;
 
-      // Saved state belongs to whoever was playing. If the current identity
-      // differs — signed in, signed out, or switched accounts — it's stale and
-      // must not resurrect the old results screen or the wrong guest/CTA state.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (stored.ownerId !== ownerId) {
         writeStoredState(null);
         return;
@@ -678,11 +604,9 @@ export function createSoloModeStore(
       }
       if (stored.phase === "playing" && stored.sessionId) {
         this.sessionId = stored.sessionId;
-        // Restore the resume secret before resuming — the server binds the
-        // resume to it, so without it a guest/native session can't reconnect
-        // after a full refresh.
+        // WHY: docs/adr/0041-client-session-state-rules.md
         _resumeToken = stored.resumeToken;
-        this.phase = "playing"; // hold on /solo/play while we resume
+        this.phase = "playing";
         this._wsReconnect();
       }
     },
@@ -705,7 +629,6 @@ export function createSoloModeStore(
       writeStoredState(null);
     },
 
-    /** Ends a run that cannot be resumed: clears it and returns to setup, which toasts `message`. */
     _failResume(message: string) {
       this.reconnecting = false;
       this.sessionId = null;
@@ -754,16 +677,13 @@ export function createSoloModeStore(
       writeStoredState(null);
       this.starting = true;
 
-      // A rejected start (guest limit, empty pool) leaves the socket open with
-      // the engine idle; the new solo:start goes straight onto it.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (_ws?.isConnected()) {
         this._sendStart();
         return;
       }
 
-      // Native: authenticate with a bearer token as the first message (cross-
-      // origin, no cookie). Web/guest: token is null and the server resolves
-      // identity from the session cookie on the upgrade (ADR 0014).
+      // WHY: docs/adr/0041-client-session-state-rules.md
       const token = getAuthToken();
       this._wsConnect(token ?? undefined);
     },
@@ -795,7 +715,6 @@ export function createSoloModeStore(
       this._wsSend({ type: "solo:next" });
     },
 
-    /** Rates the current question at the reveal; one rating in flight, a later tap waits for its ack. */
     rate(rating: QuestionRating) {
       const r = tapRating(this.rating, rating);
       this.rating = r.state;
@@ -840,13 +759,12 @@ export function createSoloModeStore(
     },
 
     handleKeyDown(e: KeyboardEvent) {
-      // A focused rating thumb activates itself on Enter/Space; it must not advance.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       if (
         e.target instanceof Element &&
         e.target.closest("[data-rating-thumb]")
       )
         return;
-      // During the answer reveal, Enter/Space advances to the next question.
       if (this.showingAnswer) {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -879,7 +797,6 @@ export function createSoloModeStore(
       }
     },
 
-    // Tab focus/blur tracking
     onTabBlur() {
       this._wsSend({ type: "solo:tab-blur" });
     },

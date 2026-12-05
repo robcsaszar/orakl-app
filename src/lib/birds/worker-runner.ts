@@ -6,11 +6,6 @@ import type { SkyStats } from "./loop";
 import type { ModifierId } from "./modifiers";
 import type { BirdSettings } from "./settings";
 
-/**
- * The page side of a sky that runs in a worker: hands the canvas over as an
- * OffscreenCanvas, forwards every control as a message, and keeps the last
- * stats the worker posted.
- */
 export class WorkerRunner implements SkyDriver {
   stats: SkyStats = {
     events: 0,
@@ -88,7 +83,6 @@ export class WorkerRunner implements SkyDriver {
     this.send({ type: "phase", phase });
   }
 
-  /** Tells the worker whether it may run (visible tab, motion allowed). */
   setAllowed(allowed: boolean): void {
     this.send({ type: "allowed", allowed });
   }

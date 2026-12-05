@@ -1,14 +1,5 @@
 import type { LawfulBasis } from "./ledger.js";
 
-/**
- * Shared front matter for the three hand-written legal pages (map #840,
- * decision #12). The pages render the ledger; this holds what the ledger
- * does not: the effective date, the per-page changelog, and the plain-word
- * label for each lawful basis.
- *
- * Effective date is set when the privacy-compliance PR merges (decision #18,
- * Route 10 confirms it). Until then the pages are not served.
- */
 export const EFFECTIVE_DATE = "2026-09-20";
 
 export type ChangelogEntry = { date: string; note: string };

@@ -1,5 +1,4 @@
-/** Full page reload. A module so tests can mock it: jsdom's `location.reload`
- *  is unforgeable, so it cannot be stubbed in place. */
+// WHY: docs/adr/0041-client-session-state-rules.md
 export function reload(): void {
   window.location.reload();
 }

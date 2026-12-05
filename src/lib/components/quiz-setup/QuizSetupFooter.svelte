@@ -27,7 +27,6 @@
 
 <StickyFooter>
   <div class="flex justify-between gap-6 px-4 md:px-8 md:py-6 py-4 md:flex-row flex-col md:items-center items-stretch">
-    <!-- Summary stats -->
     <div class="flex-1 flex flex-col gap-x-4 gap-y-2 text-sm font-sans">
       <div class="flex gap-2">
         <span class="text-foreground-darker">Question pool</span>
@@ -39,7 +38,6 @@
       </div>
     </div>
 
-    <!-- Submit -->
     <Button
       type="submit"
       form={formId}

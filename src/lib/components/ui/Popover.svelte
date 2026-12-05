@@ -4,15 +4,7 @@
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
 
-  /**
-   * Anchored panel over the native popover API (top layer, so it never grows
-   * the layout it sits in — the footer stays put). Positioning is JS, shared
-   * with the tooltip via `computeAnchoredPosition`: it sits below its anchor
-   * and flips above when there is not enough room below, then clamps inside
-   * the viewport (16px safe zone, matching the tooltip). An arrow points back
-   * at the anchor; a close button is shown when `onClose` is given. The parent
-   * drives open/close with `togglePopover()`.
-   */
+  // WHY: docs/adr/0042-interface-component-rules.md
   let {
     id,
     anchorEl = null,
@@ -23,7 +15,6 @@
     children,
   }: {
     id: string;
-    /** Trigger element the panel is measured against. */
     anchorEl?: HTMLElement | null;
     title?: string;
     placement?: Placement;
@@ -33,21 +24,18 @@
   } = $props();
 
   const SAFEZONE = 16;
-  const ARROW_INSET = 24; // keep the arrow off the rounded corners (rounded-3xl)
+  const ARROW_INSET = 24;
 
   const titleId = $derived(`${id}-title`);
   let panel = $state<HTMLElement | null>(null);
   let open = $state(false);
-  // Actual side after positioning; recomputed on open, so the initial value is
-  // only a placeholder before the panel is first shown.
   let side = $state<Placement>("bottom");
   let arrowLeft = $state(0);
 
   function position(preferred: Placement) {
     if (!panel || !anchorEl) return;
     const a = anchorEl.getBoundingClientRect();
-    // offsetWidth/Height (untransformed layout size), not getBoundingClientRect
-    // (which reports the transformed box) — robust to any transform on the panel.
+    // WHY: docs/adr/0042-interface-component-rules.md
     const panelW = panel.offsetWidth;
     const panelH = panel.offsetHeight;
     const result = computeAnchoredPosition({
@@ -69,11 +57,9 @@
 
   function onToggle(e: ToggleEvent) {
     open = e.newState === "open";
-    // Measure after the panel is in the top layer and laid out.
     if (open) requestAnimationFrame(() => position(placement));
   }
 
-  // While open, keep the panel pinned to its anchor through scroll and resize.
   $effect(() => {
     if (!open) return;
     const handler = () => position(placement);
@@ -122,7 +108,7 @@
           onclick={onClose}
           class="-mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-foreground-darker transition-colors hover:text-foreground focus-visible:text-foreground"
         >
-          <Icon name="dismiss" size="sm" />
+          <Icon name="dismiss" size="sm" usage="ui.popover-close" />
         </Button>
       {/if}
     </div>

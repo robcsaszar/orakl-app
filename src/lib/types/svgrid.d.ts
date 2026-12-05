@@ -27,7 +27,7 @@ declare module "@svgrid/grid" {
     width?: number;
     enableSorting?: boolean;
     enableColumnFilter?: boolean;
-    /** Picks the sort comparator (`number`/`date` sort typed, everything else text). No editor UI is wired up here — `enableInlineEditing` gates that separately. */
+    // WHY: docs/adr/0036-wire-protocol-rules.md
     editorType?: "text" | "number" | "date" | "datetime";
     cellClass?: string | ((ctx: CellContext<TData>) => string);
     format?: {
@@ -70,7 +70,7 @@ declare module "@svgrid/grid" {
     rowHeight?: number;
     pageSize?: number;
     initialColumnPinning?: { left?: string[]; right?: string[] };
-    /** Pinned columns stick only with column virtualization off. */
+    // WHY: docs/adr/0036-wire-protocol-rules.md
     columnVirtualization?: boolean;
     state?: {
       sorting?: SortingState;
@@ -88,12 +88,6 @@ declare module "@svgrid/grid" {
 
   export const SvGrid: Component<SvGridProps>;
 
-  /**
-   * The subset of `SvGridProps` a wrapper may pass through as an options bag
-   * (e.g. `DataGrid`'s `svgrid` prop) rather than as named props. Excludes
-   * the props a wrapper hard-wires itself, so a misspelled key is a compile
-   * error instead of a silently-ignored bag entry.
-   */
   export type SvGridPassthroughProps = Omit<
     SvGridProps,
     | "data"

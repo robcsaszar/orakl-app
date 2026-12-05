@@ -125,6 +125,34 @@ describe("sky lab", () => {
     }
   });
 
+  it("keeps the code's value where pasted text is not a colour, in range or a known choice", () => {
+    skyLab.active = true;
+    const code = structuredClone(defaultSkyColours().looks.noon as SkyLook);
+    const colors = [...code.stops.colors];
+    colors[0] = "red; position:fixed; inset:0";
+    colors[1] = "#123abc";
+    loadSkyColours({
+      looks: {
+        noon: {
+          stops: { offsets: [-5, "x"], colors },
+          tint: ["url(https://e.test/x)", "#00ff00"],
+          theme: "neon",
+          starOpacity: 9,
+          cloudOpacity: "1; color:red",
+        },
+      },
+    } as never);
+    const read = look("noon");
+    expect(read.stops.colors[0]).toBe(code.stops.colors[0]);
+    expect(read.stops.colors[1]).toBe("#123abc");
+    expect(read.stops.offsets[0]).toBe(0);
+    expect(read.stops.offsets[1]).toBe(code.stops.offsets[1]);
+    expect(read.tint).toEqual([code.tint[0], "#00ff00"]);
+    expect(read.theme).toBe(code.theme);
+    expect(read.starOpacity).toBe(1);
+    expect(read.cloudOpacity).toBe(code.cloudOpacity);
+  });
+
   it("reads a swatch saved the short way as items, stars behind the sun or moon", () => {
     skyLab.active = true;
     loadSkyColours({

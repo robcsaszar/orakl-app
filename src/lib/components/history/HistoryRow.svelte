@@ -11,11 +11,8 @@
     linkLabel,
     ariaLabel,
   }: {
-    /** The row's headline — a plain name, or a snippet for extras (e.g. a Badge). */
     title: string | Snippet;
-    /** What the row is scanned for: a score (set as a number) or a short label like a rank or winner. */
     trailing: string | number;
-    /** Secondary line: date · accuracy · streak, or similar. */
     meta: string;
     href: string;
     linkLabel: string;

@@ -1,18 +1,3 @@
-/**
- * Privacy ledger — the single source of truth for every personal-data use
- * case in Orakl (map #840, decisions #12, #13). The legal pages render it,
- * the page-config footer popovers quote its `sentence`, and
- * `tests/legal-ledger.test.ts` keeps it in step with `PAGE_CONFIG` both ways.
- *
- * Each row says what is collected, where the user meets it, how it is
- * parsed, where it is stored, for how long, on what lawful basis, and who
- * else receives it. Anchors on `/legal/privacy` are `use-<id>`.
- *
- * Rows describe the behaviour the privacy-compliance cut-over ships
- * (one branch, one PR — decision #18); until that PR merges the pages that
- * read this file are not served.
- */
-
 export type UseCaseId =
   | "ip"
   | "audit"
@@ -49,27 +34,15 @@ export type LawfulBasis =
 
 export type LedgerRow = {
   id: UseCaseId;
-  /** What is collected, as a short noun phrase. */
   element: string;
-  /** One sentence for the footer popover: what this page collects and why. */
   sentence: string;
-  /** Pages where the user meets this use case. Concrete paths; each must
-   *  resolve to a `PAGE_CONFIG` entry that declares the id under
-   *  `footer.useCases`. Omit for rows that apply to every page. */
   routes?: string[];
-  /** True for rows that apply to every page (no per-route notice). */
   everywhere?: true;
-  /** How the value is obtained or parsed — own code, a named library, a raw
-   *  header, a browser API. */
   parser: string;
-  /** Where it is stored, or "not stored". */
   storage: string;
-  /** How long it is kept and what removes it. */
   retention: string;
   basis: LawfulBasis;
-  /** Third parties that receive it, by processor name. */
   recipients?: string[];
-  /** True when the row exists only after an explicit opt-in. */
   optIn?: true;
 };
 
@@ -383,8 +356,7 @@ export const LEDGER: readonly LedgerRow[] = [
     element: "Feedback reports (holders of can-send-feedback only)",
     sentence:
       "Feedback sent from the widget becomes a GitHub issue with the route, the element and your nickname (or your user id when you have none).",
-    // The FAB mounts in the root layout, so a holder meets it on every page —
-    // naming a handful of routes would understate where it is offered.
+    // WHY: docs/adr/0039-privacy-billing-and-moderation-rules.md
     everywhere: true,
     parser:
       "Submitted through the feedback widget; the server attaches your nickname or user id, never your email address.",
@@ -439,9 +411,7 @@ export const LEDGER: readonly LedgerRow[] = [
 export type Processor = {
   name: string;
   purpose: string;
-  /** Where the data is processed and under which transfer mechanism. */
   location: string;
-  /** The contractual footing, stated plainly, gaps included. */
   agreement: string;
 };
 
@@ -507,7 +477,6 @@ export const CONTACT = {
   name: "Rob Csaszar",
   email: "privacy@orakl.quest",
   address: "Soarelui 25, Giarmata, Timis, Romania",
-  /** Response window stated in the policy, in days. */
   responseDays: 15,
   ukRepresentative:
     "No UK representative is appointed yet; one will be when Orakl has material use in the United Kingdom.",

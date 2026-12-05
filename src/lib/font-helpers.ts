@@ -1,6 +1,5 @@
 import type { FontPreference } from "@orakl/shared";
 
-/** Set the live `data-font` attribute and persist the choice via cookie. */
 export async function applyFont(font: FontPreference) {
   document.documentElement.dataset.font = font;
   try {
@@ -10,6 +9,6 @@ export async function applyFont(font: FontPreference) {
       body: JSON.stringify({ font }),
     });
   } catch {
-    // Non-critical; cookie will be set on next full navigation.
+    // WHY: docs/adr/0041-client-session-state-rules.md
   }
 }

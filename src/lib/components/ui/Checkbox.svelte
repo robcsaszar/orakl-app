@@ -97,24 +97,9 @@
       {...props}
     />
 
-    <!-- Custom control, sibling after the sr-only input so peer-* works if needed -->
     <span class="{controlCls} mt-0.5 group-active:scale-[0.88]" aria-hidden="true">
       {#if checked}
-        <!-- <svg
-          viewBox="0 0 10 8"
-          class="size-4 text-background"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          in:scale={{ duration: 150, start: 0.4, easing: cubicOut }}
-          out:scale={{ duration: 80, start: 0.4, easing: cubicOut }}
-        >
-          <polyline points="1,4.5 3.5,7 9,1" />
-        </svg> -->
-        <Icon name="confirm" size="sm" class="text-background" />
+        <Icon name="confirm" size="sm" usage="ui.checkbox-check" class="text-background" />
       {/if}
     </span>
 

@@ -6,19 +6,9 @@ import {
 import { request as httpsRequest } from "node:https";
 import type { Duplex } from "node:stream";
 
-/** How long the upstream may take to answer the handshake before the client
- *  gets a 502 and both sides are released. */
 export const UPSTREAM_HANDSHAKE_TIMEOUT_MS = 10_000;
 
-/**
- * Hand one WebSocket upgrade to an upstream server and splice the two sockets
- * together. The upstream's handshake response is written to the client byte
- * for byte, so a `Set-Cookie` on the 101 reaches the browser; a non-101 answer
- * (401, a `fly-replay` 200) is relayed and the client socket closed. The
- * upstream sees the public host in `x-forwarded-host` and the client address
- * in `x-forwarded-for`. Every failure — unreachable upstream, handshake
- * timeout, client gone before the handshake — releases both sockets.
- */
+// WHY: docs/adr/0036-wire-protocol-rules.md
 export function proxyUpgrade(
   req: IncomingMessage,
   socket: Duplex,
@@ -68,9 +58,7 @@ export function proxyUpgrade(
 
   upstream.setTimeout(UPSTREAM_HANDSHAKE_TIMEOUT_MS, () => fail(upstream));
   upstream.on("error", () => fail(upstream));
-  // A client that gives up before the handshake takes the upstream with it.
-  // The socket has to be read for its FIN to be noticed, so anything the
-  // client sends early is held and replayed to the upstream after the 101.
+  // WHY: docs/adr/0036-wire-protocol-rules.md
   const early: Buffer[] = [];
   const onEarlyData = (chunk: Buffer) => {
     early.push(chunk);

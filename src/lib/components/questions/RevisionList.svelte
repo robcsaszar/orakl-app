@@ -17,16 +17,12 @@
     emptyLabel,
     showActor = false,
   }: {
-    /** Newest first; each holds the question as it was before that edit. */
     revisions: QuestionRevision[];
-    /** The question as it is now, so the newest entry can say what it changed. */
     current: Question;
     emptyLabel?: string;
     showActor?: boolean;
   } = $props();
 
-  // Each edit is read against the version that followed it: the next-newer
-  // revision's snapshot, or the current question for the newest entry.
   const entries = $derived(
     revisions.map((revision, i) => ({
       revision,
@@ -58,7 +54,6 @@
     return formatDateTimeDefault(iso);
   }
 
-  // Image-matching pairs, correct one marked; other types render correctAnswer/incorrectAnswers.
   function pairsFor(question: QuestionRevision["question"]) {
     if (question.type !== "image_matching") return null;
     return question.matchItems.left.map((left, i) => {

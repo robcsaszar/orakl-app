@@ -3,10 +3,8 @@
   import { showSky, skyKeyAt, skyLab } from "@/lib/sky-colours-lab.svelte";
 
   onMount(() => {
-    // What the clock shows now: a phase, or a time of day made in the sky controls.
     const shown = () => skyLab.showing ?? document.documentElement.dataset.skyPhase;
 
-    // Apply client phase immediately to override SSR value
     showSky(skyKeyAt(new Date().getHours()));
 
     const interval = setInterval(() => {

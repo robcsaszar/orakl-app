@@ -3,39 +3,27 @@ import { mulberry32, type Rng } from "@/lib/birds/rng";
 import { mix } from "@/lib/birds/seed";
 import { CALM, type SkyWind } from "@/lib/sky-wind";
 
-/** One cloud's place in the sky for the day. Percentages are of the sky's box. */
 export interface Cloud {
   top: number;
   width: number;
-  /** Tilt in degrees. */
   rot: number;
-  /** Multiplier on the layer's base opacity. */
   opacity: number;
-  /** -1 mirrors the sprite. */
   flip: number;
-  /** Seconds for one crossing in still air: wide clouds hang low and slow, small ones pass quicker. */
   dur: number;
-  /** Negative, so the cloud is mid-crossing on first paint. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   delay: number;
-  /** Rise or sink across one crossing, percent of height. */
   lift: number;
-  /** Softness in px: the wider (nearer the horizon, farther off) the softer. */
   blur: number;
 }
 
-/** What the wind does to every cloud; changes with the phase, the layout does not. */
 export interface CloudMotion {
-  /** Divides each cloud's still-air crossing. */
   pace: number;
-  /** 1 crosses left to right, -1 right to left. */
   dir: 1 | -1;
-  /** Horizontal stretch. */
   stretch: number;
-  /** Multiplier on opacity: strong wind thins. */
   thin: number;
 }
 
-/** The day's clouds, the same for everyone on the day, laid out once so a phase change moves none. */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export function cloudLayout(seed: number, count: number): Cloud[] {
   const rng = mulberry32(mix(seed, 0xc10d));
   const clouds: Cloud[] = [];
@@ -67,15 +55,10 @@ export function cloudMotion(wind: SkyWind): CloudMotion {
   };
 }
 
-/** How many of the day's clouds a phase shows: calm phases carry fewer. */
 export function cloudsShown(phase: SkyPhase, count: number): number {
   return Math.max(1, Math.round(count * (CALM[phase] ?? 1) * 1.15));
 }
 
-/**
- * A crossing's progress carried across a change of pace or direction, so the
- * cloud keeps its place: `at` is the animation's current time in seconds.
- */
 export function carryProgress(
   cloud: Cloud,
   at: number,
@@ -87,74 +70,42 @@ export function carryProgress(
   const active = at - cloud.delay;
   let p = (((active % oldDur) + oldDur) % oldDur) / oldDur;
   if (from.dir !== to.dir) p = 1 - p;
-  // The first crossing began part-way (negative delay); a fraction before that
-  // point is reached on the next crossing, never before time zero.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   let at2 = cloud.delay + p * newDur;
   while (at2 < 0) at2 += newDur;
   return at2;
 }
 
-/** The cloud model's knobs. */
 export interface CloudModel {
-  /** The cloud's canvas, width over height; low values give towers room to climb. */
   aspect: number;
-  /** Broad base puffs along the spine. */
   body: number;
-  /** Lobes grown on each body puff. */
   tower: number;
-  /** Lobes grown on each lobe, down the depth. */
   detail: number;
-  /** Generations of lobes. */
   depth: number;
-  /** Scale of the body puffs. */
   size: number;
-  /** How much of its parent's size each lobe keeps. */
   lobe: number;
-  /** Puff aspect, round to long. */
   stretch: number;
-  /** How far lobes climb from their parent. */
   rise: number;
-  /** Span of the body puffs across the canvas. */
   spread: number;
-  /** Vertical scatter of the body puffs, 0 to 1. */
   scatter: number;
-  /** Lean with height; the sign is the direction. */
   shear: number;
-  /** Gradient falloff of each puff, crisp at 0 to all falloff at 1. */
   softness: number;
-  /** Thin streaks trailing from each outermost lobe. */
   filaments: number;
-  /** Flattens and spreads lobes that climb past a ceiling, 0 to 1. */
   anvil: number;
-  /** 1 grows lobes upward only, leaving a flat base; 0 grows them all round. */
   flatBase: number;
-  /** A body puff's alpha at its centre; lobes run a little denser. */
   peak: number;
-  /** Fine Perlin texture, 0 to 1. */
   grain: number;
-  /** Lattice cells across the grain tile; more is finer. */
   grainScale: number;
-  /** Octaves summed into the grain. */
   grainOctaves: number;
-  /** Mid-scale Perlin modulation: dense cores beside dim gaps, 0 to 1. */
   mid: number;
-  /** Lattice cells across the cores tile. */
   midScale: number;
-  /** Octaves summed into the cores. */
   midOctaves: number;
-  /** Share of height where the underside starts to vanish. */
   fade: number;
-  /** Share of height the top fades in over. */
   top: number;
-  /** Alpha no pixel passes. */
   cap: number;
 }
 
-/**
- * Measured from a reference cloud photo: pure white, alpha capped near 0.94
- * and mostly mid-range, a broad body with structure at every scale, fading
- * out over the lower third and the top tenth.
- */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export const CLOUD_MODEL: CloudModel = {
   aspect: 2,
   body: 5,
@@ -184,17 +135,13 @@ export const CLOUD_MODEL: CloudModel = {
   cap: 0.94,
 };
 
-/** A genus recipe: the model knobs that differ from `CLOUD_MODEL`, and a width where the genus needs one. */
 export interface CloudPreset {
   model: Partial<CloudModel>;
-  /** Width in percent of the sky. */
   width?: number;
-  /** Cells painted onto the cloud, and how hard the brush was at each. */
   paint?: PaintCells;
   hardness?: PaintHardness;
 }
 
-/** Recipes for the common genera. */
 export const CLOUD_PRESETS: Record<string, CloudPreset> = {
   cumulus: { model: {} },
   congestus: { model: { body: 4, tower: 4, depth: 4, rise: 1.4, peak: 0.55 } },
@@ -340,12 +287,7 @@ export const CLOUD_PRESETS: Record<string, CloudPreset> = {
   },
 };
 
-/**
- * The knobs one cloud must hold as its own to look like a template, whatever
- * the model every cloud shares is: each knob where the template's cloud and
- * the shared one differ. A cloud that held only the template's own knobs
- * would take the rest from the shared model, and come out as a mix of the two.
- */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export function templateOver(
   preset: CloudPreset,
   shared: Partial<CloudModel>,
@@ -358,17 +300,11 @@ export function templateOver(
   return own;
 }
 
-/** How the live clouds are drawn. */
 export const CLOUD_LIVE = {
-  /** Backing width in px of each cloud's canvas. */
   width: 800,
-  /** Mini-variations: how far each puff drifts from its seat and how much a lobe swells and thins, 0 to 1. */
   variation: 0.25,
-  /** Seconds per slow variation cycle. */
   variationPeriod: 240,
-  /** Milliseconds between one cloud's repaints; clouds take turns. */
   interval: 400,
-  /** Seconds the tint takes to follow a phase change. */
   tintEase: 2,
 };
 
@@ -381,36 +317,15 @@ export interface Puff {
 }
 
 const VIEW_W = 400;
-/** Columns of the paint grid. */
 export const PAINT_COLS = 60;
-/** Rows of the paint grid for a model: cells stay the same shape at any aspect. */
 export const paintRows = (m: CloudModel) =>
   Math.max(6, Math.round(40 / m.aspect));
 
-/**
- * Cells painted onto a cloud by hand, keyed `"column,row"` in canvas space.
- * Positive pools cloud in (0.5 a mist, 1 full); negative erodes (-0.5 thins,
- * -1 erodes, -2 clears outright).
- */
 export type PaintCells = Record<string, number>;
 
-/**
- * How hard the brush was at each painted cell, by the same keys: 0 soaks far
- * into its neighbours, 1 keeps a crisp edge. A cell left out is `PAINT_HARDNESS`.
- */
 export type PaintHardness = Record<string, number>;
 export const PAINT_HARDNESS = 0.5;
 
-/**
- * A cloud as translucent puffs at time `t`: body puffs along a spine, each
- * growing lobes, each lobe growing smaller, denser lobes in turn, so the mass
- * is a cluster of clusters at every scale. Each puff seeds from its path in
- * the tree, so a knob that adds lobes leaves the others where they are;
- * `wobble` is how far each sways from its seat, and how much a lobe swells and
- * thins, as `t` runs. The set is fitted inside the canvas, so no cloud
- * overflows it. `erodeAt` samples the erosion field (0 to 1) at a point in
- * canvas fractions: small puffs in it go, larger ones thin.
- */
 export function cloudPuffs(
   seed: number,
   m: CloudModel = CLOUD_MODEL,
@@ -430,7 +345,6 @@ export function cloudPuffs(
     const ph = r.range(0, Math.PI * 2);
     return base + amp * (0.6 + 0.4 * depth) * Math.sin(t * f + ph);
   };
-  // The anvil: lobes that climb past the ceiling spread sideways and flatten.
   const ceiling = cy * (1 - 0.55 * m.anvil);
   const anvil = (q: Puff, r: Rng) => {
     if (m.anvil <= 0) return;
@@ -441,7 +355,6 @@ export function cloudPuffs(
     q.rx *= 1 + m.anvil * 0.5;
     q.ry *= 0.8;
   };
-  // Filaments: thin streaks trailing from a lobe, the way ice falls out of cirrus.
   const filaments = (q: Puff, r: Rng) => {
     for (let k = 0; k < m.filaments; k++) {
       const side = m.shear !== 0 ? Math.sign(m.shear) : r.sign();
@@ -462,7 +375,6 @@ export function cloudPuffs(
     const n = depth === 0 ? m.tower : m.detail;
     for (let i = 0; i < n; i++) {
       const r = mulberry32(mix(seed, path, i + 2, depth + 3));
-      // Angles crowd the zenith on a flat-based cloud; without a base they go all round.
       const ang = m.flatBase
         ? -Math.PI / 2 + r.range(-1, 1) * r.range(0, 1) * Math.PI * 0.45
         : r.range(-Math.PI, Math.PI);
@@ -513,9 +425,7 @@ export function cloudPuffs(
     puffs.push(p);
     grow(p, 0, mix(i + 101));
   }
-  // Shear leans the whole cloud with height.
   if (m.shear) for (const q of puffs) q.x += (cy - q.y) * m.shear;
-  // Fit: past a margin the set scales down about its centre and slides back inside.
   const pad = 0.05;
   let minX = Infinity;
   let maxX = -Infinity;
@@ -569,11 +479,6 @@ export function cloudPuffs(
   return puffs;
 }
 
-/**
- * A seamless alpha-noise canvas: Perlin gradient noise summed over octaves,
- * each octave's lattice wrapping at the tile, mapped to alpha = k·n + b, so
- * `destination-in` with it multiplies a cloud's alpha by the texture.
- */
 function noiseTile(
   seed: number,
   size: number,
@@ -610,7 +515,6 @@ function noiseTile(
     }
   };
   const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-  /** Perlin noise at (x, y), wrapping every `period` lattice cells. */
   const perlin = (x: number, y: number, period: number) => {
     const xi = Math.floor(x);
     const yi = Math.floor(y);
@@ -660,7 +564,6 @@ function noiseTile(
 }
 
 const tiles = new Map<string, HTMLCanvasElement>();
-/** The grain and cores-and-gaps tiles, painted once per page per setting. */
 function tile(
   kind: "grain" | "mid",
   amount: number,
@@ -680,51 +583,31 @@ const hex = (c: string) =>
   [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
 const rgb = (c: number[]) => `rgb(${c.map((v) => Math.round(v)).join(",")})`;
 
-/** A hand edit to one of the day's clouds; anything left out keeps the day's value. */
 export interface CloudEdit {
-  /** A type name for the cloud. */
   name?: string;
-  /** Percent of the sky's height. */
   top?: number;
-  /** Percent of the sky's width. */
   width?: number;
-  /** Vertical scale of the body. */
   height?: number;
-  /** The silhouette's seed. */
   seed?: number;
-  /** Knobs that differ from the sky's model. */
   model?: Partial<CloudModel>;
   paint?: PaintCells;
   hardness?: PaintHardness;
-  /** How often it is drawn next to the others: 1 as often as any, 0 never. Left out is 1. */
   rarity?: number;
-  /** The times of day it may show in. Left out is all of them. */
   phases?: SkyPhase[];
 }
 
-/** Everything about the clouds that can be set from outside the day's seed. */
 export interface CloudSettings {
-  /** Designs in the pool the sky draws its clouds from. */
   count: number;
-  /** Fewest and most clouds in the sky at once, per time of day; the day picks a number between. A time left out shows `cloudsShown` of the pool. */
   inSky: Partial<Record<SkyPhase, [number, number]>>;
-  /** The layer's base opacity. */
   opacity: number;
-  /** Multiplier on the wind's pace. */
   speed: number;
-  /** Distinct silhouettes; clouds past this number reuse one. */
   shapes: number;
-  /** Seed of the first silhouette. */
   baseSeed: number;
-  /** Knobs that differ from `CLOUD_MODEL`, for every cloud. */
   model: Partial<CloudModel>;
-  /** Per-cloud edits, by cloud id. */
   edits: Record<number, CloudEdit>;
-  /** Ids taken out of the sky. */
   removed: number[];
-  /** Templates made in the panel, by name; one named after a recipe of `CLOUD_PRESETS` takes its place. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   templates: Record<string, CloudPreset>;
-  /** See `CLOUD_LIVE`. */
   variation: number;
   variationPeriod: number;
   interval: number;
@@ -760,7 +643,6 @@ export const CLOUD_SETTINGS: CloudSettings = {
     top: 0.3,
     cap: 0.6,
   },
-  // The pool: three designs, in the slots after the ones taken out.
   edits: {
     11: {
       name: "Boreas's shoulder",
@@ -857,31 +739,24 @@ export const CLOUD_SETTINGS: CloudSettings = {
   interval: 3000,
 };
 
-/** One cloud, ready to draw. */
 export interface SkyCloud extends Cloud {
-  /** Its slot in the day's sequence; edits follow it when another cloud is removed. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   id: number;
   name: string;
   seed: number;
-  /** Vertical scale of the body. */
   height: number;
   model: CloudModel;
   paint: PaintCells;
   hardness: PaintHardness;
-  /** How often it is drawn next to the others; 0 never. */
   rarity: number;
-  /** The times of day it may show in; null for all. */
   phases: SkyPhase[] | null;
-  /** The design it is: its own id, or for a second showing of a design the id of that design. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   design: number;
 }
 
-/** Ids from here up are second showings of a design, not designs. */
 export const CLOUD_COPY = 100_000;
-/** How far a cloud's height in the sky may move each time it enters, percent of the sky, either way. */
 export const CLOUD_TOP_SHIFT = 4;
 
-/** Fewest and most clouds a time of day shows at once. */
 export function cloudRange(
   phase: SkyPhase,
   settings: CloudSettings = CLOUD_SETTINGS,
@@ -892,7 +767,6 @@ export function cloudRange(
   return [all, all];
 }
 
-/** How many clouds are in the sky at a time of day on a day: a number in that time's range, the same for everyone on the day. */
 export function cloudsInSky(
   phase: SkyPhase,
   daySeed: number,
@@ -904,15 +778,9 @@ export function cloudsInSky(
   return few + Math.floor(rng.next() * (most - few + 1));
 }
 
-/** Whether a cloud may be drawn at a time of day. */
 export const cloudFits = (c: SkyCloud, phase: SkyPhase) =>
   c.rarity > 0 && (!c.phases || c.phases.includes(phase));
 
-/**
- * Draws one cloud by rarity from those that fit the time of day; `roll` is a
- * random number from 0 to 1. A design already in the sky is passed over while
- * another is free, so one shows twice only when the pool is too small.
- */
 export function drawCloud(
   from: readonly SkyCloud[],
   phase: SkyPhase,
@@ -934,12 +802,6 @@ export function drawCloud(
   return pool[pool.length - 1] ?? null;
 }
 
-/**
- * The pool of cloud designs with the settings applied: removed ids skipped,
- * edits laid over the day's layout. With `spare`, designs are added a second
- * time wherever some time of day wants more clouds at once than it has designs
- * that fit it; each second showing has a path of its own and is mirrored.
- */
 export function skyClouds(
   daySeed: number,
   settings: CloudSettings = CLOUD_SETTINGS,
@@ -970,7 +832,6 @@ export function skyClouds(
     });
   });
   if (!spare) return out;
-  // The designs that are ever drawn; the ones drawn most often come first as second showings.
   const drawn = out
     .filter((c) => c.rarity > 0)
     .sort((a, b) => b.rarity - a.rarity);
@@ -987,7 +848,6 @@ export function skyClouds(
       out.push({
         ...of,
         id: CLOUD_COPY + i,
-        // Its own crossing and height, so it is not seen as a twin.
         dur: path.dur,
         delay: path.delay,
         lift: path.lift,
@@ -1002,20 +862,11 @@ export function skyClouds(
 
 const NO_CELLS: PaintCells = {};
 
-/** A painted field: its canvas, and its depth (0 to 1) at a point in canvas fractions. */
 interface PaintField {
   canvas: HTMLCanvasElement;
   sample: (u: number, v: number) => number;
 }
 
-/**
- * The field for a cloud's painted cells of one sign: pooled cloud (`sign` 1)
- * or erosion (`sign` -1). Each cell is stamped as jittered blobs and blurred
- * into its neighbours, the cloud's own noise tiles shape the spread and the
- * rim, a soft threshold drops the low patches out, and the cells themselves
- * stay as a core so one painted cell always lands where it was put. A hard
- * brush keeps more of the core and less of the spread. Cells at -2 clear outright.
- */
 function paintField(
   cells: PaintCells,
   hardness: PaintHardness,
@@ -1045,9 +896,7 @@ function paintField(
     c.height = h;
     return [c, c.getContext("2d") as CanvasRenderingContext2D] as const;
   };
-  // Two layers per cell. The spread soaks outward and takes the noise; a soft
-  // brush feeds it most. The core stays where it was painted; a hard brush
-  // feeds it most and keeps it crisp.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const [spread, sx] = make();
   const [core, cx] = make();
   for (const { i, j, strength, hard } of picked) {
@@ -1119,14 +968,10 @@ function paintField(
   return { canvas: field, sample };
 }
 
-/** Paints one cloud, puff by puff, into its own canvas. */
 export class CloudPainter {
   private readonly ctx: CanvasRenderingContext2D;
-  /** The tint as last painted, easing toward the phase's. */
   tint: number[][] | undefined;
-  /** When the next paint is due, in performance.now() ms. */
   nextAt = 0;
-  /** Milliseconds the last paint took. */
   ms = 0;
   private fieldKey = "";
   private pool: PaintField | null = null;
@@ -1142,13 +987,6 @@ export class CloudPainter {
     this.ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
   }
 
-  /**
-   * One paint: the puffs at `t` (radians of the variation cycle) as white radial
-   * gradients, painted cells pooled in and eroded out, alpha multiplied by the
-   * scrolling grain and mid tiles, the underside, top and sides faded, the cap
-   * applied, then the tint composited in. The tint eases toward `target`
-   * across paints over `tintEase` seconds.
-   */
   paint(
     t: number,
     target: readonly [string, string],

@@ -52,20 +52,16 @@
   }: {
     id: string;
     label: string;
-    /** Keep the label for assistive tech only */
     hideLabel?: boolean;
     name?: string;
     min?: number;
     max?: number;
     step?: number;
     value?: number;
-    /** Show the current value beside the label */
     showValue?: boolean;
     format?: (value: number) => string;
     size?: VariantProps<typeof sliderVariants>["size"];
-    /** Hint under the label, in plain words */
     description?: string;
-    /** Content set right after the label's text, on its line (a small control that goes with this slider). */
     labelEnd?: Snippet;
     class?: string;
   } & Omit<HTMLInputAttributes, "id" | "name" | "type" | "min" | "max" | "step" | "value" | "size" | "class"> =

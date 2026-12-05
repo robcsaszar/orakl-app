@@ -1,34 +1,15 @@
-import tablerArrowBackUpSvg from "@tabler/icons/outline/arrow-back-up.svg?raw";
-import tablerArrowForwardUpSvg from "@tabler/icons/outline/arrow-forward-up.svg?raw";
-import tablerBrushSvg from "@tabler/icons/outline/brush.svg?raw";
-import tablerBucketDropletSvg from "@tabler/icons/outline/bucket-droplet.svg?raw";
-import tablerCheckSvg from "@tabler/icons/outline/check.svg?raw";
-import tablerDice5Svg from "@tabler/icons/outline/dice-5.svg?raw";
-import tablerEraserSvg from "@tabler/icons/outline/eraser.svg?raw";
-import tablerHandGrabSvg from "@tabler/icons/outline/hand-grab.svg?raw";
-import tablerHistorySvg from "@tabler/icons/outline/history.svg?raw";
-import tablerLayersDifferenceSvg from "@tabler/icons/outline/layers-difference.svg?raw";
-import tablerLayoutAlignCenterSvg from "@tabler/icons/outline/layout-align-center.svg?raw";
-import tablerLayoutAlignMiddleSvg from "@tabler/icons/outline/layout-align-middle.svg?raw";
-import tablerLayoutDistributeHorizontalSvg from "@tabler/icons/outline/layout-distribute-horizontal.svg?raw";
-import tablerLayoutDistributeVerticalSvg from "@tabler/icons/outline/layout-distribute-vertical.svg?raw";
-import tablerLineSvg from "@tabler/icons/outline/line.svg?raw";
-import tablerLockSvg from "@tabler/icons/outline/lock.svg?raw";
-import tablerPlusSvg from "@tabler/icons/outline/plus.svg?raw";
-import tablerTagSvg from "@tabler/icons/outline/tag.svg?raw";
-import tablerUploadSvg from "@tabler/icons/outline/upload.svg?raw";
-import tablerWandSvg from "@tabler/icons/outline/wand.svg?raw";
-import { type IconScale, ROLE_META, type RoleName } from "./icon-roles";
-import iconScale from "./icon-scale.json";
-// UI
-
 import candleSvg from "@tabler/icons/filled/candle.svg?raw";
 import analyticsOnSvg from "@tabler/icons/outline/activity.svg?raw";
 import arrowAutofitContentSvg from "@tabler/icons/outline/arrow-autofit-content.svg?raw";
+import tablerArrowBackUpSvg from "@tabler/icons/outline/arrow-back-up.svg?raw";
+import tablerArrowForwardUpSvg from "@tabler/icons/outline/arrow-forward-up.svg?raw";
 import arrowsSortSvg from "@tabler/icons/outline/arrows-sort.svg?raw";
 import asteriskSvg from "@tabler/icons/outline/asterisk.svg?raw";
 import banSvg from "@tabler/icons/outline/ban.svg?raw";
+import tablerBrushSvg from "@tabler/icons/outline/brush.svg?raw";
+import tablerBucketDropletSvg from "@tabler/icons/outline/bucket-droplet.svg?raw";
 import campfireSvg from "@tabler/icons/outline/campfire.svg?raw";
+import tablerCheckSvg from "@tabler/icons/outline/check.svg?raw";
 import chevronDownSvg from "@tabler/icons/outline/chevron-down.svg?raw";
 import chevronLeftSvg from "@tabler/icons/outline/chevron-left.svg?raw";
 import chevronLeftPipeSvg from "@tabler/icons/outline/chevron-left-pipe.svg?raw";
@@ -36,34 +17,45 @@ import chevronRightAngleSvg from "@tabler/icons/outline/chevron-right.svg?raw";
 import chevronRightPipeSvg from "@tabler/icons/outline/chevron-right-pipe.svg?raw";
 import chevronUpSvg from "@tabler/icons/outline/chevron-up.svg?raw";
 import clockSvg from "@tabler/icons/outline/clock.svg?raw";
+import tablerDice5Svg from "@tabler/icons/outline/dice-5.svg?raw";
 import dotsVerticalSvg from "@tabler/icons/outline/dots-vertical.svg?raw";
 import editSvg from "@tabler/icons/outline/edit-circle.svg?raw";
+import tablerEraserSvg from "@tabler/icons/outline/eraser.svg?raw";
 import eyeSvg from "@tabler/icons/outline/eye.svg?raw";
 import filterSvg from "@tabler/icons/outline/filter.svg?raw";
+import tablerHandGrabSvg from "@tabler/icons/outline/hand-grab.svg?raw";
+import tablerHistorySvg from "@tabler/icons/outline/history.svg?raw";
 import infinitySvg from "@tabler/icons/outline/infinity.svg?raw";
+import tablerLayersDifferenceSvg from "@tabler/icons/outline/layers-difference.svg?raw";
+import tablerLayoutAlignCenterSvg from "@tabler/icons/outline/layout-align-center.svg?raw";
+import tablerLayoutAlignMiddleSvg from "@tabler/icons/outline/layout-align-middle.svg?raw";
 import layoutColumnsSvg from "@tabler/icons/outline/layout-columns.svg?raw";
+import tablerLayoutDistributeHorizontalSvg from "@tabler/icons/outline/layout-distribute-horizontal.svg?raw";
+import tablerLayoutDistributeVerticalSvg from "@tabler/icons/outline/layout-distribute-vertical.svg?raw";
+import tablerLineSvg from "@tabler/icons/outline/line.svg?raw";
+import tablerLockSvg from "@tabler/icons/outline/lock.svg?raw";
 import logoutSvg from "@tabler/icons/outline/logout.svg?raw";
 import moonSvg from "@tabler/icons/outline/moon.svg?raw";
 import northStarSvg from "@tabler/icons/outline/north-star.svg?raw";
+import tablerPlusSvg from "@tabler/icons/outline/plus.svg?raw";
 import powerSvg from "@tabler/icons/outline/power.svg?raw";
 import restoreSvg from "@tabler/icons/outline/restore.svg?raw";
 import sortAscendingSvg from "@tabler/icons/outline/sort-ascending.svg?raw";
 import sortDescendingSvg from "@tabler/icons/outline/sort-descending.svg?raw";
+import tablerTagSvg from "@tabler/icons/outline/tag.svg?raw";
 import groupSvg from "@tabler/icons/outline/template.svg?raw";
 import thumbDownSvg from "@tabler/icons/outline/thumb-down.svg?raw";
 import thumbUpSvg from "@tabler/icons/outline/thumb-up.svg?raw";
+import tablerUploadSvg from "@tabler/icons/outline/upload.svg?raw";
+import tablerWandSvg from "@tabler/icons/outline/wand.svg?raw";
 import closeSvg from "@tabler/icons/outline/x.svg?raw";
-
-// UI strays
 import analyticsOffSvg from "@/assets/icons/analytics-off.svg?raw";
 import answerCorrectSvg from "@/assets/icons/answer-correct.svg?raw";
 import answerIncorrectSvg from "@/assets/icons/answer-incorrect.svg?raw";
 import answerTimeoutSvg from "@/assets/icons/answer-timeout.svg?raw";
 import arrowLeftSvg from "@/assets/icons/arrow-left.svg?raw";
 import arrowUpRightSvg from "@/assets/icons/arrow-up-right.svg?raw";
-// Emblems
 import bannerSvg from "@/assets/icons/banner.svg?raw";
-// Art
 import bonfireSvg from "@/assets/icons/bonfire.svg?raw";
 import bulbSvg from "@/assets/icons/bulb.svg?raw";
 import bulbOnSvg from "@/assets/icons/bulb-on.svg?raw";
@@ -106,22 +98,16 @@ import sunDetailSvg from "@/assets/icons/sun-detail.svg?raw";
 import topRightSvg from "@/assets/icons/top-right.svg?raw";
 import wreathSvg from "@/assets/icons/wreath.svg?raw";
 import xSvg from "@/assets/icons/x.svg?raw";
+import { type IconScale, ROLE_META, type RoleName } from "./icon-roles";
+import iconScale from "./icon-scale.json";
 
 export type { IconScale, IconStep, IconTier, RoleName } from "./icon-roles";
 
-/**
- * The one place icon sizes live, read from `icon-scale.json` (Save all
- * rewrites that file). Per tier, per step: `px` is the rendered
- * width and height; `stroke` (control only) is the stroke width in 24-grid units.
- */
 export const ICON_SCALE: IconScale = iconScale;
 
-/** Svelte context key under which a page supplies an `() => IconScale` its icons render with. */
 export const ICON_SCALE_CONTEXT = Symbol("icon-scale");
 
-/** The code drawing of every role. */
 const ROLE_SVGS = {
-  // Control roles — one per meaning.
   dismiss: closeSvg,
   delete: closeSvg,
   confirm: tablerCheckSvg,
@@ -188,7 +174,6 @@ const ROLE_SVGS = {
   "leads-to": chevronRightAngleSvg,
   failed: closeSvg,
   met: tablerCheckSvg,
-  // Emblem roles named for a meaning.
   correct: answerCorrectSvg,
   incorrect: answerIncorrectSvg,
   timeout: answerTimeoutSvg,
@@ -197,7 +182,6 @@ const ROLE_SVGS = {
   "sign-up": signUpSvg,
   "password-show": oraklSvg,
   "password-hide": oraklClosedSvg,
-  // Emblem glyph roles, named as the glyph.
   banner: bannerSvg,
   candle: candleSvg,
   check: checkSvg,
@@ -232,7 +216,6 @@ const ROLE_SVGS = {
   clock: clockSvg,
   flag: flagSvg,
   "chevron-up": chevronUpSvg,
-  // Art roles.
   bonfire: bonfireSvg,
   "flame-detail": flameDetailSvg,
   "horn-detail": hornDetailSvg,
@@ -246,20 +229,15 @@ const DEFAULT_ROLES = Object.fromEntries(
   ]),
 ) as { [R in RoleName]: (typeof ROLE_META)[R] & { svg: string } };
 
-/**
- * Drawings the icon admin's Save all writes, one file per role at
- * `src/assets/icons/roles/<role>.svg`. A role's file wins over its default.
- */
+// WHY: docs/adr/0038-media-and-theming-rules.md
 const SAVED = import.meta.glob<string>("@/assets/icons/roles/*.svg", {
   query: "?raw",
   import: "default",
   eager: true,
 });
 
-/** Glob key of the file Save all writes for `role`. */
 export const savedKey = (role: string) => `/src/assets/icons/roles/${role}.svg`;
 
-/** `roles` with each drawing swapped for its entry in `saved`, when it has one. */
 export function withSaved<T extends Record<string, { svg: string }>>(
   roles: T,
   saved: Record<string, string>,
@@ -272,5 +250,18 @@ export function withSaved<T extends Record<string, { svg: string }>>(
   ) as T;
 }
 
-/** Every icon by role: a meaning, its tier, and for an emblem the `art` role of its `-detail` pair. */
 export const ROLES = withSaved(DEFAULT_ROLES, SAVED);
+
+const SAVED_USAGES = import.meta.glob<string>("@/assets/icons/usages/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+// WHY: docs/adr/0038-media-and-theming-rules.md
+export const USAGE_SVGS: Record<string, string> = Object.fromEntries(
+  Object.entries(SAVED_USAGES).map(([path, svg]) => [
+    path.slice(path.lastIndexOf("/") + 1, -".svg".length),
+    svg,
+  ]),
+);

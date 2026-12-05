@@ -1,13 +1,7 @@
 import { createHistory } from "@/lib/sky-history.svelte";
 import { type BirdSettings, defaultBirdSettings } from "./settings";
 
-/**
- * What the bird controls (`?birds`) hold over the flocks. The sky reads it
- * only while `active`, so a visitor without the panel gets the code's own
- * tables.
- */
 export const birdLab = $state<{
-  /** True while the panel is mounted. */
   active: boolean;
   settings: BirdSettings;
 }>({
@@ -15,10 +9,8 @@ export const birdLab = $state<{
   settings: defaultBirdSettings(),
 });
 
-/** The one id the bird settings' changes are kept under. */
 export const BIRDS = 0;
 
-/** Undo history of the bird settings as a whole. */
 export const birdHistory = createHistory(
   "orakl-bird-lab-history",
   () => JSON.stringify(birdLab.settings),
@@ -27,14 +19,12 @@ export const birdHistory = createHistory(
   },
 );
 
-/** Reads a value out of the settings by its path of keys. */
 export function birdValue(settings: BirdSettings, path: (string | number)[]) {
   let at: unknown = settings;
   for (const key of path) at = (at as Record<string | number, unknown>)?.[key];
   return at;
 }
 
-/** Sets a value in the lab's settings by its path of keys, and records it under `label`. */
 export function setBirdValue(
   path: (string | number)[],
   label: string,

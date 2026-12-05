@@ -1,8 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import pino from "pino";
 
-// ─── Async context ─────────────────────────────────────────────────────────────
-
 interface LogCtx {
   requestId: string;
 }
@@ -16,8 +14,6 @@ export function runWithRequestId<T>(requestId: string, fn: () => T): T {
 export function getRequestId(): string | undefined {
   return als.getStore()?.requestId;
 }
-
-// ─── Logger ────────────────────────────────────────────────────────────────────
 
 const VALID_LEVELS = new Set([
   "fatal",
@@ -36,9 +32,23 @@ const transport =
     ? { target: "pino-pretty", options: { colorize: true } }
     : undefined;
 
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
+export const LOG_REDACT_PATHS = [
+  "token",
+  "password",
+  "email",
+  "*.token",
+  "*.password",
+  "*.email",
+  "*.headers.authorization",
+  "*.headers.cookie",
+  "*.config.headers.authorization",
+];
+
 export const logger = pino({
   level,
   transport,
+  redact: { paths: LOG_REDACT_PATHS, censor: "[redacted]" },
   mixin() {
     const requestId = getRequestId();
     return requestId ? { requestId } : {};

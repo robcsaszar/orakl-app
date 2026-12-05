@@ -1,14 +1,7 @@
-// Solo-lobby opponents shown when a player waits alone (SoloOpponentCard.svelte).
-// Each entry pairs a src/assets/icons/npcs/*.svg with flavor text nodding to
-// the myth (or, for the whimsy entries, to nothing in particular). Markup
-// (<strong>, <span class="text-foreground">) is rendered raw by the card,
-// used sparingly, not on every entry.
-
 export interface Npc {
   id: string;
   title: string;
   badge: string;
-  /** 1-3 paragraphs, rendered as-is (may contain <strong>/<span> markup). */
   description: string[];
 }
 

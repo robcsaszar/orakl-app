@@ -1,23 +1,17 @@
-<!--
-  A small picture of one sky phase: its gradient, and over it the swatch's
-  items back to front (sun, moon, sparkle, stars, clouds, shooting stars,
-  birds). Size it with `class` (a width; the box keeps its 32:35 shape).
--->
 <script lang="ts">
   import type { SkyPhase } from "@orakl/shared";
   import { cn } from "tailwind-variants";
   import { mulberry32 } from "$lib/birds/rng.js";
   import { SCENE_H, SCENE_W, skySwatch } from "$lib/sky-colours-lab.svelte.js";
 
-  let { phase, class: className = "w-16" }: { /** A sky phase, or the id of a time of day made in the sky controls. */ phase: SkyPhase | (string & {}); class?: string } = $props();
+  let { phase, class: className = "w-16" }: {  phase: SkyPhase | (string & {}); class?: string } = $props();
 
-  // Unique per instance: the same phase can be on the page twice.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const uid = $props.id();
 
   const stops = $derived(skySwatch(phase).stops);
   const scene = $derived(skySwatch(phase).scene);
 
-  /** A small cloud's puffs from its seed: a flat base and a few bumps along it, as [cx, cy, rx, ry]. */
   function puffs(seed: number): [number, number, number, number][] {
     const rng = mulberry32(seed);
     const list: [number, number, number, number][] = [[0, 1.4, 6.5, 2]];
@@ -70,7 +64,7 @@
             {/each}
           </g>
         {:else if it.kind === "streak"}
-          <!-- The end is a hair off level: a gradient has no size on a line that is exactly flat. -->
+          <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
           <path d="M-15 0 L0 0.01" stroke="url(#{uid}-streak)" stroke-width="0.9" stroke-linecap="round" fill="none" />
           <circle r="0.8" fill="white" />
         {:else if it.kind === "birds"}

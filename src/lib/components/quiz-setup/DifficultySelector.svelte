@@ -21,7 +21,6 @@
 
   const flameCount: Record<string, number> = { easy: 1, medium: 2, hard: 3 };
 
-  //TODO: AB test between showing 3 stars with opacity vs showing only the number of stars for the difficulty
 </script>
 
 <RadioGroup
@@ -35,21 +34,14 @@
 >
   {#snippet optionLabel(d)}
     {#if d === "all"}
-      <span aria-hidden="true"><Icon name="shuffle" size="md" /></span>
+      <span aria-hidden="true"><Icon usage="game.difficulty-any" name="shuffle" size="md" /></span>
     {:else}
-    <!-- Show a star per difficulty level -->
       <span aria-hidden="true" class="flex gap-0.5">
         {#each Array(flameCount[d]) as _}
-          <Icon name="difficulty" size="md" />
+          <Icon usage="game.difficulty-level" name="difficulty" size="md" />
         {/each}
       </span>
 
-      <!-- Three stars every time but opacity changes based on difficulty -->
-      <!-- <span aria-hidden="true" class="flex gap-0.5">
-        {#each Array(3) as _, i}
-          <Icon name="difficulty" size="md" class={cn(i < flameCount[d] ? "opacity-100" : "opacity-20")} />
-        {/each}
-      </span> -->
     {/if}
     <span class="sr-only">
       {d === "all" ? "All difficulties" : d.charAt(0).toUpperCase() + d.slice(1)}

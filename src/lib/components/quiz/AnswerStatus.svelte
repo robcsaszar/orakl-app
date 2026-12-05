@@ -18,11 +18,8 @@
 
   interface Props {
     status: "correct" | "incorrect" | "timeout" | "pending";
-    /** Live tally shown alongside the "waiting for others" message — omit
-     *  either to leave the count off (e.g. observers, who never wait). */
     answeredCount?: number;
     totalToAnswer?: number;
-    /** Seconds left in the last call; above 0 the pending line names the reveal instead of the wait. */
     lastCallSeconds?: number;
   }
 
@@ -36,13 +33,13 @@
   transition:fly={{ duration: 500, easing: cubicOut, y: -10 }}
 >
   {#if status === "correct"}
-    <Icon name="correct" />
-    Correct!
+    <Icon usage="game.answer-status" name="correct" />
+    Correct
   {:else if status === "incorrect"}
-    <Icon name="incorrect" />
+    <Icon usage="game.answer-status" name="incorrect" />
     Incorrect
   {:else if status === "timeout"}
-    <Icon name="timeout" />
+    <Icon usage="game.answer-status" name="timeout" />
     Time's up
   {:else if status === "pending"}
     {@const remaining = Math.max(0, (totalToAnswer ?? 0) - (answeredCount ?? 0))}

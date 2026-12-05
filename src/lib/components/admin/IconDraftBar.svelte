@@ -12,7 +12,6 @@
       (page.data.iconScaleDraft ? 1 : 0),
   );
 
-  /** True while Save all or Discard runs; both controls stay disabled. */
   let busy = $state(false);
 
   async function save() {
@@ -67,7 +66,7 @@
           variant="secondary"
           onConfirm={save}
         >
-          {#snippet icon()}<Icon name="upload" size="sm" />{/snippet}
+          {#snippet icon()}<Icon name="upload" size="sm" usage="ui.icon-draft-save" />{/snippet}
           {#snippet confirmIcon()}{/snippet}
         </ConfirmButton>
       </span>
@@ -80,7 +79,7 @@
           confirmVariant="danger"
           onConfirm={discard}
         >
-          {#snippet icon()}<Icon name="delete" size="sm" />{/snippet}
+          {#snippet icon()}<Icon name="delete" size="sm" usage="ui.icon-draft-discard" />{/snippet}
           {#snippet confirmIcon()}{/snippet}
         </ConfirmButton>
       </span>
@@ -88,7 +87,7 @@
     {#if page.url.pathname !== "/admin/icons"}
       <span data-tooltip="Open admin" class="inline-flex">
         <Link href="/admin/icons" intent="link" content="icon" aria-label="Open admin">
-          <Icon name="settings" size="sm" />
+          <Icon name="settings" size="sm" usage="ui.icon-draft-open-admin" />
         </Link>
       </span>
     {/if}

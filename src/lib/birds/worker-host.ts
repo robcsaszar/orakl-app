@@ -2,11 +2,6 @@ import type { FromWorker, ToWorker } from "./driver";
 import { SkyLoop } from "./loop";
 import type { Ctx2D } from "./render";
 
-/**
- * The worker side of the sky: owns a `SkyLoop` on the transferred canvas,
- * applies the page's messages, and posts stats back while the page asks for them.
- * Pure message handling, so it is unit-tested without a real worker.
- */
 export class WorkerHost {
   private loop: SkyLoop | null = null;
   private statsTimer: ReturnType<typeof setInterval> | undefined;
@@ -97,7 +92,6 @@ export class WorkerHost {
     }
   }
 
-  /** Posts the stats every so many ms; 0 stops them. Nobody reads them unless a panel is open. */
   private report(every: number): void {
     clearInterval(this.statsTimer);
     if (every <= 0) return;

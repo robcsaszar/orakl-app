@@ -1,58 +1,30 @@
-/**
- * Bird models. Each species has a body and two wings. The body is drawn as
- * a lofted ring mesh up close (`body` stations) and as a "cross-card" (a
- * horizontal plan plus a vertical profile) at mid distance; each wing is one
- * outline that bends at the shoulder and the wrist.
- *
- * Local frame: +x forward (beak), +y up, +z right wing. Body coordinates are
- * fractions of body `length`; wing z is a fraction of half-span, wing x a
- * fraction of body length. `model.ts` poses and scales them.
- */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export type SpeciesId = "goose" | "starling" | "gull" | "raptor" | "crow";
 
-/** One cross-section of the body: position along x, half-width, half-height, centre height. */
 export type Station = [x: number, w: number, h: number, y: number];
 
 export interface Species {
   id: SpeciesId;
-  /** Body length, metres. */
   length: number;
-  /** Wingspan, metres. */
   span: number;
-  /** Cruise speed, metres per second. */
   speed: number;
-  /** Wingbeat frequency, Hz. */
   flapHz: number;
-  /** Flap amplitude [inner arm, outer hand], radians. */
   flapAmp: [number, number];
-  /** Gliding pose [arm, hand], radians (gull arch, raptor dihedral). */
   glidePose: [number, number];
-  /** How far the hand sweeps back on the upstroke, in body lengths. */
   fold: number;
-  /** Hand twist about the span on the mid-stroke, radians. */
   twist: number;
-  /** Holds the wings still through banked turns (large birds). */
   glideInTurns: boolean;
-  /** Projected wingspan, px, from which the bird is a full model; below it a sprite. */
   modelFrom: number;
-  /** Body cross-sections, beak first, tail last; lofted into the close-range mesh. */
   body: Station[];
-  /** Right half of the body outline seen from above, beak first, tail last: [x, z, …]. */
   plan: number[];
-  /** Body outline seen from the side, closed polygon: [x, y, …]. */
   profile: number[];
-  /** Body points at or behind this x are tail feathers and fan out in a turn. */
   tailStart: number;
-  /** How wide the tail fans at full bank, as a multiple of its width. */
   tailFan: number;
-  /** Right wing outline, closed: leading edge shoulder→tip, then trailing edge tip→armpit: [x, z, …]. */
   wing: number[];
-  /** Span fraction of the wrist; the hand (beyond it) bends and folds. */
   wrist: number;
 }
 
 export const SPECIES: Record<SpeciesId, Species> = {
-  // Long neck held straight out, straight broad wings with a tapered hand.
   goose: {
     id: "goose",
     length: 0.95,
@@ -93,7 +65,6 @@ export const SPECIES: Record<SpeciesId, Species> = {
     ],
     wrist: 0.5,
   },
-  // Short, pointed triangular wings and a short square tail.
   starling: {
     id: "starling",
     length: 0.21,
@@ -131,7 +102,6 @@ export const SPECIES: Record<SpeciesId, Species> = {
     ],
     wrist: 0.4,
   },
-  // Long slender wings angled forward to the wrist and swept back to the tip.
   crow: {
     id: "crow",
     length: 0.47,
@@ -169,7 +139,6 @@ export const SPECIES: Record<SpeciesId, Species> = {
     ],
     wrist: 0.4,
   },
-  // Long slender wings angled forward to the wrist and swept back to the tip.
   gull: {
     id: "gull",
     length: 0.58,
@@ -208,7 +177,6 @@ export const SPECIES: Record<SpeciesId, Species> = {
     ],
     wrist: 0.42,
   },
-  // Broad plank wings with slotted primary "fingers" and a wide fanned tail.
   raptor: {
     id: "raptor",
     length: 0.56,

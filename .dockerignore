@@ -3,8 +3,7 @@ dist
 .git
 .gitignore
 .env
-.env.local
-.env.production
+.env.*
 local.db
 local.db-shm
 local.db-wal

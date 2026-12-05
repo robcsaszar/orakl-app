@@ -32,12 +32,7 @@ function textDeclarations(): string[] {
   return lines;
 }
 
-/**
- * Renders the design tokens as the two `@theme` blocks Tailwind v4 expects:
- * semantic colours in a non-inline `@theme` (so utilities reference
- * `var(--color-*)` and phase overrides cascade), everything else in
- * `@theme inline`.
- */
+// WHY: docs/adr/0038-media-and-theming-rules.md
 export function themeCss(): string {
   const semanticBlock = [
     "@theme {",

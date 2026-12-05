@@ -6,20 +6,11 @@
   import { prefersReducedMotion } from "@/lib/motion-prefs.js";
   import { getStorageItem, setStorageItem } from "@/lib/storage.js";
 
-  /**
-   * Use-case notice (map #840, decisions #6, #13): the eye beside the footer's
-   * privacy link on a collection point. Its popover carries one sentence per
-   * use case the route declares in `page-config`, each linking to that use
-   * case's anchor on the privacy policy. The icon shines on the first visit to
-   * each collection point per viewer, never under reduced motion. The footer
-   * lives in a persistent layout, so everything keys off `pathname`.
-   */
   let {
     useCases,
     pathname,
   }: {
     useCases: UseCaseId[];
-    /** The collection point the shine is remembered for. */
     pathname: string;
   } = $props();
 
@@ -41,12 +32,10 @@
     }
   }
 
-  // Runs on mount and again on every client-side navigation: close the panel,
-  // then shine once for a collection point this viewer hasn't met.
   $effect(() => {
     const path = pathname;
     const hasRows = rows.length > 0;
-    // untrack: closing the panel / clearing shine must not re-run this effect.
+    // WHY: docs/adr/0042-interface-component-rules.md
     untrack(() => {
       open = false;
       shine = false;
@@ -59,7 +48,6 @@
     setStorageItem("orakl-notice-seen", JSON.stringify([...seen, path]));
   });
 
-  // First interaction ends the shine.
   $effect(() => {
     if (open) shine = false;
   });
@@ -70,6 +58,7 @@
     bind:open
     id={popoverId}
     icon="reveal"
+    usage="layout.use-case-notice"
     ariaLabel="What this page collects"
     title="What this page collects"
     {shine}

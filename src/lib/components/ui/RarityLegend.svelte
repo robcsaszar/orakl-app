@@ -15,7 +15,6 @@ import { RARITY_METAL_CLASSES } from "$lib/rarity-classes";
   } = $props();
 </script>
 
-<!-- Rarity ladder, lowest to highest, behind the field-description toggle. -->
 <FieldDescription {id} {icon}>
   {#snippet description()}
     <div class="flex flex-wrap items-center gap-1.5">
@@ -37,7 +36,7 @@ import { RARITY_METAL_CLASSES } from "$lib/rarity-classes";
         </span>
         {#if i < RARITY_ORDER.length - 1}
           <span aria-hidden="true">
-            <Icon name="leads-to" size="md" class="text-foreground-darker" />
+            <Icon name="leads-to" size="md" usage="ui.rarity-legend-step" class="text-foreground-darker" />
           </span>
         {/if}
       {/each}

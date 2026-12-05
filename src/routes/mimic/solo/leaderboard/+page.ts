@@ -26,7 +26,7 @@ const DIFFICULTIES: LeaderboardDifficulty[] = ["easy", "medium", "hard"];
 const ENTRIES: LeaderboardEntry[] = [
   {
     rank: 1,
-    user_id: "u1",
+    isViewer: false,
     nickname: "Pythia",
     total_score: 980,
     correct_count: 19,
@@ -37,7 +37,7 @@ const ENTRIES: LeaderboardEntry[] = [
   },
   {
     rank: 2,
-    user_id: "u2",
+    isViewer: true,
     nickname: "Cassandra",
     total_score: 910,
     correct_count: 18,
@@ -48,7 +48,7 @@ const ENTRIES: LeaderboardEntry[] = [
   },
   {
     rank: 3,
-    user_id: "u3",
+    isViewer: false,
     nickname: "Tiresias",
     total_score: 870,
     correct_count: 17,
@@ -59,7 +59,7 @@ const ENTRIES: LeaderboardEntry[] = [
   },
   {
     rank: 4,
-    user_id: "u4",
+    isViewer: false,
     nickname: "Delphi",
     total_score: 760,
     correct_count: 15,

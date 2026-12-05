@@ -152,7 +152,7 @@ import { percent } from "@orakl/shared";
     </QuestionBlock>
 
     {#if detail.snapshot.mediaUrl && detail.snapshot.mediaType === "image"}
-      <QuestionMedia src={detail.snapshot.mediaUrl} />
+      <QuestionMedia src={detail.snapshot.mediaUrl} credit={detail.snapshot.mediaCredit} />
     {/if}
 
     {#if detail.snapshot.postAnswerNote}

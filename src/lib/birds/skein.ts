@@ -8,21 +8,6 @@ import type { View } from "./view";
 
 const SLACK = 4;
 
-/**
- * A migrating line of geese. The leader rides a `Crossing`; every other bird
- * holds a slot on one of two trailing arms with a spring so the line breathes
- * and lags. The arms are ragged the way real skeins are: uneven lengths (a J
- * more often than a V), spacing that varies bird to bird, a slow wander in
- * the arm's angle, kinks that turn a long arm into a W, and a straggler or
- * two trailing the ends. Every so often the leader drops to the back of an
- * arm and the next bird takes the point.
- *
- * The sky's wind sets the line's ground track: a tailwind makes for a fast,
- * gliding crossing, a headwind a slow low one with the wings always working.
- *
- * Modifiers: `echelon` (one arm), `low-pass` (near), `landing` (descends out
- * of the bottom).
- */
 export class Skein implements SkyEvent {
   readonly kind = "skein";
   readonly flock: Flock;
@@ -38,11 +23,9 @@ export class Skein implements SkyEvent {
   private leader = 0;
   private readonly armL: number[] = [];
   private readonly armR: number[] = [];
-  /** Slot geometry per arm and rank, in the leader's frame. */
   private readonly geoL: { back: number[]; side: number[]; drop: number[] };
   private readonly geoR: { back: number[]; side: number[]; drop: number[] };
   private rotateIn: number;
-  /** Per-bird slot offsets in the leader's frame: behind, to the right, below. */
   private readonly slotBack: Float32Array;
   private readonly slotSide: Float32Array;
   private readonly slotDrop: Float32Array;
@@ -54,7 +37,6 @@ export class Skein implements SkyEvent {
   private readonly maxSpeed: number;
   private readonly glideChance: number;
   private readonly wind: [number, number];
-  /** 1 right after a bird gives up the point; it peels out and slides back. */
   private readonly peel: Float32Array;
 
   constructor(view: View, rng: Rng, o: EventOptions) {
@@ -68,8 +50,6 @@ export class Skein implements SkyEvent {
     this.flocks = [this.flock];
     this.wind = o.wind;
     const dir = o.dir ?? rng.sign();
-    // Along-track wind: positive is a tailwind. Ground speed follows it,
-    // gliding comes easy with it and never against it.
     const along = dir * o.wind[0];
     const speed = Math.max(2.5, sp.speed * o.tune.skein.speed + along * 0.6);
     const headwind = Math.max(0, -along) / 3;
@@ -84,10 +64,8 @@ export class Skein implements SkyEvent {
       depth,
       speed,
       band,
-      // Landing: the line sinks below the view before it reaches the far side.
       bandEnd: has("landing") ? [1.1, 1.25] : undefined,
       wobble: 3,
-      // The leader starts at the edge; the line emerges behind it.
       margin: 4,
       exitMargin: count * sp.span * 1.4 + 8,
       dir,
@@ -104,8 +82,6 @@ export class Skein implements SkyEvent {
     for (let i = 0; i < count; i++) this.breath[i] = rng.range(0, Math.PI * 2);
     this.flock.vary(rng);
 
-    // Uneven arms: the longer one takes 50–70 % of the followers; an echelon
-    // puts everyone on one arm.
     const followers = count - 1;
     const longCount = has("echelon")
       ? followers
@@ -142,13 +118,6 @@ export class Skein implements SkyEvent {
     }
   }
 
-  /**
-   * Lays out one arm as a random walk behind the leader: the angle off the
-   * flight line wanders about a base of ~35°, spacing varies per bird, a
-   * long arm may bend back toward the flight line once for a few birds (a
-   * W) without ever crossing it, and the last couple of birds hang back as
-   * stragglers.
-   */
   private armGeometry(
     n: number,
     sideSign: number,
@@ -161,8 +130,6 @@ export class Skein implements SkyEvent {
     let sign = sideSign;
     let back = 0;
     let side = 0;
-    // About one long arm in three bends gently back toward the flight line
-    // for a few birds, well down the arm, then heads out again.
     const kinkAt = n > 20 && rng.chance(0.35) ? rng.int(10, n - 8) : -1;
     let kinkLeft = 0;
     const geo = {
@@ -184,7 +151,6 @@ export class Skein implements SkyEvent {
       }
       const straggler = r >= n - 2 && n > 4 && rng.chance(0.5);
       const s = step * rng.range(0.8, 1.3) * (straggler ? 1.9 : 1);
-      // The bend back is shallower than the arm's own angle.
       const a = kinkLeft > 0 ? angle * 0.5 : angle;
       back += s * Math.cos(a);
       side += sign * s * Math.sin(a);
@@ -218,14 +184,12 @@ export class Skein implements SkyEvent {
     if (arm.length === 0) return;
     const next = arm.shift() as number;
     arm.push(this.leader);
-    // The old leader peels outward and glides back down the arm to its slot.
     this.peel[this.leader] = 1;
     this.glideLeft[this.leader] = 2.5;
     this.leader = next;
     this.refreshSlots();
   }
 
-  /** A skein is always on its way out; nothing to change. */
   retire(): void {}
 
   update(dt: number): void {
@@ -242,7 +206,6 @@ export class Skein implements SkyEvent {
     const rng = this.rng;
     this.path.posAt(this.t, lp);
     this.path.velAt(this.t, lv);
-    // The line crabs on the wind: heading holds, the track drifts.
     lp[0] += this.wind[0] * this.t;
     lp[2] += this.wind[1] * this.t;
     basis(lv[0], lv[1], lv[2], b);
@@ -260,7 +223,6 @@ export class Skein implements SkyEvent {
       const tx = lp[0] - b[0] * back + b[3] * side - b[6] * drop;
       const ty = lp[1] - b[1] * back + b[4] * side - b[7] * drop;
       const tz = lp[2] - b[2] * back + b[5] * side - b[8] * drop;
-      // Desired velocity: the leader's plus a pull toward the slot.
       let dx = lv[0] + (tx - f.px[i]) * 1.2;
       let dy = lv[1] + (ty - f.py[i]) * 1.2;
       let dz = lv[2] + (tz - f.pz[i]) * 1.2;
@@ -275,7 +237,6 @@ export class Skein implements SkyEvent {
       f.ay[i] += (dy - f.vy[i]) * 2.5;
       f.az[i] += (dz - f.vz[i]) * 2.5;
 
-      // Brief glides break up the constant beat.
       if (this.glideLeft[i] > 0) this.glideLeft[i] -= dt;
       else if (rng.chance(this.glideChance * f.habit[i] * dt)) {
         this.glideLeft[i] = rng.range(1, 2.5);
