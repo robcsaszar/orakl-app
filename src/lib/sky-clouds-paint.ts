@@ -1,27 +1,16 @@
 import { PAINT_COLS, type PaintCells } from "@/lib/sky-clouds";
 
-/** Alpha above which a grid cell reads as cloud. */
 export const SOLID = 40;
-/** Alpha above which a grid cell still holds faint cloud. */
 export const FAINT = 4;
 
-/** A cell of the paint grid, as drawn. */
 export interface Cell {
   i: number;
   j: number;
 }
 
-/** 1 pools cloud in, -1 erodes it. */
 export type PaintMode = 1 | -1;
-/** How far one pass goes: 1 light, 2 normal, 3 full. */
 export type PaintStrength = 1 | 2 | 3;
 
-/**
- * A cell's value after one pass of the brush over it. Adding undoes a cut
- * before it pools; eroding undoes paint before it cuts. Light mists or thins,
- * normal pools or erodes, full clears at once; a later pass over what still
- * shows goes one step further. `alpha` is what the cloud shows at the cell.
- */
 export function strokeValue(
   current: number,
   alpha: number,
@@ -40,7 +29,6 @@ export function strokeValue(
   return current === -0.5 ? -1 : -2;
 }
 
-/** Writes a cell's value, or drops the cell at 0. Returns whether anything changed. */
 export function setCell(
   cells: PaintCells,
   key: string,
@@ -53,7 +41,6 @@ export function setCell(
   return true;
 }
 
-/** The grid cells on the straight run from `a` to `b`, ends included. */
 export function lineCells(a: Cell, b: Cell): Cell[] {
   const out: Cell[] = [];
   let { i, j } = a;
@@ -77,7 +64,6 @@ export function lineCells(a: Cell, b: Cell): Cell[] {
   }
 }
 
-/** The cells a round brush `size` cells across covers, centred on `c`. */
 export function discCells(c: Cell, size: number): Cell[] {
   const rad = size - 1;
   const out: Cell[] = [];
@@ -90,10 +76,6 @@ export function discCells(c: Cell, size: number): Cell[] {
   return out;
 }
 
-/**
- * The connected region of like cells around `start`: cloud (anything above
- * `FAINT`) or sky. `open` is true when the region touches the grid's edge.
- */
 export function fillRegion(
   alpha: Uint8Array,
   rows: number,
@@ -136,7 +118,6 @@ export function fillRegion(
   return { cells, cloud, open };
 }
 
-/** The cloud's rim: its outermost cells (`inside`), or the sky cells touching it. */
 export function rimCells(
   alpha: Uint8Array,
   rows: number,
@@ -172,10 +153,6 @@ export function rimCells(
   return out;
 }
 
-/**
- * Which cells of an image are cloud, from its pixels at grid size (RGBA):
- * transparency decides where the image has any, brightness otherwise.
- */
 export function traceMask(rgba: Uint8ClampedArray): boolean[] {
   const n = rgba.length / 4;
   const lum = new Float32Array(n);
@@ -197,7 +174,6 @@ export function traceMask(rgba: Uint8ClampedArray): boolean[] {
   );
 }
 
-/** The painted cells mirrored left to right. */
 export function mirrorCells(cells: PaintCells): PaintCells {
   return Object.fromEntries(
     Object.entries(cells).map(([key, v]) => {
@@ -207,10 +183,6 @@ export function mirrorCells(cells: PaintCells): PaintCells {
   );
 }
 
-/**
- * A cell mirrored across a line through the middle of the grid. `degrees` is
- * the line's angle: 90 is upright, so left lands on right.
- */
 export function reflectCell(c: Cell, degrees: number, rows: number): Cell {
   const a = (degrees * Math.PI) / 180;
   const ux = Math.cos(a);

@@ -1,12 +1,10 @@
 import type { GameAnswerRecord } from "@orakl/protocol";
 import { percent } from "@orakl/shared";
 
-/** Standings subtitle lead-in for a stopped game — the completed count only. */
 export function stoppedAfterCopy(served: number): string {
   return `Stopped after ${served} ${served === 1 ? "question" : "questions"}.`;
 }
 
-/** Derived "Your performance" metrics for a player's answer breakdown. */
 export interface PerformanceMetrics {
   answered: number;
   correct: number;
@@ -16,7 +14,6 @@ export interface PerformanceMetrics {
   accuracyText: string;
 }
 
-/** Reduces a player's answer records into the "Your performance" tiles. */
 export function performanceFromBreakdown(
   records: GameAnswerRecord[] | null | undefined,
 ): PerformanceMetrics {

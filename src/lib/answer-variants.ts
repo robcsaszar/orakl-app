@@ -6,8 +6,6 @@ import {
 } from "@orakl/client-core";
 import { tv } from "tailwind-variants";
 
-// ── Semantic state ───────────────────────────────────────────────────────────
-
 export type AnswerState =
   | "idle"
   | "selected"
@@ -17,8 +15,6 @@ export type AnswerState =
   | "answered";
 
 export type TrueFalseFlavor = "positive" | "negative" | "none";
-
-// ── Difficulty badge ─────────────────────────────────────────────────────────
 
 export type DifficultyVariant = "easy" | "medium" | "hard" | "all";
 
@@ -40,8 +36,6 @@ export function resolveDifficulty(d?: string): DifficultyVariant {
   return "all";
 }
 
-// ── State resolvers ──────────────────────────────────────────────────────────
-
 export function resolveAnswerState(
   answerId: string,
   { correctAnswerId, selectedAnswerId, answered }: AnswerStyleState,
@@ -55,18 +49,13 @@ export function resolveAnswerState(
   return answered ? "answered" : "idle";
 }
 
-/** True if answer text is the true/false question's "false" option (case-insensitive). */
 export function isFalseAnswerText(text: string): boolean {
   return text.toLowerCase() === "false";
 }
 
 export type AnswerInput = "keyboard" | "pointer";
 
-/**
- * Input kind behind an answer activation. A key handler, or a click with no
- * pointer behind it (`detail === 0`: Enter or Space on a focused button,
- * assistive tech), is a keyboard answer.
- */
+// WHY: docs/adr/0041-client-session-state-rules.md
 export function answerInputOf(e: Event): AnswerInput {
   return e.type === "keydown" || (e as MouseEvent).detail === 0
     ? "keyboard"
@@ -113,15 +102,12 @@ export function resolveMatchItemState(
   return answered ? "answered" : "idle";
 }
 
-// ── Answer tile recipe ───────────────────────────────────────────────────────
-
 export const answerButtonVariants = tv({
   base: [
     "group relative flex select-none items-center justify-center gap-4 rounded-2xl corner-shape-squircle border-2 text-foreground",
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   ],
   variants: {
-    // AnswerState from lib/answer-variants.ts — resolved there, never chosen by hand.
     state: {
       idle: "border-foreground-darker/10 hover:border-foreground-darker hover:bg-foreground-darker/5 active:scale-95",
       selected: "border-secondary bg-secondary-700/20",
@@ -135,7 +121,6 @@ export const answerButtonVariants = tv({
       true_false: "flex-1 py-8 text-center text-3xl font-bold capitalize",
       match: "px-1 py-2 md:px-6 md:py-3 md:text-lg",
     },
-    // True/false tiles carry their own hue before the reveal.
     flavor: { positive: "", negative: "", none: "" },
   },
   compoundVariants: [

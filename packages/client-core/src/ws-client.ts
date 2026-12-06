@@ -1,23 +1,3 @@
-/**
- * Typed WebSocket client wrapper — the shared client transport for solo and
- * multiplayer.
- *
- * It owns the parts every WebSocket consumer would otherwise re-implement:
- * socket construction (SSR-safe), JSON framing on send/receive, lifecycle
- * callbacks, and an optional backoff reconnect loop. Consumers keep their
- * protocol semantics — what to send on open (auth / start / resume), what to do
- * on a terminal failure — in the callbacks, so the same client serves solo
- * today and multiplayer next.
- *
- * Unlike a value-mirror store, inbound frames are delivered parsed to
- * `onMessage` for discriminated-union dispatch (`switch (msg.type)`), never
- * collapsed into a single "last message" value.
- *
- * The socket is the platform's global `WebSocket`. `WsSocketLike` below
- * declares only the surface this class touches — the browser's `WebSocket`
- * and React Native's global `WebSocket` both satisfy it structurally.
- */
-
 interface WsSocketLike {
   readyState: number;
   send(data: string): void;
@@ -51,65 +31,23 @@ export type WsStatus =
   | "closed";
 
 export interface WsClientOptions<Out extends { type: string } = WsMessage> {
-  /** Dispatch target for every parsed inbound frame. */
   onMessage: (message: WsMessage) => void;
-  /**
-   * Fired once the socket opens, with a typed `send`. Do the auth / start /
-   * resume handshake here — it runs on every (re)connect, so it's the single
-   * place to re-establish protocol state after a drop.
-   */
   onOpen?: (send: (message: Out) => void) => void;
-  /**
-   * Fired when the socket closes. `intentional` is true only for a
-   * {@link WsClient.disconnect} call, letting consumers distinguish a deliberate
-   * teardown from a dropped connection.
-   */
   onClose?: (info: { intentional: boolean }) => void;
   onError?: (error: unknown) => void;
-  /** Fired on every status transition — drives a single reconnecting affordance. */
   onStatus?: (status: WsStatus) => void;
-  /**
-   * Reopen with backoff after an unintentional close. Off by default: consumers
-   * that own bespoke resume logic (like solo) keep control and wire their own
-   * reconnect in `onClose`.
-   */
   autoReconnect?: boolean;
-  /**
-   * Backoff schedule (ms); the last entry repeats. Shape borrowed from
-   * svelte-websocket-store. Only consulted when `autoReconnect` is set.
-   */
   reopenDelays?: number[];
-  /**
-   * Terminal failure — fired instead of reconnecting when the server closes
-   * with a fatal code (see `fatalCloseCodes`) or `maxReopenAttempts` is
-   * exhausted. Lets a consumer surface a dead-end (e.g. route back to /join)
-   * instead of spinning on "Reconnecting…" forever.
-   */
   onFatal?: (info: { code: number; reason: string }) => void;
-  /**
-   * Close codes treated as permanent: don't reconnect, fire `onFatal`. Default
-   * `[1008]` — the server's policy-violation close (unknown player / auth
-   * failed / lobby gone) which would otherwise loop reopen→reject→reopen.
-   */
+  // WHY: docs/adr/0036-wire-protocol-rules.md
   fatalCloseCodes?: number[];
-  /** Give up (fire `onFatal`) after this many failed reopen attempts. Default: unbounded. */
   maxReopenAttempts?: number;
-  /**
-   * Treat an open socket as dead after this many ms with no inbound frame:
-   * drop it and run the reopen path. Catches a half-open socket that never
-   * fires `onclose`. Set it above the server's ping interval. Default: off.
-   */
+  // WHY: docs/adr/0036-wire-protocol-rules.md
   idleTimeoutMs?: number;
-  /**
-   * {@link WsClient.reconnectNow} on an open socket with no inbound frame for
-   * longer than this many ms drops it and reopens at once: a device that slept
-   * may hold a half-open socket the idle watchdog has not caught yet. Set it
-   * above the server's ping interval. Default: off (an open socket is left alone).
-   */
+  // WHY: docs/adr/0036-wire-protocol-rules.md
   staleAfterMs?: number;
 }
 
-// Faster first retry than svelte-websocket-store's 2s, then a comparable climb.
 const DEFAULT_REOPEN_DELAYS = [1000, 2000, 5000, 10000, 30000];
 
 export class WsClient<Out extends { type: string } = WsMessage> {
@@ -122,7 +60,6 @@ export class WsClient<Out extends { type: string } = WsMessage> {
   private _status: WsStatus = "idle";
   private fatalCloseCodes: number[];
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
-  /** `Date.now()` of the open socket's last inbound frame (or its open). */
   private lastFrameAt = 0;
 
   private options: WsClientOptions<Out>;
@@ -150,7 +87,6 @@ export class WsClient<Out extends { type: string } = WsMessage> {
     );
   }
 
-  /** Send a typed message. No-op unless the socket is open (mirrors the raw guard). */
   send(message: Out): void {
     if (
       typeof WebSocket !== "undefined" &&
@@ -160,9 +96,8 @@ export class WsClient<Out extends { type: string } = WsMessage> {
     }
   }
 
-  /** Open the socket. Idempotent while connecting/open. SSR-safe (no-op). */
   connect(): void {
-    if (typeof WebSocket === "undefined") return; // SSR / non-browser
+    if (typeof WebSocket === "undefined") return;
     if (
       this.ws &&
       (this.ws.readyState === WebSocket.CONNECTING ||
@@ -207,7 +142,7 @@ export class WsClient<Out extends { type: string } = WsMessage> {
       try {
         parsed = JSON.parse(event.data as string) as WsMessage;
       } catch {
-        return; // ignore malformed frames
+        return;
       }
       this.options.onMessage(parsed);
     };
@@ -224,8 +159,7 @@ export class WsClient<Out extends { type: string } = WsMessage> {
       this.options.onClose?.({ intentional });
       if (intentional) return;
       const code = event?.code ?? 0;
-      // A policy close (1008: unknown player / auth failed / lobby gone) is
-      // permanent — reconnecting just loops reopen→reject. Surface it instead.
+      // WHY: docs/adr/0036-wire-protocol-rules.md
       if (this.options.autoReconnect && this.fatalCloseCodes.includes(code)) {
         this.options.onFatal?.({ code, reason: event?.reason ?? "" });
         return;
@@ -234,13 +168,6 @@ export class WsClient<Out extends { type: string } = WsMessage> {
     };
   }
 
-  /**
-   * Skip the backoff wait: while reconnecting or dropped (not by
-   * {@link WsClient.disconnect}), drop the pending reopen and connect at once.
-   * The reopen count is kept. An open socket silent past `staleAfterMs` is
-   * dropped and reopened at once, counted like any reopen. For a page that
-   * wakes or comes back online.
-   */
   reconnectNow(): void {
     if (this.intentionallyClosed) return;
     if (this._status === "open") {
@@ -259,7 +186,6 @@ export class WsClient<Out extends { type: string } = WsMessage> {
     this.connect();
   }
 
-  /** Close the socket and suppress auto-reconnect. */
   disconnect(): void {
     this.intentionallyClosed = true;
     this.clearIdleTimer();
@@ -273,7 +199,6 @@ export class WsClient<Out extends { type: string } = WsMessage> {
     this.setStatus("closed");
   }
 
-  /** Reopen with backoff, or at once when `immediate`; counts toward `maxReopenAttempts`. */
   private scheduleReopen(immediate = false): void {
     if (!this.options.autoReconnect) return;
     if (this.intentionallyClosed) return;
@@ -307,7 +232,6 @@ export class WsClient<Out extends { type: string } = WsMessage> {
     }
   }
 
-  /** (Re)start the idle watchdog for `socket`; no-op unless `idleTimeoutMs` is set. */
   private armIdleTimer(socket: WsSocketLike): void {
     const ms = this.options.idleTimeoutMs;
     if (ms === undefined) return;
@@ -320,10 +244,8 @@ export class WsClient<Out extends { type: string } = WsMessage> {
     }, ms);
   }
 
-  /** Close a socket presumed half-open and report the unintentional close. */
   private dropSocket(socket: WsSocketLike): void {
-    // A half-open socket may not fire onclose for minutes; detach it so a
-    // late close event cannot schedule a second reopen.
+    // WHY: docs/adr/0036-wire-protocol-rules.md
     this.clearIdleTimer();
     socket.onopen = null;
     socket.onmessage = null;

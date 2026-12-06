@@ -32,9 +32,7 @@ import type { SkyPhase } from "@orakl/shared";
 
   interface Props {
     timeOfDay?: TimeOfDay;
-    /** The sky's wind; sets cloud direction, pace, stretch and lift. */
     wind?: SkyWind;
-    /** The day's seed; lays the clouds out the same for everyone on the day. */
     seed?: number;
   }
 
@@ -45,34 +43,24 @@ import type { SkyPhase } from "@orakl/shared";
   }: Props = $props();
 
   const initialStops = $derived(skyStops(timeOfDay in PHASE_STOPS ? timeOfDay : "noon"));
-  // `offset` is an SVG attribute CSS cannot transition, so it tweens over the
-  // same 2 s as the stop colours. Empty until mount; the template falls back.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const offsets = new Tween<number[]>([], { duration: 2000, easing: cubicOut });
 
-  // The day's clouds, or the cloud controls' while that panel is open. Laid out
-  // once for the day: a phase change retunes the wind and the tint, moves nothing.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const settings = $derived(cloudLab.active ? cloudLab.settings : CLOUD_SETTINGS);
   const daySeed = $derived(cloudLab.active && cloudLab.daySeed !== null ? cloudLab.daySeed : seed);
-  // Every design of the pool on a path of its own, and second showings where the sky needs more clouds than there are designs.
   const clouds = $derived(skyClouds(daySeed, settings, true));
   const motion = $derived.by(() => {
     const m = cloudMotion(cloudLab.active && cloudLab.wind !== null ? { x: cloudLab.wind, z: wind.z } : wind);
-    // Watched sped up from the controls, the drift runs that much faster too.
     return { ...m, pace: m.pace * settings.speed * (cloudLab.active ? cloudLab.rate : 1) };
   });
-  /** How many clouds the sky holds now. */
   const wanted = $derived(cloudsInSky(timeOfDay, daySeed, settings));
-  /** The clouds in the sky now, by id: the rest of the pool waits out of sight. */
   let inSky = $state<number[]>([]);
-  /** How far each cloud in the sky sits from its own height, percent of the sky. */
   let shift = $state<Record<number, number>>({});
   let draws = 0;
-  /** When each cloud was last put in its place, ms. */
   const placed = new Map<number, number>();
   const PLACING_MS = 1000;
-  /** A random number for the next draw, from the day's seed, so the order of clouds is the day's. */
   const roll = () => mulberry32(mix(daySeed, 0xad17, draws++)).next();
-  /** Brings one more cloud into the sky, drawn by rarity, and puts it `at` a share of its crossing: 0 is the edge it comes in at. */
   function admit(at = 0) {
     const here = clouds.filter((c) => inSky.includes(c.id));
     const next = drawCloud(
@@ -88,42 +76,34 @@ import type { SkyPhase } from "@orakl/shared";
     tick().then(() => setCloudProgress(next.id, at));
     return true;
   }
-  // Keeps the sky at the number wanted: a cloud that is no more goes, missing ones are drawn, extra ones leave.
   $effect(() => {
     const ids = new Set(clouds.map((c) => c.id));
     const want = wanted;
     void timeOfDay;
     untrack(() => {
       inSky = inSky.filter((id) => ids.has(id)).slice(0, want);
-      // A sky that needs more clouds at once, on a first visit or at a new time of day, finds them spread across it; they do not all come in at one edge.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       while (inSky.length < want && admit(0.08 + roll() * 0.84)) {}
     });
   });
-  /** A cloud has crossed the sky: the next one is drawn, which may be the same again. */
   function crossed(id: number) {
-    // Putting a cloud in its place can itself end a crossing on the clock: that is no crossing of the sky.
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     if (!inSky.includes(id) || performance.now() - (placed.get(id) ?? -PLACING_MS) < PLACING_MS) return;
     inSky = inSky.filter((x) => x !== id);
     if (inSky.length < wanted) admit();
   }
-  /** A cloud shows while it is in the sky; while one is being changed, only that one shows. */
   const visible = (c: SkyCloud) =>
     cloudLab.active && cloudLab.editing >= 0 ? c.id === cloudLab.editing : inSky.includes(c.id);
-  /** The smallest strength a cloud is still drawn at. */
   const FAINTEST = 0.004;
-  /** How far apart a phone's cloud repaints are, at the least, ms: each one is a long task there. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const SMALL_INTERVAL = 1200;
-  /** A cloud's canvas width on a small screen, where it shows at a fraction of the full size. */
   const SMALL_WIDTH = 512;
   let tint = untrack(() => skyTint(timeOfDay));
-  /** The phase in the sky now; the sky colour controls' edits to it show at once. */
   let livePhase = $state(untrack(() => timeOfDay));
   const paused = $derived(cloudLab.active && cloudLab.paused);
   const strength = $derived(skyStrength(livePhase));
-  /** How strongly a cloud is drawn; 0 when it cannot be seen. Night shows no clouds. */
   const drawn = (c: SkyCloud) =>
     visible(c) && livePhase !== "night" ? settings.opacity * strength.clouds * c.opacity * motion.thin : 0;
-  /** The clouds that can be seen: only these repaint, drift and breathe. */
   const liveIds = $derived(new Set(clouds.filter((c) => drawn(c) >= FAINTEST).map((c) => c.id)));
 
   $effect.pre(() => {
@@ -132,13 +112,11 @@ import type { SkyPhase } from "@orakl/shared";
     cloudStage.motion = motion;
   });
 
-  /** Registers a cloud's drifting element for the paint loop and the controls. */
   function drifting(el: HTMLElement, id: number) {
     cloudStage.els.set(id, el);
     return { destroy: () => void cloudStage.els.delete(id) };
   }
 
-  /** One painter per canvas; a new silhouette seed is a new canvas. */
   function painted(el: HTMLCanvasElement, c: SkyCloud) {
     const painter = new CloudPainter(el, c.seed, globalThis.innerWidth < 640 ? SMALL_WIDTH : undefined);
     cloudStage.painters.set(c.id, painter);
@@ -150,8 +128,7 @@ import type { SkyPhase } from "@orakl/shared";
     };
   }
 
-  // A new pace or direction would retime the running crossings; carry each
-  // cloud's progress over so it keeps its place and only its speed changes.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   let lastMotion: CloudMotion | undefined;
   $effect.pre(() => {
     const next = motion;
@@ -183,7 +160,6 @@ import type { SkyPhase } from "@orakl/shared";
     offsets.target = [...phaseOffsets];
   }
 
-  // A colour changed in the sky colour controls shows without the phase fade.
   $effect(() => {
     const stops = skyStops(livePhase);
     const next = skyTint(livePhase);
@@ -200,7 +176,6 @@ import type { SkyPhase } from "@orakl/shared";
     });
   });
 
-  /** Set on mount: tells the star loop whether the stars can be seen. */
   let showStars: (on: boolean) => void = () => {};
   $effect(() => {
     if (!canvas) return;
@@ -208,7 +183,6 @@ import type { SkyPhase } from "@orakl/shared";
     showStars(strength.stars > 0);
   });
 
-  /** Set on mount: hands the star field new settings, and starts or holds it. */
   let applyStars: (next: StarSettings) => void = () => {};
   let holdStars: () => void = () => {};
   $effect(() => {
@@ -220,9 +194,7 @@ import type { SkyPhase } from "@orakl/shared";
     untrack(() => holdStars());
   });
 
-  /** Set on mount: wakes the cloud paint loop. */
   let wakeClouds: () => void = () => {};
-  // A cloud that comes back into view is repainted at once, then keeps its turn.
   let wasLive = new Set<number>();
   $effect(() => {
     const now = liveIds;
@@ -234,13 +206,9 @@ import type { SkyPhase } from "@orakl/shared";
   });
 
   onMount(() => {
-    // Clouds paint in turn: at most one per frame, each when its interval is
-    // up, its puffs a little further along the variation; still air under reduced motion.
     const stillAir = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // The variation clock runs only while unpaused, so a pause holds every shape.
-    // It lives on the stage so the cloud controls can read it and scrub it.
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     let lastTick = performance.now();
-    /** When each cloud was last painted, for its own tint easing. */
     const paintedAt = new Map<number, number>();
     const small = globalThis.innerWidth < 640;
     const rate = () => (cloudLab.active ? cloudLab.rate : 1);
@@ -258,7 +226,7 @@ import type { SkyPhase } from "@orakl/shared";
       const t = stillAir ? 0 : (cloudStage.clock / 1000) * ((2 * Math.PI) / live.variationPeriod);
       const cells = cloudLab.active && cloudLab.bare && id === cloudLab.editing ? undefined : cloud.paint;
       painter.paint(t, tint, (now - (paintedAt.get(id) ?? 0)) / 1000, cloud.model, live, cells, cloud.hardness);
-      // A fast-forwarded preview needs frames close together to read as motion.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       const interval =
         rate() > 1 ? Math.min(live.interval, 60) : small && !cloudLab.active ? Math.max(live.interval, SMALL_INTERVAL) : live.interval;
       painter.nextAt = now + interval * (0.9 + 0.2 * Math.random());
@@ -270,8 +238,6 @@ import type { SkyPhase } from "@orakl/shared";
       else paintCloud(id);
     };
     cloudStage.repaint();
-    // The loop runs only while a cloud that can be seen has shapes to move:
-    // not in a hidden tab, not at night, not in still air outside the controls.
     let paintFrame = 0;
     let painting = false;
     const shouldPaint = () => !document.hidden && liveIds.size > 0 && (!stillAir || cloudLab.active);
@@ -284,8 +250,7 @@ import type { SkyPhase } from "@orakl/shared";
       const now = performance.now();
       const dt = now - lastTick;
       lastTick = now;
-      // A pause holds the clouds' shapes as well as their drift; a preview of the
-      // reshaping runs the shapes on while the drift stays held.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       if (cloudLab.active && cloudLab.paused && cloudLab.rate <= 1) return;
       cloudStage.clock += Math.min(dt, 100) * rate();
       for (const [id, painter] of cloudStage.painters) {
@@ -317,7 +282,7 @@ import type { SkyPhase } from "@orakl/shared";
     };
 
     function resize() {
-      // A phone's address bar fires resize as it slides; the same size is no work.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       if (canvas.width === globalThis.innerWidth && canvas.height === globalThis.innerHeight) return;
       canvas.width = globalThis.innerWidth;
       canvas.height = globalThis.innerHeight;
@@ -340,18 +305,15 @@ import type { SkyPhase } from "@orakl/shared";
     let animFrameId: number;
     let running = false;
     let lastTs = 0;
-    /** The slow turn alone needs half the frames; an event or a flicker takes every one. */
     const CALM_FRAME_MS = 32;
 
     function animate(ts: number) {
-      // running is authoritative: bail if stopped so a stale frame can't
-      // resurrect the loop after stopAnim().
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       if (!running) return;
       animFrameId = requestAnimationFrame(animate);
       if (!field.busy && lastTs && ts - lastTs < CALM_FRAME_MS) return;
 
-      // Frame-rate independent: scale motion to a 60fps step, clamped so a
-      // hitch or background tab can't fling the stars across the sky.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       const dt = lastTs ? Math.min(4, Math.max(0, (ts - lastTs) / 16.667)) : 1;
       lastTs = ts;
       const now = Date.now();
@@ -360,8 +322,7 @@ import type { SkyPhase } from "@orakl/shared";
       field.draw(now);
     }
 
-    // Guarded start — never stack concurrent rAF loops (the prior visibility
-    // re-arm could double the loop, climbing CPU on every tab switch).
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     function startAnim() {
       if (running) return;
       running = true;
@@ -373,9 +334,6 @@ import type { SkyPhase } from "@orakl/shared";
       cancelAnimationFrame(animFrameId);
     }
 
-    // The stars move only while they can be seen: not at a strength of
-    // nothing, not in a hidden tab, not while the controls hold them. Under
-    // reduced motion they stand still.
     let starsShown = false;
     const syncStars = () => {
       if (starsShown && !document.hidden && !stillAir && !(starLab.active && starLab.paused)) startAnim();
@@ -449,7 +407,7 @@ import type { SkyPhase } from "@orakl/shared";
   </svg>
 </div>
 
-<!-- Clouds sit below the birds: every bird flies in front of them. -->
+<!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
 <div
   class="absolute inset-x-0 top-0 z-[15] w-full overflow-hidden pointer-events-none"
   style={`height: ${(cloudLab.active ? cloudLab.skyShare : 1) * 100}%;`}

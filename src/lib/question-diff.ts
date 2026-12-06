@@ -1,6 +1,5 @@
 import type { Question } from "@orakl/protocol";
 
-/** One field that differs between two versions of a question. */
 export type QuestionChange =
   | { kind: "value"; label: string; before: string; after: string }
   | { kind: "list"; label: string; removed: string[]; added: string[] };
@@ -23,10 +22,6 @@ function listChange(
   return { kind: "list", label, removed, added };
 }
 
-/**
- * What an edit changed, field by field, from `before` to `after`. Empty when
- * the two versions read the same (a save without changes).
- */
 export function diffQuestions(
   before: Question,
   after: Question,

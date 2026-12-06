@@ -4,7 +4,6 @@
   import type { VariantProps } from "tailwind-variants";
   import { cn, tv } from "tailwind-variants";
 
-  // Same border/fill recipe as Input.
   const selectVariants = tv({
     base: [
       "form-select w-full border-2 backdrop-blur-xs rounded-2xl corner-shape-squircle cursor-pointer",
@@ -37,7 +36,6 @@
   }: {
     id: string;
     label: string;
-    /** Keep the label for assistive tech only */
     hideLabel?: boolean;
     name?: string;
     value?: string;
@@ -45,7 +43,6 @@
     class?: string;
     description?: string;
     error?: string;
-    /** `<option>` elements */
     children?: Snippet;
   } & Omit<HTMLSelectAttributes, "id" | "name" | "value" | "class" | "size"> = $props();
 

@@ -37,7 +37,7 @@ jobs:
 
       - name: Get code
         if: steps.gate.outputs.on == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: .github/labels.yml
 
@@ -47,7 +47,7 @@ jobs:
 
       - name: Sync labels to the allowlist
         if: steps.gate.outputs.on == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const fs = require("node:fs");
@@ -111,7 +111,7 @@ jobs:
 
       - name: Get code
         if: steps.gate.outputs.on == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: .github/labels.yml
 
@@ -121,7 +121,7 @@ jobs:
 
       - name: Guard label allowlist
         if: steps.gate.outputs.on == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const fs = require("node:fs");

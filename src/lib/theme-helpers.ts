@@ -35,6 +35,6 @@ export async function applyTheme(mode: string) {
       body: JSON.stringify(body),
     });
   } catch {
-    // Non-critical; cookie will be set on next full navigation
+    // WHY: docs/adr/0041-client-session-state-rules.md
   }
 }

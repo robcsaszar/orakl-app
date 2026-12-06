@@ -28,23 +28,8 @@ const STOOP_SPEED = 18;
 const STOOP_ACCEL = 12;
 const STOOP_TURN = 2.0;
 const CRUISE = 6;
-/** Reach of the stoop's flash expansion, metres: about a second of closing. */
 const BURST_RANGE = 14;
 
-/**
- * Raptors on a thermal. Half the time the lead bird is only passing: glides
- * in, circles high in the view, peels off and glides out. The other half it
- * hunts: a small flock of starlings mills low while it circles patiently
- * above, then it tucks its wings and stoops through them at speed; the
- * flock scatters, the raptor pulls out and leaves, and the starlings regroup
- * and move on.
- *
- * Modifiers: `pair` (two share the thermal), `kettle` (five or six circle
- * it together, no hunt), `mobbed` (crows harass it until it leaves early),
- * `failed-stoop` (it breaks off the dive early and the prey is unharmed),
- * `ambush` (no circling: it drops in from above the top edge already in
- * the stoop).
- */
 export class Raptor implements SkyEvent {
   readonly kind = "raptor";
   readonly flock: Flock;
@@ -68,7 +53,6 @@ export class Raptor implements SkyEvent {
   private cw: number;
   private readonly windU: number;
   private readonly windW: number;
-  // Per raptor: heading, turn rate, ring radius, height offset, exit delay.
   private readonly heading: Float32Array;
   private readonly turn: Float32Array;
   private readonly radius: Float32Array;
@@ -77,16 +61,13 @@ export class Raptor implements SkyEvent {
   private readonly leaving: Uint8Array;
   private flapLeft = 2;
   private glideLeft = 0;
-  // 3D velocity of the lead bird for the stoop and pull-out.
   private vx = 0;
   private vy = 0;
   private vz = 0;
   private spd = 0;
   private readonly aim = new Float32Array(3);
-  /** Set once the dive points at the aim; passing it then ends the stoop. */
   private locked = false;
 
-  /** The hunted flock: a real murmuration milling about a station. */
   private readonly prey: Murmuration | null;
   private preyLeaveIn = Number.POSITIVE_INFINITY;
   private preyLeaving = false;
@@ -114,7 +95,6 @@ export class Raptor implements SkyEvent {
     const ambush = has("ambush");
     const hunt =
       ambush || has("failed-stoop") || (!has("kettle") && rng.chance(0.5));
-    // Thermal high in the view (per phase), drifting with the wind.
     this.cu = rng.range(-0.3, 0.3) * hw;
     const [h0, h1] = o.tune.raptor.height;
     this.cw = planeW(worldYAt(view, z, rng.range(h0, h1)), z);
@@ -167,7 +147,6 @@ export class Raptor implements SkyEvent {
       });
       flocks.push(this.prey.flock);
       if (ambush) {
-        // Already diving as it enters, from above the header, wings tucked.
         this.flock.place(
           0,
           px + rng.range(-6, 6),
@@ -194,7 +173,6 @@ export class Raptor implements SkyEvent {
       this.crowHeading = new Float32Array(cn);
       this.crowTurn = new Float32Array(cn);
       for (let i = 0; i < cn; i++) {
-        // Crows come up from below the thermal to meet it.
         const cy = worldYAt(view, z, rng.range(0.7, 0.9));
         this.crows.place(
           i,
@@ -217,7 +195,6 @@ export class Raptor implements SkyEvent {
     this.flocks = flocks;
   }
 
-  /** Cuts the circling short: hunt now if hunting, else peel off; the prey moves on. */
   retire(): void {
     this.circleFor = Math.min(this.circleFor, this.t);
     if (this.prey && !this.preyLeaving) {
@@ -303,7 +280,6 @@ export class Raptor implements SkyEvent {
       this.heading[0] += this.turn[0] * dt;
       const v = this.speed;
       const h = this.heading[0];
-      // After a hunt it keeps climbing on the way out, back into the view.
       const climb =
         this.stage === "circle"
           ? 0.12
@@ -338,7 +314,6 @@ export class Raptor implements SkyEvent {
     }
   }
 
-  /** The other raptors on the thermal: orbit it, then follow the lead out, staggered. */
   private updateOthers(dt: number): void {
     const f = this.flock;
     const leadGone = this.stage === "leave" || this.stage === "pullout";
@@ -384,11 +359,6 @@ export class Raptor implements SkyEvent {
     this.spd = Math.hypot(this.vx, this.vy, this.vz) || this.speed;
   }
 
-  /**
-   * Lead pursuit, as a falcon flies it: aim at where the flock's centre will
-   * be by the time of contact, re-read every step, so a flock that turns is
-   * still met. Writes the aim into `this.aim`.
-   */
   private aimAtPrey(): void {
     const f = this.flock;
     const prey = this.prey as Murmuration;
@@ -411,7 +381,6 @@ export class Raptor implements SkyEvent {
     this.aim[2] = g[2] + vz * inv * lead;
   }
 
-  /** Stoop at the prey with tucked wings, then flare and pull out. */
   private updateDive(dt: number): void {
     const f = this.flock;
     let tx: number;
@@ -428,18 +397,15 @@ export class Raptor implements SkyEvent {
       f.tuck[0] += (1 - f.tuck[0]) * Math.min(1, 2.5 * dt);
       const dist = Math.hypot(tx, ty, tz);
       const closing = tx * this.vx + ty * this.vy + tz * this.vz;
-      // Only once the dive points at the aim: the first moments still point
-      // along the circle.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       if (closing > 0 && this.spd > 10) this.locked = true;
       const committed = this.locked;
-      // A failed stoop breaks off well short of the flock.
       const breakOff = this.failed ? 16 : 3;
       if (dist < breakOff || (committed && closing < 0)) {
         this.stage = "pullout";
         this.preyLeaveIn = 5;
       }
     } else {
-      // Flare: zoom up hard toward the exit side, trading the speed for height.
       tx = this.dir * 40;
       ty = 100 * UP_Y;
       tz = 100 * UP_Z;
@@ -453,7 +419,6 @@ export class Raptor implements SkyEvent {
         f.tuck[0] = 0;
       }
     }
-    // Rotate the velocity toward the target by at most maxTurn·dt.
     const vl = Math.hypot(this.vx, this.vy, this.vz) || 1;
     let dx = this.vx / vl;
     let dy = this.vy / vl;
@@ -482,7 +447,6 @@ export class Raptor implements SkyEvent {
     );
   }
 
-  /** The hunted flock: mills about its station, bursts from the stoop, then moves on. */
   private updatePrey(dt: number): void {
     const prey = this.prey as Murmuration;
     const r = this.flock;
@@ -494,8 +458,7 @@ export class Raptor implements SkyEvent {
       }
     }
     if (this.stage === "stoop" || this.stage === "pullout") {
-      // The flock only breaks when the raptor is almost on it; a failed
-      // stoop never gets close enough for more than a shiver.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       const reach = this.failed ? BURST_RANGE * 0.5 : BURST_RANGE;
       prey.threat(
         r.px[0],
@@ -511,7 +474,6 @@ export class Raptor implements SkyEvent {
     prey.update(dt);
   }
 
-  /** Crows harry the lead raptor in tight fast circles until it leaves, then drop away. */
   private updateCrows(dt: number): void {
     const c = this.crows as Flock;
     const r = this.flock;
@@ -535,7 +497,6 @@ export class Raptor implements SkyEvent {
       this.crowHeading[i] += this.crowTurn[i] * dt;
       const v = SPECIES.crow.speed;
       const h = this.crowHeading[i];
-      // Climb to the raptor's height, then sink away once it has gone.
       const dy = this.crowsLeaving
         ? -0.6
         : Math.max(-0.8, Math.min(0.8, (r.py[0] - c.py[i]) * 0.5));

@@ -13,20 +13,14 @@ import type { BadgeId, Rarity } from "@orakl/shared";
     form = "compact",
   }: {
     id: BadgeId;
-    /** Per-run detail line (results screen). Compact form shows it in the tooltip. */
     detail?: string;
-    /** Times earned across runs (trials tally). Extended form shows "×N" when > 1. */
     count?: number;
-    /** Rarity tier reached — picks the metal of the obol. */
     rarity?: Rarity;
-    /** Compact: coin + name, tooltip on focus. Extended: adds tier, description and count. */
     form?: "compact" | "extended";
   } = $props();
 
   const meta = $derived(BADGES[id]);
 
-  // Compact form: the global tooltip names the tier, what the badge is and this
-  // run's detail.
   const tip = $derived(
     [`${meta.label} · ${RARITY_LABELS[rarity]}`, meta.description, detail]
       .filter(Boolean)
@@ -34,7 +28,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
   );
 </script>
 
-<!-- Focusable so the global tooltip opens on keyboard focus and tap. -->
+<!-- WHY: docs/adr/0032-badge-evaluation-rules.md -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <span
   class="obol {form} {RARITY_METAL_CLASSES[rarity]}"
@@ -45,7 +39,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
   data-tooltip={form === "compact" ? tip : undefined}
 >
   <span class="emblem" aria-hidden="true">
-    <span class="glyph"><Icon name={meta.icon as RoleName} size="fill" /></span>
+    <span class="glyph"><Icon usage="game.earned-badge" name={meta.icon as RoleName} size="fill" /></span>
     {#if rarity === "exotic"}<span class="sheen"></span>{/if}
   </span>
   {#if form === "extended" && count !== undefined && count > 1}

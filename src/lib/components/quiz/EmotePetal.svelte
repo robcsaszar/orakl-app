@@ -2,10 +2,6 @@
   import type { Snippet } from "svelte";
   import { Spring } from "svelte/motion";
 
-  /**
-   * A single fan petal: springs in from the tap point to its fan offset on
-   * mount, staggered by index. Reduced motion appears at the offset at rest.
-   */
   let {
     dx,
     dy,
@@ -17,7 +13,6 @@
     dx: number;
     dy: number;
     index: number;
-    /** Icon size in px; the wrapper is centred on the tap point by half of it. */
     size: number;
     reducedMotion: boolean;
     children: Snippet;
@@ -25,12 +20,9 @@
 
   const spring = new Spring({ x: 0, y: 0, scale: 0 });
 
-  // Single source for the stagger delay: the data attribute below and the
-  // timer read the same value.
   const staggerMs = $derived(index * 20);
 
-  // Spring config follows the OS setting, so a mid-session toggle takes
-  // effect on the next frame rather than at the next fan.
+  // WHY: docs/adr/0042-interface-component-rules.md
   $effect(() => {
     spring.stiffness = reducedMotion ? 1 : 0.12;
     spring.damping = reducedMotion ? 1 : 0.42;

@@ -18,14 +18,12 @@ import { percent } from "@orakl/shared";
     categories: Category[];
     selected?: string[];
     descriptionId?: string;
-    /** Cap on simultaneous selections (e.g. guest entitlement). */
     maxSelected?: number;
   } = $props();
 
   const sortedCategories = $derived([...categories].sort((a, b) => b.count - a.count));
   const allIds = $derived(sortedCategories.map((c) => c.id));
 
-  // At the cap, unselected categories lock (guests can still swap their picks).
   const atCap = $derived(maxSelected != null && selected.length >= maxSelected);
 
   const COLLAPSE_HEIGHT = 300;
@@ -107,7 +105,6 @@ import { percent } from "@orakl/shared";
 </script>
 
 <div class="flex flex-col gap-2">
-  <!-- Select all / Invert — bulk actions don't apply under a selection cap; the cap line lives in QuizSetupFields -->
   {#if maxSelected == null}
     <div class="flex gap-2 flex-wrap">
       <Button type="button" variant="outline" intent="compact" onclick={toggleAll}>
@@ -117,7 +114,6 @@ import { percent } from "@orakl/shared";
     </div>
   {/if}
 
-  <!-- Category grid (expandable) -->
   <div class="relative -mx-2">
     <div
       bind:this={gridEl}
@@ -157,7 +153,7 @@ import { percent } from "@orakl/shared";
             <span
               class="inline-flex items-center justify-center {locked ? 'opacity-70' : 'opacity-10 group-hover:opacity-30 group-has-checked:opacity-100'}"
             >
-              <Icon name={locked ? "locked" : "scroll"} size="md" />
+              <Icon usage="game.category-season-mark" name={locked ? "locked" : "scroll"} size="md" />
             </span>
           </span>
         </CheckboxOption>
@@ -174,7 +170,7 @@ import { percent } from "@orakl/shared";
       onclick={() => (expanded = !expanded)}
       aria-expanded={expanded}
       aria-label={expanded ? "Show less categories" : "Show more categories"}
-      iconBefore={expanded ? "collapse" : "expand"}
+      iconBefore={expanded ? "collapse" : "expand"} iconUsage="game.category-show-more"
     >
       {expanded ? "Show less" : "Show more"}
     </Button>

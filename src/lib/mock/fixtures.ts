@@ -7,7 +7,6 @@ export const CORRECT_ANSWER_ID = "a1";
 export const MOCK_PLAYER_ID = "mock-player-1";
 export const MOCK_AVATAR_ID = "angel_new";
 
-// 16:9 landscape placeholders — dark/light variants for UI contrast testing
 export const PLACEHOLDER_IMG_DARK =
   "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'><rect width='16' height='9' fill='%231a1f2e'/><path d='M0 7 Q4 5 8 6 Q12 7 16 5 L16 9 L0 9z' fill='%232d3748'/><circle cx='13' cy='2.5' r='1.5' fill='%234a5568'/></svg>";
 export const PLACEHOLDER_IMG_LIGHT =
@@ -26,7 +25,6 @@ export const MOCK_NAMES = [
   "Patroclus",
 ];
 const MOCK_SCORES = [320, 180, 410, 90, 270, 150, 380, 220, 60, 300];
-// ~30% of slots are empty (no avatar)
 const MOCK_AVATARS = [
   MOCK_AVATAR_ID,
   "adder",

@@ -10,7 +10,6 @@ import { percent } from "@orakl/shared";
 
   interface Props {
     label: string;
-    /** Accessible name before the confirm step; defaults to `label`. */
     ariaLabel?: string;
     confirmLabel?: string;
     confirmAriaLabel?: string;
@@ -19,7 +18,6 @@ import { percent } from "@orakl/shared";
     iconPosition?: "left" | "right";
     onConfirm?: () => void;
     formAction?: string;
-    /** Confirm-state colour and ring: danger/success tint, or neutral — the button's own colour, `border-current` ring. */
     confirmVariant?: "danger" | "success" | "neutral";
     variant?: "outline" | "secondary" | "danger" | "primary";
     duration?: number;
@@ -58,7 +56,6 @@ import { percent } from "@orakl/shared";
   let formEl = $state<HTMLFormElement | undefined>(undefined);
 
   let timeout: ReturnType<typeof setTimeout> | null = null;
-  /** Owns the Escape key listener while the confirm step shows. */
   let keyListener: AbortController | null = null;
   let delayTimeout: ReturnType<typeof setTimeout> | null = null;
   let hideTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -126,7 +123,7 @@ import { percent } from "@orakl/shared";
       }
 
       if (!barEl) return;
-      startBorderRAF(VISIBLE_DURATION); // keeps aria-valuenow in step with the bar
+      startBorderRAF(VISIBLE_DURATION);
       widthAnim = barEl.animate([{ scale: "1 1" }, { scale: "0 1" }], {
         duration: VISIBLE_DURATION,
         easing: "cubic-bezier(0.65,0.05,0.36,1)",
@@ -252,10 +249,8 @@ import { percent } from "@orakl/shared";
 {/if}
 
 {#snippet buttonContents()}
-  <!-- Progress indicator -->
   {#if showConfirm && barVisible}
     {#if progressStyle === "border"}
-      <!-- Sweeping border: conic-gradient mask depletes clockwise from top -->
       <div
         bind:this={borderEl}
         aria-hidden="true"
@@ -266,7 +261,6 @@ import { percent } from "@orakl/shared";
         style="inset: -6px; --pct: 100%; mask: conic-gradient(from 0deg, black 0%, black var(--pct, 100%), transparent var(--pct, 100%)); -webkit-mask: conic-gradient(from 0deg, black 0%, black var(--pct, 100%), transparent var(--pct, 100%));"
       ></div>
     {:else}
-      <!-- Shrinking bar -->
       <div
         bind:this={barEl}
         class={cn(
@@ -281,16 +275,14 @@ import { percent } from "@orakl/shared";
         aria-valuenow={infinite ? undefined : progressPct}
       >
         {#if infinite}
-          <!-- Hourglass overlay -->
           <div class="absolute left-1/2 -translate-x-1/2 -top-3.5 pointer-events-none">
-            <Icon name="hourglass" size="xs" class="drop-shadow-[0_0_3px_currentColor]" />
+            <Icon name="hourglass" size="xs" usage="ui.confirm-progress" class="drop-shadow-[0_0_3px_currentColor]" />
           </div>
         {/if}
       </div>
     {/if}
   {/if}
 
-  <!-- Icon left -->
   {#if iconPosition === "left"}
     {#if showConfirm}
       {#if confirmIcon}{@render confirmIcon()}{:else}{@render defaultConfirmIcon()}{/if}
@@ -303,7 +295,6 @@ import { percent } from "@orakl/shared";
      <span class="text-inherit">{showConfirm ? confirmLabel : label}</span>
   {/if}
 
-  <!-- Icon right -->
   {#if iconPosition === "right"}
     {#if showConfirm}
       {#if confirmIcon}{@render confirmIcon()}{:else}{@render defaultConfirmIcon()}{/if}
@@ -314,5 +305,5 @@ import { percent } from "@orakl/shared";
 {/snippet}
 
 {#snippet defaultConfirmIcon()}
-  <Icon name="hourglass" size="md" />
+  <Icon name="hourglass" size="md" usage="ui.confirm-default" />
 {/snippet}

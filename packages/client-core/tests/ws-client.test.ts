@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WsClient, type WsMessage } from "../src/index.js";
 
-// Minimal WebSocket mock — jsdom lacks it. Unlike the solo store's fake, this
-// one does NOT auto-fire onopen, so tests drive lifecycle transitions exactly.
 class FakeWS {
   static CONNECTING = 0;
   static OPEN = 1;
@@ -200,7 +198,7 @@ describe("WsClient", () => {
       });
       client.connect();
       FakeWS.last!.onopen?.();
-      FakeWS.last!.onclose?.(); // drop → schedule reopen at 100ms
+      FakeWS.last!.onclose?.();
 
       const firstDelay = setTimeoutSpy.mock.calls.at(-1)?.[1];
       expect(firstDelay).toBe(100);
@@ -293,7 +291,6 @@ describe("WsClient", () => {
         return { client, onFatal };
       }
 
-      // A sleeping device runs no timers: the clock jumps, nothing fires.
       function sleepFor(ms: number) {
         vi.setSystemTime(Date.now() + ms);
       }
@@ -393,7 +390,7 @@ describe("WsClient", () => {
         reason: "unknown player",
       });
       vi.advanceTimersByTime(60000);
-      expect(FakeWS.instances.length).toBe(1); // no reconnect attempted
+      expect(FakeWS.instances.length).toBe(1);
       vi.useRealTimers();
     });
 
@@ -411,7 +408,7 @@ describe("WsClient", () => {
       FakeWS.last!.onclose?.({ code: 1006, reason: "" });
       expect(onFatal).not.toHaveBeenCalled();
       vi.advanceTimersByTime(10);
-      expect(FakeWS.instances.length).toBe(2); // reopened
+      expect(FakeWS.instances.length).toBe(2);
       vi.useRealTimers();
     });
 
@@ -426,12 +423,11 @@ describe("WsClient", () => {
         onFatal,
       });
       client.connect();
-      // Never fire onopen → reopenCount accumulates across transient closes.
-      FakeWS.last!.onclose?.({ code: 1006 }); // count 0<2 → schedule (count→1)
+      FakeWS.last!.onclose?.({ code: 1006 });
       vi.advanceTimersByTime(10);
-      FakeWS.last!.onclose?.({ code: 1006 }); // count 1<2 → schedule (count→2)
+      FakeWS.last!.onclose?.({ code: 1006 });
       vi.advanceTimersByTime(10);
-      FakeWS.last!.onclose?.({ code: 1006 }); // count 2>=2 → onFatal
+      FakeWS.last!.onclose?.({ code: 1006 });
       expect(onFatal).toHaveBeenCalled();
       vi.useRealTimers();
     });
@@ -475,7 +471,7 @@ describe("WsClient", () => {
       vi.advanceTimersByTime(900);
       expect(client.status).toBe("open");
       expect(FakeWS.instances).toHaveLength(1);
-      vi.advanceTimersByTime(100); // 1000 ms after the frame
+      vi.advanceTimersByTime(100);
       expect(client.status).toBe("reconnecting");
     });
 

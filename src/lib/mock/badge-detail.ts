@@ -1,10 +1,5 @@
 import type { BadgeId } from "@orakl/shared";
 
-/**
- * Representative per-run detail lines for the mimic BADGES override — the real
- * UI always shows a dynamic detail alongside a badge (see computeBadges), so a
- * forced badge needs a plausible stand-in rather than rendering bare.
- */
 export const MOCK_BADGE_DETAIL: Record<BadgeId, string> = {
   victor: "first among 6",
   podium: "finished #2",

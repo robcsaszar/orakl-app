@@ -73,7 +73,6 @@
     unread?: boolean;
     showCurrent?: boolean;
     active?: boolean;
-    /** Show the "You're already here." flourish when clicking the current URL. */
     samePageHint?: boolean;
     children?: Snippet;
   } & HTMLAnchorAttributes = $props();
@@ -84,8 +83,6 @@
       : showCurrent && href != null && href !== "#" && page.url.pathname === href
   );
 
-  // A link to another site (not an in-app path or mailto/anchor): it opens in a
-  // new tab and, when inline, carries a diagonal arrow instead of the chevron.
   const isExternal = $derived(
     href != null && (href.startsWith("http://") || href.startsWith("https://"))
   );
@@ -98,9 +95,7 @@
   let samePageTimer: ReturnType<typeof setTimeout> | undefined;
 
   function handleSamePage(e: MouseEvent) {
-    // Compare the full URL (path + query), not just the path — otherwise links
-    // that differ only by query string (e.g. tab filters) are wrongly treated
-    // as the current page and blocked.
+    // WHY: docs/adr/0042-interface-component-rules.md
     if (samePageHint && href === page.url.pathname + page.url.search) {
       e.preventDefault();
       samePageActive = true;
@@ -124,9 +119,9 @@
     {@render children?.()}
     {#if intent === "inline"}
       {#if isExternal}
-        <Icon name="external" size="sm" class="ml-0.5 inline align-baseline" />
+        <Icon name="external" size="sm" usage="ui.link-external" class="ml-0.5 inline align-baseline" />
       {:else}
-        <Icon name="next" size="sm" class="ease-ease-in-out-quart inline -translate-x-1 justify-baseline duration-200 group-hover:translate-x-0 group-focus-visible:translate-x-0" />
+        <Icon name="next" size="sm" usage="ui.link-inline-arrow" class="ease-ease-in-out-quart inline -translate-x-1 justify-baseline duration-200 group-hover:translate-x-0 group-focus-visible:translate-x-0" />
       {/if}
     {/if}
   {/if}

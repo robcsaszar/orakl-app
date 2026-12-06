@@ -15,9 +15,7 @@
     class?: string;
   } = $props();
 
-  // Came straight from the target → step back in history, so the browser's
-  // own back and this button land on the same entry (tab, filters, scroll).
-  // Otherwise (deep link, reload, other entry point) follow `href`.
+  // WHY: docs/adr/0042-interface-component-rules.md
   function onclick(e: MouseEvent) {
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -28,7 +26,7 @@
 </script>
 
 <Link {href} {onclick} class={cn("group gap-2", className)} data-back-button>
-  <Icon name="back" size="md" class="translate-x-0.5 group-hover:-translate-x-0.5 transition-transform duration-200" />
+  <Icon name="back" size="md" usage="ui.back-button" class="translate-x-0.5 group-hover:-translate-x-0.5 transition-transform duration-200" />
   {#if children}
     {@render children()}
   {:else}

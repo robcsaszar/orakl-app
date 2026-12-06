@@ -1,8 +1,3 @@
-/**
- * Centralized, typed localStorage/sessionStorage access.
- * Provides compile-time safety for all storage keys used across the app.
- */
-
 export type StorageKey =
   | "orakl-nickname"
   | "orakl-avatar"
@@ -21,13 +16,10 @@ export type StorageKey =
 const PERSISTENT_KEYS: Set<StorageKey> = new Set([
   "orakl-nickname",
   "orakl-avatar",
-  // Chosen emote ids, a JSON array in order (map #1652).
   "orakl-emotes",
   "orakl-role",
-  // Collection points whose use-case notice has already shone (decision #13).
   "orakl-notice-seen",
   "orakl-device-id",
-  // Table-vs-cards choice shared by every DataGrid; absent = follow device.
   "orakl-table-layout",
 ]);
 
@@ -40,10 +32,6 @@ const SESSION_KEYS: Set<StorageKey> = new Set([
   "solo:state",
 ]);
 
-/**
- * Get item from appropriate storage (persistent localStorage or sessionStorage).
- * Returns null if not found.
- */
 export function getStorageItem(key: StorageKey): string | null {
   try {
     if (PERSISTENT_KEYS.has(key)) {
@@ -55,9 +43,6 @@ export function getStorageItem(key: StorageKey): string | null {
   }
 }
 
-/**
- * Set item in appropriate storage (persistent localStorage or sessionStorage).
- */
 export function setStorageItem(key: StorageKey, value: string): void {
   try {
     if (PERSISTENT_KEYS.has(key)) {
@@ -65,14 +50,9 @@ export function setStorageItem(key: StorageKey, value: string): void {
     } else {
       sessionStorage.setItem(key, value);
     }
-  } catch {
-    // Silently fail if storage full or unavailable
-  }
+  } catch {}
 }
 
-/**
- * Remove item from appropriate storage.
- */
 export function removeStorageItem(key: StorageKey): void {
   try {
     if (PERSISTENT_KEYS.has(key)) {
@@ -80,28 +60,18 @@ export function removeStorageItem(key: StorageKey): void {
     } else {
       sessionStorage.removeItem(key);
     }
-  } catch {
-    // Silently fail
-  }
+  } catch {}
 }
 
-/**
- * Clear all Orakl-related items from both storages.
- */
 export function clearAllStorage(): void {
   try {
     [...PERSISTENT_KEYS, ...SESSION_KEYS].forEach((key) => {
       localStorage.removeItem(key);
       sessionStorage.removeItem(key);
     });
-  } catch {
-    // Silently fail
-  }
+  } catch {}
 }
 
-/**
- * Typed getters with optional defaults.
- */
 export const storage = {
   getNickname: (def?: string) =>
     getStorageItem("orakl-nickname") ?? def ?? null,
@@ -112,7 +82,6 @@ export const storage = {
   setAvatar: (value: string) => setStorageItem("orakl-avatar", value),
   removeAvatar: () => removeStorageItem("orakl-avatar"),
 
-  /** The chosen emote ids; [] when none or unreadable. */
   getEmotes: (): string[] => {
     try {
       const parsed: unknown = JSON.parse(
@@ -156,8 +125,6 @@ export const storage = {
     getStorageItem("orakl-device-id") ?? def ?? null,
   setDeviceId: (value: string) => setStorageItem("orakl-device-id", value),
 
-  /** Reads the stored role, tolerating a pre-rename "hero" value by
-   *  normalising it to "player"; any other unrecognised value reads as null. */
   getRole: (): "player" | "observer" | null => {
     const raw = getStorageItem("orakl-role");
     if (raw === "hero") return "player";

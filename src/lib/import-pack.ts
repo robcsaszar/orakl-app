@@ -1,7 +1,7 @@
 import { DISTRIBUTABLE_LICENCES, MediaCreditSchema } from "@orakl/shared";
 import { Schema } from "effect";
 
-/** Per-image cap, the same 500 KB the upload endpoints enforce. */
+// WHY: docs/adr/0037-game-and-question-rules.md
 const MAX_PACK_IMAGE_BYTES = 500 * 1024;
 
 const IMAGE_TYPES: Record<string, string> = {
@@ -12,7 +12,6 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 
 export interface PackProblem {
-  /** Row index in `questions.json`; -1 when the problem is the archive's. */
   index: number;
   id?: string;
   message: string;
@@ -32,17 +31,11 @@ export interface BuiltPack {
 
 const decodeCredit = Schema.decodeUnknownEither(MediaCreditSchema);
 
-/** A path with no traversal, absolute or backslash form. */
 function isSafePath(path: string): boolean {
   if (path.includes("\\") || path.startsWith("/")) return false;
   return path.split("/").every((p) => p !== ".." && p !== ".");
 }
 
-/**
- * Checks an unzipped pack (`questions.json` plus `images/<file>`) before
- * anything uploads. Rows come back untouched; the caller uploads `images` and
- * rewrites each `question.media.url` to the stored URL.
- */
 export function buildPack(entries: Map<string, Uint8Array>): BuiltPack {
   const images = new Map<string, PackImage>();
   const problems: PackProblem[] = [];
@@ -111,7 +104,6 @@ export function buildPack(entries: Map<string, Uint8Array>): BuiltPack {
       problem(`invalid credit: ${credit.left.message}`);
       return;
     }
-    // Imported rows join the shared bank (map #1570, decision 5).
     if (!DISTRIBUTABLE_LICENCES.includes(credit.right.licence)) {
       problem("image needs a CC0, public domain, CC BY or CC BY-SA credit");
       return;

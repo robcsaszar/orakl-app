@@ -1,15 +1,9 @@
 import { unzipSync } from "fflate";
 
-/** Most files an import archive may hold. */
 export const MAX_ENTRIES = 500;
-/** Most bytes an import archive may inflate to. */
 export const MAX_TOTAL_BYTES = 60 * 1024 * 1024;
 
-/**
- * Unzips an import pack in the browser into path → bytes. The entry count and
- * total inflated size are checked from the archive headers before any entry
- * inflates, so a zip bomb is refused rather than expanded.
- */
+// WHY: docs/adr/0037-game-and-question-rules.md
 export function unzipPack(buffer: ArrayBuffer): Map<string, Uint8Array> {
   let count = 0;
   let total = 0;

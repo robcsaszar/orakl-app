@@ -7,10 +7,6 @@ import type { ModifierId } from "./modifiers";
 import type { Ctx2D } from "./render";
 import type { BirdSettings } from "./settings";
 
-/**
- * The sky on the page's own thread: a `SkyLoop` on the page canvas. The
- * fallback where OffscreenCanvas is missing, and what tests drive directly.
- */
 export class BirdRunner implements SkyDriver {
   readonly loop: SkyLoop;
 
@@ -38,7 +34,6 @@ export class BirdRunner implements SkyDriver {
     this.loop.speed = v;
   }
 
-  /** Whether the loop may run (visible tab, motion allowed). */
   setAllowed(allowed: boolean): void {
     this.loop.allowed = allowed;
     if (!allowed) this.loop.stop();
@@ -96,7 +91,6 @@ export class BirdRunner implements SkyDriver {
     this.loop.replay();
   }
 
-  /** Stats are read live on the page, so there is nothing to speed up. */
   watch(_every: number): void {}
 
   setWind(x: number, z: number): void {

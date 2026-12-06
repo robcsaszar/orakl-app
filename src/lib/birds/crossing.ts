@@ -2,35 +2,20 @@ import type { Rng } from "./rng";
 import { halfWidthAt, type View, worldYAt } from "./view";
 
 export interface CrossingOptions {
-  /** Depth range, metres. */
   depth: [number, number];
-  /** Along-path speed, metres per second. */
   speed: number;
-  /** Screen rows the path may start and end on, as fractions from the top. */
   band: [number, number];
-  /** Rows the path ends on, when different from `band` (a landing sinks below 1). */
   bandEnd?: [number, number];
-  /** Sideways and vertical wobble amplitude, metres. */
   wobble: number;
-  /** Extra distance past the frustum edge where the path starts. */
   margin: number;
-  /** Extra distance past the far edge where it ends; defaults to `margin`. */
   exitMargin?: number;
-  /** Force a direction: +1 left to right, -1 right to left; random when omitted. */
   dir?: number;
 }
 
-/**
- * A parametric path from one off-screen side of the frustum to the other at a
- * chosen depth, with a slow sinusoidal wobble. Events use it as the track for a
- * formation leader, a murmuration's attractor or a soaring group's centre.
- */
 export class Crossing {
-  /** +1 = left to right, -1 = right to left. */
   readonly dir: number;
   readonly speed: number;
   readonly depth: number;
-  /** Seconds to cover the straight segment. */
   readonly duration: number;
   private readonly sx: number;
   private readonly sy: number;
@@ -69,7 +54,6 @@ export class Crossing {
     this.w2 = rng.range(0, Math.PI * 2);
   }
 
-  /** Position at time t, written as x, y, z into `out`. */
   posAt(t: number, out: Float32Array | number[]): void {
     const s = t * this.speed;
     const a = this.wobble;
@@ -78,7 +62,6 @@ export class Crossing {
     out[2] = this.sz + this.dz * s + a * Math.sin(t * 0.13 + this.w2);
   }
 
-  /** Velocity at time t (finite difference), written as x, y, z into `out`. */
   velAt(t: number, out: Float32Array | number[]): void {
     const e = 0.05;
     this.posAt(t, this.p0);
@@ -88,7 +71,6 @@ export class Crossing {
     out[2] = (this.p1[2] - this.p0[2]) / e;
   }
 
-  /** True once x lies past the exit edge in the direction of travel. */
   passed(x: number, slack = 0): boolean {
     return this.dir > 0 ? x > this.exitX + slack : x < -this.exitX - slack;
   }

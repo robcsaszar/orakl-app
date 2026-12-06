@@ -15,11 +15,7 @@
 		panelClass?: string;
 		bodyClass?: string;
 		footerClass?: string;
-		/** Desktop dialog gains a drag handle to freely reposition it. Mobile's
-		 *  drawer already drags (to dismiss) regardless — this only adds the
-		 *  desktop behavior. */
 		draggable?: boolean;
-		/** `drawer` pins the bottom sheet on every viewport (no media query). */
 		mode?: "auto" | "drawer";
 		onClose?: () => void;
 	}
@@ -58,9 +54,6 @@
 		return () => listeners.abort();
 	});
 
-	// Bridge: writable derived the primitives control via bind:open — tracks
-	// the parent prop, overridden locally when the primitive closes itself;
-	// notifies parent via onClose.
 	let _open = $derived(open);
 	$effect(() => {
 		if (!_open && open) onClose?.();

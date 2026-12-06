@@ -1,8 +1,4 @@
-/**
- * Which `/api/*` requests the web app hands to the Hono API: exact paths for
- * single endpoints, and prefixes (trailing slash) for whole groups, dynamic
- * segments included. Every other path is a SvelteKit route.
- */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 export const FORWARDED_API_PATHS: ReadonlySet<string> = new Set([
   "/api/feedback",
   "/api/notices",

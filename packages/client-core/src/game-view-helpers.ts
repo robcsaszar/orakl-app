@@ -1,7 +1,3 @@
-/**
- * Shared helpers for game view components (curatorPlay, displayReceiver).
- * Extracts duplicated SSE-to-state mapping and computed display logic.
- */
 import type { QuestionType } from "@orakl/protocol";
 
 export type TimerState =
@@ -10,7 +6,6 @@ export type TimerState =
   | "low"
   | "timeout"
   | "counting"
-  /** The last between-question countdown: the ring drains, the centre shows the wreath. */
   | "final";
 
 export interface QuestionDisplayContext {
@@ -21,7 +16,6 @@ export interface QuestionDisplayContext {
   totalQuestions: number;
 }
 
-/** Apply question fields shared between curatorPlay and displayReceiver. */
 export function applyQuestionDisplay(
   ctx: QuestionDisplayContext,
   msg: {
@@ -39,19 +33,16 @@ export function applyQuestionDisplay(
   ctx.totalQuestions = msg.totalQuestions;
 }
 
-/** Sort players descending by score. */
 export function sortPlayersByScore<T extends { score: number }>(
   players: T[],
 ): T[] {
   return [...players].sort((a, b) => b.score - a.score);
 }
 
-/** Most seconds lag compensation subtracts; a larger gap is clock skew, not lag. */
+// WHY: docs/adr/0036-wire-protocol-rules.md
 export const MAX_LAG_SECONDS = 5;
 
-/** Server-lag-compensated time remaining: subtracts whole seconds elapsed
- *  since serverTs, clamped to [0, MAX_LAG_SECONDS]. A live server time never
- *  compensates below 1. Single source for all three actors' timers. */
+// WHY: docs/adr/0036-wire-protocol-rules.md
 export function compensateForLag(
   timeRemaining: number,
   serverTs: number,
@@ -65,7 +56,6 @@ export function compensateForLag(
   return Math.max(floor, timeRemaining - lagSeconds);
 }
 
-/** Timer ring SVG offset from timerState, fraction, and radius. */
 export function computeTimerRingOffset(
   timerState: TimerState,
   timerFraction: number,

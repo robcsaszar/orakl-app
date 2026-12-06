@@ -27,7 +27,6 @@
   aria-busy="true"
   role="status"
 >
-  <!-- Header -->
   <div
     class="flex items-center gap-4 border-b border-border bg-surface px-4"
     style="height: 40px;"
@@ -39,7 +38,6 @@
     {/each}
   </div>
 
-  <!-- Rows -->
   {#each Array(rows) as _, r}
     <div
       class="flex items-center gap-4 border-b border-border/50 px-4 last:border-0"

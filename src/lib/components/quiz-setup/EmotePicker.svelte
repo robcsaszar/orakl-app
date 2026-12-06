@@ -3,11 +3,6 @@
   import Button from "$lib/components/ui/Button.svelte";
   import FieldDescription from "$lib/components/ui/partials/FieldDescription.svelte";
 
-  /**
-   * Plain picker for the Player's emote set: every gallery emote as a toggle,
-   * at most five chosen, kept in the order picked. An empty set plays with the
-   * default pack's first five.
-   */
   let {
     packs,
     selected,

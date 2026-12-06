@@ -98,7 +98,7 @@ describe("computeTimerRingOffset", () => {
 describe("compensateForLag", () => {
   it("subtracts whole seconds elapsed since serverTs", () => {
     const now = 10_000;
-    const serverTs = now - 2500; // 2.5s ago → floors to 2
+    const serverTs = now - 2500;
     expect(compensateForLag(20, serverTs, now)).toBe(18);
   });
 

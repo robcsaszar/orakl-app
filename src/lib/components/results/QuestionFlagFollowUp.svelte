@@ -1,19 +1,5 @@
 <script lang="ts">
-  /**
-   * Flag affordance shown under a `ResultCard` for any question in a
-   * results or history breakdown — once the game is over, a player can
-   * report a problem with a question they have had time to think about.
-   * Collapsed to a single button by default; expands to three terminal
-   * actions:
-   *   - submit without elaboration (fire-and-forget, low prio)
-   *   - elaborate + submit (reason/url via a ResponsiveOverlay dialog)
-   *   - cancel (collapses back, no request)
-   *
-   * The API resolves the answer by *text*, never by id (answer ids are
-   * shuffle-order-dependent per game serve — see `question-flags.ts`'s
-   * `buildQuestionSnapshot` doc comment) — this component only ever sends
-   * `selectedAnswerText`.
-   */
+  // WHY: docs/adr/0042-interface-component-rules.md
   import Button from "@/lib/components/ui/Button.svelte";
   import Icon from "@/lib/components/ui/Icon.svelte";
   import Input from "@/lib/components/ui/Input.svelte";
@@ -33,11 +19,7 @@
   } = $props();
 
   let expanded = $state(false);
-  // Set once a submission this component made succeeds — combined with the
-  // `alreadyFlagged` prop (state as of the last page load) so either source
-  // hides the control.
   let justFlagged = $state(false);
-  /** The question was deleted before the report reached it — no flag exists. */
   let gone = $state(false);
   const flagged = $derived(alreadyFlagged || justFlagged);
   let dialogOpen = $state(false);
@@ -60,13 +42,11 @@
         }),
       });
       if (res.status === 409) {
-        // Precheck at render time could be stale (e.g. flagged the same
-        // question in another tab) — treat as already done, not an error.
+        // WHY: docs/adr/0042-interface-component-rules.md
         toast.info("You already flagged this question.");
         return true;
       }
       if (res.status === 404) {
-        // The question left the archive after this run — nothing to retry.
         toast.info("This question has left the archive.");
         gone = true;
         return true;
@@ -126,7 +106,7 @@
   <p class="text-sm text-foreground-darker">Question removed.</p>
 {:else if flagged}
   <p class="flex items-center gap-2 text-sm text-foreground-darker">
-    <Icon name="report" size="sm" class="shrink-0" />
+    <Icon usage="game.flag-follow-up-flagged" name="report" size="sm" class="shrink-0" />
     Flagged.
   </p>
 {:else if !expanded}
@@ -136,18 +116,18 @@
     class="min-h-11 self-start"
     onclick={() => (expanded = true)}
   >
-    <Icon name="report" size="sm" />
+    <Icon usage="game.flag-follow-up-open" name="report" size="sm" />
     Flag this question
   </Button>
 {:else}
   <div in:scale={{ start: 0.95, duration: 150 }}>
     <Card variant="default" padding="sm" class="flex flex-col gap-3">
       <p class="flex items-start gap-2 text-sm text-foreground">
-        <Icon name="report" size="sm" class="mt-0.5 shrink-0" />
+        <Icon usage="game.flag-follow-up-heading" name="report" size="sm" class="mt-0.5 shrink-0" />
         <span>
           Report a problem with this question.
           <span class="text-foreground-darker"
-            ><Icon name="info" size="xs" class="inline" /> A human will review your report.</span
+            ><Icon usage="game.flag-follow-up-note" name="info" size="xs" class="inline" /> A human will review your report.</span
           >
         </span>
       </p>

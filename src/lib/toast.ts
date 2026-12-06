@@ -3,7 +3,7 @@ import { tv } from "tailwind-variants";
 import Spinner from "./components/ui/Spinner.svelte";
 
 export const toastVariants = tv({
-  // Tints mix into the page background, not transparency: a toast over a sticky CTA stays readable.
+  // WHY: docs/adr/0041-client-session-state-rules.md
   base: "rounded-2xl corner-shape-squircle p-3 text-sm font-medium font-sans flex items-center gap-2 backdrop-blur-sm backdrop-saturate-150 border",
   variants: {
     variant: {
@@ -27,20 +27,15 @@ const cls = (variant: Variant) =>
     unstyled: true,
     classes: {
       toast: toastVariants({ variant }),
-      // `unstyled` drops sonner's own button rules, so an action toast needs
-      // its button dressed here or it renders as bare text.
+      // WHY: docs/adr/0041-client-session-state-rules.md
       actionButton:
         "rounded-lg corner-shape-squircle border border-current/30 bg-current/10 px-2 py-1 text-xs font-semibold shrink-0 hover:bg-current/20 transition-colors",
     },
-    // A toast morphing in place (same id) keeps stale fields from its
-    // previous state unless overwritten — clear the loading spinner icon
-    // explicitly so success/error/etc. fall back to their default icon.
+    // WHY: docs/adr/0041-client-session-state-rules.md
     icon: variant === "loading" ? Spinner : undefined,
   }) as ExtraOpts;
 
-// Loading toasts that resolve to success/error almost instantly (e.g. a fast
-// server action) just flash on screen. Keep a loading toast up for at least
-// this long, and morph it in place (same id) instead of dismiss + re-add.
+// WHY: docs/adr/0041-client-session-state-rules.md
 const MIN_LOADING_VISIBLE_MS = 500;
 const loadingShownAt = new Map<string | number, number>();
 

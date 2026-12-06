@@ -23,7 +23,6 @@
         "count-active": "rounded-full bg-secondary text-background px-3 py-1 text-sm font-bold normal-case tracking-normal",
         status: "rounded-lg bg-background-lighter text-foreground-darker font-medium normal-case tracking-normal",
       },
-      // Colour for status pills (admin tables); only takes effect with variant="status".
       tone: { neutral: "", primary: "", success: "", warning: "", danger: "", info: "" },
     },
     compoundVariants: [

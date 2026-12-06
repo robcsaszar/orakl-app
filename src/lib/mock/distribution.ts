@@ -1,7 +1,3 @@
-/** Dev-only mock helpers (ADR 0010) for spreading bot-player answers across answer
- * slots in mimic mode, so overlay states (even split, overflow, landslide) can be
- * previewed via the `dist` URL param. */
-
 export function parseDistParam(
   raw: string | null,
   slots: number,
@@ -12,7 +8,6 @@ export function parseDistParam(
   return parts.slice(0, slots);
 }
 
-/** Mirrors the historical hardcoded split (60% slot 0, 40% slot 1) used before `dist` existed. */
 export function defaultBotDistribution(
   slots: number,
   botCount: number,
@@ -25,7 +20,6 @@ export function defaultBotDistribution(
   return counts;
 }
 
-/** Resolves final per-slot bot counts, clamped so the total never exceeds botCount. */
 export function resolveBotDistribution(
   raw: string | null,
   slots: number,
@@ -41,7 +35,6 @@ export function resolveBotDistribution(
   });
 }
 
-/** Flattens per-slot counts into one answer-value-per-bot, in slot order. */
 export function assignBotAnswers(
   counts: number[],
   answerValues: string[],

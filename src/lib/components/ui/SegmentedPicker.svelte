@@ -37,19 +37,14 @@
     option,
   }: {
     options: readonly T[];
-    /** Key of the current option (see `optionKey`); null for none */
     selectedKey: string | null;
     optionKey?: (option: T) => string;
-    /** Accessible name of the group */
     label: string;
-    /** Picker mode: fires on click and arrow keys (role="radiogroup") */
     onSelect?: (option: T) => void;
-    /** Tab mode: options render as links with aria-current (a <nav>) */
     hrefFor?: (option: T) => string;
     variant?: VariantProps<typeof tileVariants>["variant"];
     class?: string;
     optionClass?: string;
-    /** Tile content; second arg is whether it is the selected one */
     option: Snippet<[T, boolean]>;
   } = $props();
 

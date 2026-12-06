@@ -10,27 +10,14 @@ export type LinkEntry =
       label: string;
       href: string;
       showWhen?: UserRole;
-      /** Shows the link only to a holder of this power, whatever their role. */
       showWhenPower?: UserPower;
-      /** Shows the link only while this feature flag is on for the viewer.
-       *  The flag states arrive as layout data; see `UI_FLAGS`. */
       showWhenFlag?: FeatureFlagName;
-      /** Excludes a role that would otherwise pass `showWhen` via hierarchy
-       *  (e.g. `showWhen: "member"` also matches curator/admin — use this to
-       *  carve curator back out for a player-only entry). */
       hideWhen?: UserRole;
-      /** Gates on the current `/quiz/*` journey state or solo phase
-       *  (`headerActionState.phase`, `header-action-state.svelte.ts`) —
-       *  e.g. only show once a lobby exists. Omit to ignore phase entirely. */
       showWhenPhase?: string | string[];
       icon?: RoleName;
     }
   | { type: "logout"; showWhen?: UserRole }
   | {
-      /** A confirm-then-act header button (`EndSessionButton`) whose
-       *  callback is registered by whichever route owns it
-       *  (`registerHeaderActions`), resolved here by key so the *choice* of
-       *  when to show it stays declarative. */
       type: "action";
       label: string;
       action: HeaderActionKey;
@@ -39,8 +26,6 @@ export type LinkEntry =
       showWhenPhase?: string | string[];
     }
   | {
-      /** The curator's `CastButton` (mint a display token, cast or open the
-       *  Display) rendered inline in the header, no confirm step. */
       type: "cast";
       showWhen?: UserRole;
       showWhenPhase?: string | string[];
@@ -50,31 +35,17 @@ export type HeaderConfig = {
   hidden?: boolean;
   showWordmark: boolean;
   href?: string;
-  /** The page's parent: where its entry point lives, tab included (e.g. the
-   *  profile's Tools tab for the admin and manage areas). `BackButton` goes
-   *  here, or steps back in history when the user came straight from it. */
   back?: string;
   leftLinks?: LinkEntry[];
   rightLinks?: LinkEntry[];
   rightBadge?: { icon: RoleName; label?: string };
 };
 
-/** Footer block of a route (map #840 decision #13). Every route renders a
- *  footer: `showNav: true` is the full variant (legal nav, analytics control,
- *  copyright), `false` the compact one-liner (policy link + analytics
- *  control) for live game phases, auth screens and the display. `useCases`
- *  names the privacy-ledger rows whose data this page collects; the footer
- *  then adds the use-case notice — an info-i whose popover carries each
- *  row's sentence and anchor link. Omit on routes that collect nothing new.
- *  The ledger guard (`tests/legal-ledger.test.ts`) keeps this list and the
- *  ledger's own route lists in step, both ways. */
 export type FooterConfig = {
   showNav: boolean;
   useCases?: UseCaseId[];
 };
 
-/** One route's page chrome — header and footer together. `getPageConfig`
- *  resolves exact keys first, then `parent/*` wildcards. */
 export type PageConfig = {
   header: HeaderConfig;
   footer: FooterConfig;
@@ -87,8 +58,7 @@ export function shouldShow(
   showWhenPower?: UserPower,
 ): boolean {
   if (hideWhen !== undefined && hasRole(user.role, hideWhen)) return false;
-  // A power-gated link must match the gate behind it, not a role that
-  // approximates it (map #859, decision 9).
+  // WHY: docs/adr/0035-access-gates-and-api-runtime.md
   if (
     showWhenPower !== undefined &&
     !hasPower({ powers: user.powers ?? [] }, showWhenPower)
@@ -99,9 +69,7 @@ export function shouldShow(
   return hasRole(user.role, showWhen);
 }
 
-/** Gate a `showWhenFlag` entry against the flag states resolved for this
- *  request. Undefined ignores flags; a flag missing from the record reads as
- *  off, since a link pointing at a refusal is worse than a missing link. */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 export function shouldShowFlag(
   showWhenFlag: FeatureFlagName | undefined,
   flags: Partial<Record<FeatureFlagName, boolean>>,
@@ -110,9 +78,7 @@ export function shouldShowFlag(
   return flags[showWhenFlag] === true;
 }
 
-/** Gate a `showWhenPhase` entry against the live phase bridged through
- *  `headerActionState.phase` — undefined ignores phase, null (no route has
- *  reported one yet) hides any phase-gated entry. */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 export function shouldShowPhase(
   showWhenPhase: string | string[] | undefined,
   currentPhase: string | null,
@@ -258,8 +224,7 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
       ],
     },
   },
-  // Polar's checkout success URL (map #1124): reconciles, then redirects to
-  // /profile, so its chrome is never painted.
+  // WHY: docs/adr/0035-access-gates-and-api-runtime.md
   "/billing/return": {
     header: {
       showWordmark: true,
@@ -271,7 +236,6 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
       useCases: ["billing"],
     },
   },
-  // /profile/sessions (active-sessions manager, #829) — back to profile.
   "/profile/*": {
     header: {
       showWordmark: true,
@@ -311,9 +275,6 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
     },
     footer: { showNav: true },
   },
-  // Delegated surfaces: same chrome as the admin area, reached with a Power
-  // rather than the role. Exact entries under `/manage/` (`/manage/import`,
-  // `/manage/questions`) override this.
   "/manage/*": {
     header: {
       showWordmark: true,
@@ -430,7 +391,6 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
       useCases: ["solo"],
     },
   },
-  // "Your history" — solo + multiplayer record (moved from /solo/history, then /trials).
   "/history": {
     header: {
       showWordmark: true,
@@ -452,7 +412,6 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
       useCases: ["answers", "solo"],
     },
   },
-  // Per-run review (/history/solo/[id]) — back to the history list.
   "/history/*": {
     header: {
       showWordmark: true,
@@ -647,9 +606,6 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
       showWordmark: false,
       href: "/",
       back: "/join",
-      // Invite-only lobby, awaiting curator approval — same "Leave lobby"
-      // action /quiz/lobby's player uses, gated on the pending sub-state
-      // rather than a whole extra route.
       rightLinks: [
         {
           type: "action",
@@ -668,10 +624,6 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
     header: {
       showWordmark: false,
       href: "/",
-      // Curator only, pre-game (this page IS the waiting room, so phase is
-      // already implicitly "lobby" — showWhenPhase is belt-and-suspenders).
-      // Reopens the create form, prefilled, re-submitting to the same lobby
-      // code (POST /api/lobby's update branch).
       leftLinks: [
         {
           type: "link",
@@ -683,7 +635,6 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
         },
       ],
       rightLinks: [
-        // Cast sits with the other lobby actions: this page has no toolbox.
         { type: "cast", showWhen: "curator", showWhenPhase: "lobby" },
         {
           type: "action",
@@ -705,8 +656,7 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
   "/quiz/play": {
     header: {
       showWordmark: false,
-      // Curator has no header action here — the toolbox (FAB + drawer) covers
-      // End game/End lobby instead (ADR 0019 route unification).
+      // WHY: docs/adr/0035-access-gates-and-api-runtime.md
       rightLinks: [
         {
           type: "action",
@@ -764,11 +714,7 @@ export function getPageConfig(pathname: string): PageConfig {
   return FALLBACK;
 }
 
-/**
- * Flags a page template reads straight off `uiFlags`, rather than through a
- * `showWhenFlag` nav gate. Listed here because nothing else can see them;
- * `tests/page-config.test.ts` fails if a template reads one that is missing.
- */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 export const TEMPLATE_FLAGS: FeatureFlagName[] = [
   "PLAYER_HISTORY",
   "SOLO_LEADERBOARDS",
@@ -781,12 +727,7 @@ export const TEMPLATE_FLAGS: FeatureFlagName[] = [
   "QUESTION_RATING",
 ];
 
-/**
- * Every flag the client needs resolved to decide what to show — the nav gates
- * in `PAGE_CONFIG` plus `TEMPLATE_FLAGS`. Derived rather than hand-listed, so
- * a link that gains a `showWhenFlag` is resolved for free instead of silently
- * reading as off.
- */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 export const UI_FLAGS: FeatureFlagName[] = [
   ...new Set([
     ...Object.values(PAGE_CONFIG)

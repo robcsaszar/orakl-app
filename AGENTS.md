@@ -9,8 +9,11 @@ This repository is published from the private Orakl repository by `pnpm sync:cli
 
 ## Working Style
 
-- **Communication:** Use ASD-STE 1000 simplified technical English (short, direct, ~1000-word approved vocabulary) + Barbara Minto Pyramid Principle (answer first, then support, then details). Start with conclusion/main point before evidence.
+- **Communication:** Use ASD-STE100 Simplified Technical English (short, direct, ~1000-word approved vocabulary) + Barbara Minto Pyramid Principle (answer first, then support, then details). Start with conclusion/main point before evidence.
 - State assumptions up front. Multiple valid interpretations → present them, don't pick silently.
+- A question or thinking out loud → answer only. No edits and no state-changing commands until told to act.
+- Decision needed from me → number each decision, letter its options, recommended option first with one reason, so the reply can be `1B 2A`.
+- Report → mark each claim confirmed (name the command run or the file read) or inferred. An inferred claim names the check that settles it.
 - Simpler approach exists → say so, push back.
 - Multi-step task → state plan w/ verify step per line: `1. [step] → verify: [check]`.
 - Autonomous agents (no user to ask) → note assumptions in PR description instead.
@@ -18,7 +21,7 @@ This repository is published from the private Orakl repository by `pnpm sync:cli
 - Minimum code for the ask. No speculative abstractions, config, or error handling for cases that can't happen.
 - Touch only what the task requires. Don't refactor/reformat adjacent code. Remove only orphans your own change created — leave pre-existing dead code, flag it instead.
 - Comments and docs state the system as it is, never the change that produced it. No "used to", "no longer", "previously", "moved off X", "replaces the old Y". A removed name → delete the mention; don't leave a tombstone. Covers code comments, `CONTEXT.md`, `UBIQUITOUS_LANGUAGE.md`, `docs/flows/`.
-- Documenting a symbol → JSDoc on what it does or gates. A union of capabilities → one JSDoc per member, not a paragraph above the list.
+- No code comments, JSDoc included. Names and types carry what a symbol does. Only tool directives stay (`biome-ignore`, `@ts-expect-error`, `svelte-ignore`). A non-obvious decision → an ADR under `docs/adr/`, and `// WHY: docs/adr/NNNN-slug.md` as the whole comment.
 - Two exceptions: an ADR amends in place (strike the stale line, state what replaced it); a migration may describe the bad-data shape it repairs, since that is what it is for.
 - Verify before commit: `grep -rnE "used to|no longer|previously|the old " src/` — nothing your diff added.
 
@@ -41,4 +44,4 @@ This repository is published from the private Orakl repository by `pnpm sync:cli
 
 Always use repository components over native HTML elements. See `docs/components.md` for the full reference and the location rule: imported from 2+ places → `src/lib/components/**` (`$lib`); used by one route → colocated beside its `+page.svelte`. There is no `src/components/` tree.
 
-Key rule: `<Button>` over `<button>`, `<Link>` over `<a>`, `<Card>` over `<div>`, `<Input>` over `<input>`. `StatusMessage` removed (#700, svelte-sonner migration) — transient feedback via `toast` (`lib/toast.ts`); inline banners via `Card` variants or `role="status"|"alert"` divs.
+Key rule: `<Button>` over `<button>`, `<Link>` over `<a>`, `<Card>` over `<div>`, `<Input>` over `<input>`. Transient feedback → `toast` (`lib/toast.ts`); inline banners → `Card` variants or `role="status"|"alert"` divs.

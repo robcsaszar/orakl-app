@@ -13,47 +13,31 @@ import type { BirdSettings } from "./settings";
 const STEP = 1 / 60;
 const MAX_FRAME = 0.1;
 const MAX_STEPS = 8;
-/** Smoothed frame ms above which the budget shrinks, below which it recovers. */
 const GOVERN_SLOW = 11;
 const GOVERN_FAST = 5;
 
-/** What the control panel shows about the sky. */
 export interface SkyStats {
   events: number;
   birds: number;
   drawn: number;
-  /** Smoothed milliseconds per rendered frame. */
   ms: number;
   captions: string[];
-  /** One short sentence per event: the kind and its modifiers. */
   sentences: string[];
-  /** The flocks up now, oldest first. */
   live: LiveEvent[];
-  /** The next flocks the schedule will send. */
   next: NextEvent[];
 }
 
-/** A canvas that can be resized: the page's or an OffscreenCanvas in a worker. */
 export interface Surface {
   width: number;
   height: number;
 }
 
-/**
- * Drives a `BirdEngine` on a 2D context: fixed 60 Hz simulation steps inside
- * an animation-frame loop that stops entirely while the sky is empty and
- * wakes on a timer for the next event. Knows nothing of the document: the
- * owner tells it when it may run (hidden tab, reduced motion) through
- * `allowed`, so the same loop runs on the page or inside a worker.
- */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export class SkyLoop {
   readonly engine: BirdEngine;
   readonly renderer = new BirdRenderer();
-  /** Simulation rate multiplier. */
   speed = 1;
-  /** Smoothed milliseconds per rendered frame. */
   frameMs = 0;
-  /** Whether the loop may run right now (visible, motion allowed). */
   allowed = true;
   private paused = false;
   private readonly surface: Surface;
@@ -73,8 +57,7 @@ export class SkyLoop {
     this.ctx = ctx;
     this.engine = new BirdEngine(options);
     this.frame = this.frame.bind(this);
-    // Workers in some browsers have no requestAnimationFrame; a 60 Hz timer
-    // does the same job there.
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     const g = globalThis as {
       requestAnimationFrame?: typeof requestAnimationFrame;
     };
@@ -116,13 +99,12 @@ export class SkyLoop {
     this.renderer.draw(this.ctx, e.view, this.dpr, e.events, e.palette);
   }
 
-  /** Fits the backing store to the viewport at a pixel ratio and redraws. */
   resize(width: number, height: number, dpr: number): void {
     if (width < 1 || height < 1) return;
     const ratio = Math.min(2, dpr || 1);
     const w = Math.round(width * ratio);
     const h = Math.round(height * ratio);
-    // Setting a canvas's size clears and reallocates it, so the same size is no work.
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     if (
       w === this.surface.width &&
       h === this.surface.height &&
@@ -141,7 +123,6 @@ export class SkyLoop {
     if (!this.running) this.resume();
   }
 
-  /** Runs the loop if birds are up, else waits for the next event. */
   resume(): void {
     if (!this.allowed) return;
     const idle = this.engine.idleFor;
@@ -160,7 +141,6 @@ export class SkyLoop {
     if (!paused && !this.running) this.resume();
   }
 
-  /** Lets the phase table spawn on its own (true) or only `spawn` calls (false). */
   setAuto(on: boolean): void {
     this.engine.auto = on;
     if (!this.running) this.resume();
@@ -196,7 +176,6 @@ export class SkyLoop {
     this.wakeUp();
   }
 
-  /** Redraws a still sky, or re-reads when the next flock is due. */
   private wakeUp(): void {
     if (this.running) return;
     this.draw();
@@ -212,10 +191,7 @@ export class SkyLoop {
     this.raf = this.raf$(this.frame);
   }
 
-  /**
-   * Frame-time governor: every two seconds of frames, a slow device gets a
-   * smaller bird budget for the next flocks, a fast one earns it back.
-   */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   private govern(): void {
     if (++this.frames % 120 !== 0) return;
     const e = this.engine;
@@ -228,7 +204,6 @@ export class SkyLoop {
     clearTimeout(this.wake);
     if (!Number.isFinite(seconds)) return;
     this.wake = setTimeout(() => {
-      // Nothing moved while asleep, so the whole gap is one step.
       this.engine.step(seconds);
       this.start();
     }, seconds * 1000);
@@ -240,8 +215,7 @@ export class SkyLoop {
     const elapsed = this.lastTs
       ? Math.min(MAX_FRAME, (ts - this.lastTs) / 1000)
       : STEP;
-    // The first frame and a paused sky always draw; after that, only a frame
-    // that moved the birds does (a 120 Hz screen has a step every other frame).
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     let moved = this.paused || !this.lastTs;
     this.lastTs = ts;
     if (!this.paused) {
@@ -259,7 +233,6 @@ export class SkyLoop {
     this.frameMs = this.frameMs * 0.9 + (performance.now() - t0) * 0.1;
     this.govern();
     if (!this.paused && this.engine.idleFor > 0) {
-      // Sky is empty: stop the loop and come back for the next event.
       this.running = false;
       this.sleep(this.engine.idleFor);
       return;

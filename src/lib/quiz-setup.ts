@@ -15,7 +15,6 @@ export function calculateTotalQuestionPool(
   categories: CategoryData[],
 ): string {
   if (selectedIds.length === 0) return "—";
-  // O(n+m) via Map lookup instead of O(n×m) from categories.find per selected id
   const catById = new Map(categories.map((c) => [c.id, c]));
   const total = selectedIds.reduce(
     (sum, id) => sum + (catById.get(id)?.count ?? 0),

@@ -10,9 +10,6 @@ export type ErrorReportContext = {
   user: { nickname: string | null; role: string } | null;
 };
 
-/** Pure mailto: builder — no DOM/global access so it's directly testable.
- *  Caller (the 500 page) supplies userAgent/viewport/recentRoutes already
- *  gathered from the browser. */
 export function buildReportMailto(ctx: ErrorReportContext): string {
   const lines = [
     `Path: ${ctx.path}`,

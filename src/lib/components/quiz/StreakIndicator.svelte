@@ -9,19 +9,15 @@
     | null;
 
   interface Props {
-    /** Current consecutive-correct count. */
     streak: number;
-    /** The latest streak event to celebrate/mourn, or null. */
     flourish: Flourish;
-    /** Bumps on every flourish event so the pop replays even if the same one recurs. */
+    // WHY: docs/adr/0042-interface-component-rules.md
     nonce: number;
     class?: string;
   }
 
   let { streak, flourish, nonce, class: className = "" }: Props = $props();
 
-  // Heat deepens with the run: ember → blaze → white-hot inferno. Solid colors,
-  // no gradients — intensity, not decoration.
   const TONE_CLASSES = {
     ember: "text-ember-dark bg-ember",
     spark: "text-spark-dark bg-spark",
@@ -39,7 +35,6 @@
     ash: "text-ash-light text-shadow-ash text-shadow-sm",
   } as const;
 
-  // The streak only earns screen space once it's genuinely building.
   const visible = $derived(streak >= GAME.streak.visibleAt);
 
   const currentStep = $derived.by(() =>
@@ -73,7 +68,6 @@
         return FLOURISH_CLASSES[step?.tone ?? "ember"];
       }
       case "best":
-        // Matches whatever heat the streak is currently running at.
         return FLOURISH_CLASSES[currentStep?.tone ?? "ember"];
       default:
         return FLOURISH_CLASSES.ash;
@@ -88,14 +82,13 @@
         class="inline-flex items-center gap-1 text-xl font-bold font-mono tabular-nums"
         in:fade={{ duration: 200 }}
       >
-        <Icon name="flame" size="md" />
+        <Icon usage="game.streak-indicator" name="flame" size="md" />
         <span class="sr-only">Streak: </span>{streak}
       </span>
     </div>
   {/if}
 
-  <!-- Streak flourish: remounts on nonce so the pop replays each time, and
-       outlives the pill so a streak reset to 0 can still show the mourn. -->
+  <!-- WHY: docs/adr/0042-interface-component-rules.md -->
   {#key nonce}
     {#if flourishLabel}
       <span

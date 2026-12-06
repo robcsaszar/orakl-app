@@ -35,7 +35,6 @@
 
 {#snippet titleText()}{title}{/snippet}
 
-<!-- A bottom sheet on every viewport, opened by `drawer:open` window events. -->
 <ResponsiveOverlay
   {id}
   {open}

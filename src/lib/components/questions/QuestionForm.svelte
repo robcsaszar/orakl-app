@@ -21,7 +21,7 @@
   import { tick, untrack } from "svelte";
   import type { QuestionFormCategory, QuestionFormQuestion } from "./question-form.js";
 
-  // Native colour pickers only take #rrggbb; this is the secondary token's hex twin.
+  // WHY: docs/adr/0042-interface-component-rules.md
   const DEFAULT_CATEGORY_COLOR = "#a855f7";
 
   let {
@@ -34,16 +34,11 @@
     showHeading = true,
   }: {
     categories: QuestionFormCategory[];
-    /** The admin-defined tag names a question may carry. */
     tags?: string[];
-    /** The question being edited; null is add mode. */
     question: QuestionFormQuestion | null;
-    /** Receives the validated payload (image already uploaded); resolves true when the save succeeded. */
     onsubmit: (payload: Record<string, unknown>) => Promise<boolean>;
     oncancel?: () => void;
-    /** Called with a category created from the form; "+ New category" shows only when given. */
     oncategoryadded?: (category: QuestionFormCategory) => void;
-    /** Renders the "Editing question" heading in edit mode; false when a surrounding title already names the form. */
     showHeading?: boolean;
   } = $props();
 
@@ -64,32 +59,24 @@
   let isEditing = $derived(question !== null);
   let formEl = $state<HTMLDivElement | undefined>(undefined);
 
-  // Text choice answers
   let answers = $state([{ text: "" }, { text: "" }, { text: "" }, { text: "" }]);
   let correctAnswerIndex = $state(0);
 
-  // True/false
   let trueFalseAnswer = $state<"true" | "false">("true");
 
-  // Source and post-answer note (any question type)
   let sourceUrl = $state("");
   let sourceLabel = $state("");
   let postAnswerNote = $state("");
   let sourceUrlError = $state("");
   let postAnswerNoteError = $state("");
 
-  // Image matching
-  // Stored canonical URL of the image the question already has; kept on
-  // submit unless a new file is picked or the image is removed.
   let imageUrl = $state("");
   let pendingFile = $state<File | null>(null);
   let imagePreviewUrl = $state("");
   let imageStatus = $state<{ message: string; type: "neutral" | "success" | "error" } | null>(null);
-  // Image matching opens the block through its own branch below, so this only
-  // tracks a curator choosing to add an image to a type that does not need one.
   let imageExpanded = $state(false);
 
-  // Image credit: empty licence means no credit. The rights tick gates a new upload only.
+  // WHY: docs/adr/0042-interface-component-rules.md
   let creditLicence = $state<CreditLicence | "">("");
   let creditAuthor = $state("");
   let creditSourceUrl = $state("");
@@ -107,7 +94,6 @@
   ]);
   let correctPairIndex = $state(0);
 
-  // New category
   let showNewCategory = $state(false);
   let newCategoryName = $state("");
   let newCategoryIcon = $state("");
@@ -184,10 +170,9 @@
       return;
     }
     if (imagePreviewUrl.startsWith("blob:")) URL.revokeObjectURL(imagePreviewUrl);
-    // A new file replacing the stored image needs its own credit.
     const replacesStored = !pendingFile && Boolean(imageUrl);
     if (replacesStored) clearCredit();
-    // A tick refers to one file.
+    // WHY: docs/adr/0042-interface-component-rules.md
     rightsConfirmed = false;
     rightsError = "";
     pendingFile = file;
@@ -209,8 +194,7 @@
     rightsError = "";
   }
 
-  /** Clears the image reference; leaves the stored file untouched (issue #916) —
-   *  submitting after this plays the question with no image. */
+  // WHY: docs/adr/0042-interface-component-rules.md
   function removeImage() {
     imageUrl = "";
     pendingFile = null;
@@ -220,13 +204,7 @@
     imageStatus = null;
   }
 
-  /** Resolves the image to submit: uploads a pending file, or keeps the
-   *  stored URL the question already has. Undefined means no image — omitted from the
-   *  payload, which the API stores as no image on any type but
-   *  image_matching. Throws with a user-facing message on upload failure. */
   async function resolveImageUrl(): Promise<string | undefined> {
-    // No new file keeps the image the question already has; clearing it is
-    // what removeImage() is for.
     if (!pendingFile) return imageUrl.trim() || undefined;
     const fd = new FormData();
     fd.append("file", pendingFile);
@@ -239,7 +217,7 @@
     return uploadData.url;
   }
 
-  /** Checks the credit and the rights tick; runs before any upload so a refusal leaves no orphan file. */
+  // WHY: docs/adr/0042-interface-component-rules.md
   function validateCredit(): boolean {
     creditAuthorError = "";
     creditSourceUrlError = "";
@@ -262,7 +240,6 @@
     return !rightsError && !creditAuthorError && !creditSourceUrlError && !creditLicenceUrlError;
   }
 
-  /** The credit to store with the image; undefined when no licence is chosen. */
   function creditPayload(): MediaCredit | undefined {
     if (!creditLicence) return undefined;
     return {
@@ -287,8 +264,7 @@
   }
 
   async function submit() {
-    // An existing question in a category the pickers hide (Images while
-    // its flag is off) resolves to no id; the edit then keeps its category.
+    // WHY: docs/adr/0042-interface-component-rules.md
     if (!isEditing && !categoryId) { toast.error("Select a category."); return; }
     const text = questionText.trim();
     if (!text) { toast.error("Enter a question."); return; }
@@ -315,7 +291,7 @@
       ...(postAnswerNote.trim() ? { postAnswerNote: postAnswerNote.trim() } : {}),
     };
 
-    // Fields are read before any await: the question prop can change while an upload runs.
+    // WHY: docs/adr/0042-interface-component-rules.md
     const startId = question?.id ?? null;
     const wasEditing = isEditing;
     const categoryPart = categoryId ? { categoryId } : {};
@@ -330,7 +306,7 @@
         return;
       }
 
-      // Validate pairs before any upload to avoid orphaned files
+      // WHY: docs/adr/0042-interface-component-rules.md
       const left: string[] = [];
       const right: string[] = [];
       for (const pair of matchPairs) {
@@ -405,7 +381,7 @@
       }
     }
 
-    // The form now shows another question; the payload belongs to the one the submit started on.
+    // WHY: docs/adr/0042-interface-component-rules.md
     if ((question?.id ?? null) !== startId) {
       toast.warning("Not saved: the form changed before the upload finished.");
       submitting = false;
@@ -415,7 +391,7 @@
     submitting = true;
     try {
       const ok = await onsubmit(payload);
-      // Text typed while the save was pending is kept.
+      // WHY: docs/adr/0042-interface-component-rules.md
       if (ok && !wasEditing && (question?.id ?? null) === startId) {
         if (pendingFile === startFile && fieldsSnapshot() === startFields) {
           resetFields();
@@ -428,7 +404,6 @@
     }
   }
 
-  /** The user-editable values resetFields() clears, serialized for comparison; the pending file is compared by reference. */
   function fieldsSnapshot(): string {
     return JSON.stringify([
       questionText,
@@ -449,8 +424,7 @@
     ]);
   }
 
-  /** Clears the question fields; category, type and difficulty are left so a
-   *  curator adding several in a row keeps their choices. */
+  // WHY: docs/adr/0042-interface-component-rules.md
   function resetFields() {
     questionText = "";
     selectedTags = [];
@@ -496,8 +470,7 @@
     sourceUrlError = "";
     postAnswerNoteError = "";
 
-    // Media loads the same way for every type: the edit form previews
-    // through the signed /media/ route and submits the canonical URL back.
+    // WHY: docs/adr/0042-interface-component-rules.md
     imageUrl = data.question.media?.url ?? "";
     pendingFile = null;
     clearCredit();
@@ -533,7 +506,6 @@
     formEl?.scrollIntoView({ behavior: prefersReducedMotion() ? "instant" : "smooth", block: "start" });
   }
 
-  // Edit mode follows the question prop: a question fills the fields, null returns to add mode.
   $effect(() => {
     const q = question;
     untrack(() => {
@@ -548,7 +520,6 @@
     <h2 class="text-xl">Editing question</h2>
   {/if}
 
-  <!-- Category -->
   <Card variant="ground" padding="md" class="gap-3">
     <h3 class="text-2xl font-semibold">Question and category</h3>
     <Select id="category-select" label="Category" name="category" bind:value={categoryId}>
@@ -643,7 +614,6 @@
     </RadioGroup>
   </Card>
 
-  <!-- Text choice answers -->
   {#if questionType === "standard"}
     <Card variant="ground" padding="md" class="gap-3">
       <h3 class="text-2xl font-semibold">Answers</h3>
@@ -666,7 +636,6 @@
     </Card>
   {/if}
 
-  <!-- True/false -->
   {#if questionType === "true_false"}
     <Card variant="ground" padding="md" class="gap-3">
       <h3 class="text-2xl font-semibold">Answers</h3>
@@ -678,7 +647,6 @@
     </Card>
   {/if}
 
-  <!-- Image — optional for standard and true/false, required for image matching -->
   <Card variant="ground" padding="md" class="gap-4">
     <h3 class="text-2xl font-semibold">Image{questionType === "image_matching" ? "" : " (optional)"}</h3>
 
@@ -781,7 +749,6 @@
     {/if}
   </Card>
 
-  <!-- Image matching -->
   {#if questionType === "image_matching"}
     <Card variant="ground" padding="md" class="gap-3">
       <h3 class="text-2xl font-semibold">Match pairs</h3>
@@ -796,7 +763,7 @@
             placeholder="Left {i + 1}"
             bind:value={pair.left}
           />
-          <Icon name="leads-to" size="md" class="shrink-0 text-foreground-darker" />
+          <Icon usage="game.question-form-pair-arrow" name="leads-to" size="md" class="shrink-0 text-foreground-darker" />
           <Input
             id="pair-right-{i}"
             label=""
@@ -818,7 +785,6 @@
     </Card>
   {/if}
 
-  <!-- Source and post-answer note -->
   <Card variant="ground" padding="md" class="gap-3">
     <h3 class="text-2xl font-semibold">Source and note</h3>
     <Input

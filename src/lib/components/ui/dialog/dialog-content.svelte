@@ -21,13 +21,7 @@
 	let panel: HTMLElement | null = $state(null);
 	let restoreFocusEl: HTMLElement | null = null;
 
-	// Free-reposition drag (opt-in via `draggable`) — a plain 1:1 pointer
-	// follow with no snap/settle, reset every time the dialog re-opens since
-	// `translateX`/`translateY` are local state torn down with the `{#if
-	// ctx.open}` block below. Distinct from the FAB's drag engine
-	// (`draggableFab.svelte.ts`): no click-vs-drag disambiguation is needed
-	// here since the handle has no separate "tap" behavior, and there's no
-	// edge-snap-on-release, so a much smaller pointer tracker suffices.
+	// WHY: docs/adr/0042-interface-component-rules.md
 	let translateX = $state(0);
 	let translateY = $state(0);
 	let isDragging = $state(false);
@@ -48,8 +42,6 @@
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 
 		const rect = panel.getBoundingClientRect();
-		// Bounds computed once at drag start (relative to the untransformed
-		// rect) so the whole panel always stays reachable on-screen.
 		const minX = DRAG_MARGIN - rect.left + translateX;
 		const maxX = window.innerWidth - DRAG_MARGIN - rect.right + translateX;
 		const minY = DRAG_MARGIN - rect.top + translateY;

@@ -1,8 +1,3 @@
-<!--
-  A Switch with its visible label and an optional hint, as one row: the text
-  on the left names the setting, the switch on the right sets it. Clicking the
-  text moves the switch too.
--->
 <script lang="ts">
   import { cn } from "tailwind-variants";
   import Switch from "./Switch.svelte";
@@ -17,19 +12,17 @@
     onchange,
   }: {
     label: string;
-    /** Hint under the label, in plain words */
     description?: string;
     checked?: boolean;
     disabled?: boolean;
     size?: "default" | "sm";
     class?: string;
-    /** Receives the state the switch is being moved to. */
     onchange?: (checked: boolean) => void;
   } = $props();
 </script>
 
 <div class={cn("flex items-center justify-between gap-3", className)}>
-  <!-- The Switch carries the accessible name; the text is a second, pointer-only way to move it. -->
+  <!-- WHY: docs/adr/0042-interface-component-rules.md -->
   <button
     type="button"
     tabindex="-1"

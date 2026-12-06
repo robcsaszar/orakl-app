@@ -17,7 +17,6 @@
 
     let rafId: number | null = null;
 
-    // rAF-coalesced: multiple scroll/resize events per frame reduce to one DOM read
     const update = () => {
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {

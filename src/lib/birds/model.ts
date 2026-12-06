@@ -1,21 +1,15 @@
 import type { Species, SpeciesId } from "./species";
 
-/** Upper bound on vertices a species model can produce. */
 export const MAX_VERTS = 160;
 
-/** Segments around each body ring of the close-range mesh. */
 const RING = 8;
 
-/** `card`: two flat body cards (mid distance). `mesh`: lofted body rings (close). */
 export type Detail = "card" | "mesh";
 
 export interface Layout {
   verts: number;
-  /** Vertex index lists, body polygons first, then the right and left wing. */
   polys: Uint16Array[];
-  /** How many leading polygons belong to the body. */
   bodyPolys: number;
-  /** Body polygons form a closed surface: skip the ones facing away. */
   culled: boolean;
 }
 
@@ -64,7 +58,6 @@ function meshLayout(sp: Species): Layout {
   };
 }
 
-/** Polygon layout for a species at a detail level (cached). */
 export function layoutFor(sp: Species, detail: Detail): Layout {
   const key = `${sp.id}:${detail}` as const;
   let l = layouts[key];
@@ -75,18 +68,6 @@ export function layoutFor(sp: Species, detail: Detail): Layout {
   return l;
 }
 
-/**
- * Writes the posed model (xyz triples) for one bird into `out` in its local
- * frame, matching `layoutFor(sp, detail)`. `flap` blends the gliding pose (0)
- * with a full wingbeat (1) at wingbeat `phase`; `turn` (0..1, from the bank
- * angle) fans the tail. Returns the vertex count.
- *
- * The beat is asymmetric: the downstroke is the slow power stroke, the
- * upstroke is quick with the hand folded back and twisted. The body rises
- * a little on the downstroke and sinks on the upstroke, and pitches nose-up
- * with it — a few percent of body length, as on a real bird. `tuck` (0..1)
- * draws the wings in against the body for a stoop.
- */
 export function buildLocal(
   sp: Species,
   phase: number,
@@ -99,12 +80,10 @@ export function buildLocal(
   const L = sp.length;
   const S = sp.span / 2;
   const glide = 1 - flap;
-  // Warp the phase: faster through the upstroke, slower on the downstroke.
   const psi = phase + 0.3 * Math.sin(phase);
   const s1 = Math.sin(psi);
   const s2 = Math.sin(psi - 0.7);
   const bob = -0.025 * L * s1 * flap;
-  // Small-angle pitch: nose up on the downstroke.
   const pitch = 0.03 * s1 * flap;
   const fan = 1 + sp.tailFan * Math.min(1, turn);
   let o = 0;
@@ -144,8 +123,6 @@ export function buildLocal(
     }
   }
 
-  // Arm pivots at the shoulder; the hand pivots at the wrist with a lag so
-  // the wing bows, sweeps back (folds) and twists on the upstroke.
   const a1 =
     sp.glidePose[0] * glide +
     glide * 0.04 * Math.sin(phase) +
@@ -161,7 +138,6 @@ export function buildLocal(
   const wristZ = sp.wrist * S;
   const handLen = S - wristZ;
   const wing = sp.wing;
-  // Tucked wings: span pulled in, hand swept back along the body.
   const spanK = 1 - 0.55 * tuck;
   const sweep = tuck * 0.4 * L;
 

@@ -1,18 +1,12 @@
 <script lang="ts">
   import { Spring } from "svelte/motion";
 
-  /**
-   * A sent emote: pops and wags about its tail tip (bottom centre) before
-   * fading. Reduced motion appears at rest with no wag.
-   */
   let {
     src,
     size,
     reducedMotion,
   }: {
-    /** Emote image path. */
     src: string;
-    /** Rendered size in px. */
     size: number;
     reducedMotion: boolean;
   } = $props();
@@ -20,7 +14,6 @@
   const scaleSpring = new Spring(0.3);
   const rotationSpring = new Spring(-14);
 
-  // Spring config follows the OS setting (see EmotePetal).
   $effect(() => {
     scaleSpring.stiffness = reducedMotion ? 1 : 0.22;
     scaleSpring.damping = reducedMotion ? 1 : 0.28;

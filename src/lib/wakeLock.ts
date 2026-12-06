@@ -10,7 +10,7 @@ export async function requestWakeLock() {
       wakeLock = null;
     });
   } catch {
-    // Permission denied or not available
+    // WHY: docs/adr/0041-client-session-state-rules.md
   }
 }
 
@@ -20,7 +20,6 @@ export async function releaseWakeLock() {
   wakeLock = null;
 }
 
-// Re-acquire when tab becomes visible (browser auto-releases on hide)
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && keepActive && !wakeLock) {

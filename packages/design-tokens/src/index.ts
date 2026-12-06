@@ -1,12 +1,4 @@
-/**
- * Design tokens shared by the web app's Tailwind theme and the mobile app's
- * NativeWind theme. `themeCss()` in `./css.ts` renders these into
- * `theme.css`, which the web imports into `src/styles/global.css`.
- */
-
-/** Semantic surface/state colours. Rendered inside a non-inline `@theme`
- * block so Tailwind utilities reference `var(--color-*)` and the phase
- * override rules in global.css can cascade over them. */
+// WHY: docs/adr/0038-media-and-theming-rules.md
 export const semanticColors = {
   background: "oklch(10.7% 0.031 279.92)",
   "background-lighter": "oklch(14.5% 0.042 278.50)",
@@ -22,8 +14,7 @@ export const semanticColors = {
   incorrect: "var(--color-danger)",
 } as const;
 
-/** Palette colours and scales. Rendered inside `@theme inline` since they
- * reference other tokens (`var(--color-primary-500)` etc). */
+// WHY: docs/adr/0038-media-and-theming-rules.md
 export const colors = {
   transparent: "transparent",
   current: "currentColor",
@@ -133,7 +124,7 @@ export const colors = {
   inferno: "oklch(0.56 0.21 25)",
   "inferno-dark": "oklch(0.28 0.14 25)",
 
-  /** Cold, spent — the streak-lost flourish. Low chroma on purpose: ash, not fire. */
+  // WHY: docs/adr/0038-media-and-theming-rules.md
   "ash-light": "oklch(0.96 0.005 260)",
   ash: "oklch(0.72 0.01 260)",
   "ash-dark": "oklch(0.38 0.01 260)",
@@ -147,7 +138,6 @@ export const colors = {
   "pure-grey": "oklch(50% 0 0)",
 } as const;
 
-/** Type scale sub-key. */
 export type TextToken = {
   value: string;
   lineHeight?: string;
@@ -155,7 +145,6 @@ export type TextToken = {
   letterSpacing?: string;
 };
 
-/** Type scale — headings, body, small, button. */
 export const text = {
   "h1-desktop": {
     value: "64px",
@@ -239,7 +228,6 @@ export const text = {
   },
 } as const satisfies Record<string, TextToken>;
 
-/** Font weight scale. */
 export const fontWeight = {
   extralight: "400",
   regular: "400",
@@ -247,22 +235,18 @@ export const fontWeight = {
   bold: "700",
 } as const;
 
-/** Letter-tracking scale. */
 export const tracking = {
   relaxed: "0.4em",
 } as const;
 
-/** Prose container widths. */
 export const container = {
   "blog-post": "80ch",
 } as const;
 
-/** Responsive breakpoints. */
 export const breakpoints = {
   xs: "425px",
 } as const;
 
-/** Spacing scale. */
 export const spacing = {
   xs: "100px",
   sm: "200px",
