@@ -40,13 +40,11 @@
       .catch(() => {});
   });
 
-  // SSR / first paint uses the fixed 10-cap; a ResizeObserver then fits rows
-  // to the ul's measured height so "+N more" never undercounts a clipped row.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let listEl: HTMLUListElement | undefined = $state();
   let firstRowEl: HTMLLIElement | undefined = $state();
   let fitCap = $state(10);
-  // Hides the list until the first real measure lands, so a projector never
-  // sees the fixed 10-row guess snap down to the measured fit.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let measured = $state(false);
 
   $effect(() => {
@@ -59,7 +57,7 @@
       const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0;
       const pitch = rowHeight + gap;
       const fit = Math.floor((availableHeight + gap) / pitch);
-      // Never 0: an empty list has no row to measure, so 0 would be sticky.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       fitCap = Math.max(1, fit);
       measured = true;
     };

@@ -49,20 +49,14 @@
     categories: Category[];
     categoryColors: Record<string, string>;
     presets: QuizPreset[];
-    /** Per saved quiz id: Seasons closed or gone, categories gone. */
     presetMarks?: Record<string, PresetMarks>;
     presetLimit: number;
-    /** Whether the scoring picker is offered; off pins classic. */
     scoringModes?: boolean;
-    /** Whether the access picker is offered; off pins every lobby open. */
     accessModes?: boolean;
-    /** Whether the max-players field is offered; off leaves lobbies uncapped. */
     maxPlayers?: boolean;
-    /** Whether saved quizzes are offered — the section, and saving one. */
     quizPresets?: boolean;
   } = $props();
 
-  // Form state
   let quizName = $state("");
   let description = $state("");
   let selectedCategories = $state<string[]>([]);
@@ -74,19 +68,16 @@
   let scoringMode = $state<ScoringMode>(GAME.roundConfig.defaultScoring);
   let accessMode = $state<"open" | "invite-only">("open");
   let maxPlayersInput = $state("");
-  // Playing curator (ADR 0019) — default ON always, no cross-session memory.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let participate = $state(true);
-  // Undo answer — default OFF; a curator opts in per quiz.
   let undoEnabled = $state(false);
   const undoDescription = `Each player may undo up to ${Math.round(GAME.undo.budgetFraction * 100)}% of the questions, at least ${GAME.undo.minBudget === 1 ? "one" : GAME.undo.minBudget}.`;
   let errors = $state<string[]>([]);
   let categoriesError = $state(false);
   let _isEditing = $state(false);
 
-  // Perf: O(1) lookup by id, built once from categories (never mutates after mount).
   const categoryMap = $derived(new Map(categories.map((c) => [c.id, c])));
 
-  // Derived
   const seasonMap = $derived(new Map(seasons.map((s) => [s.id, s])));
 
   const poolSize = $derived(
@@ -110,8 +101,7 @@
       selectedCategories.length + selectedSeasons.length > 0,
   );
 
-  // Seasons and categories together; an estimate, since a Season question can
-  // also sit in a picked category.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const totalQuestionPool = $derived(() => {
     const pool = calculateTotalQuestionPool(
       [...selectedCategories, ...selectedSeasons],
@@ -211,10 +201,7 @@
       participate,
       undoEnabled,
     };
-    // Kept for /quiz/lobby's "Start quiz" step (categoryIds/timer/etc. for the
-    // curator:start frame) — lobby creation itself now happens here, not on
-    // the lobby page's mount, mirroring how a normal player joins on /quiz/setup
-    // before ever navigating to /quiz/lobby.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     storage.setQuizConfig(JSON.stringify(quizConfig));
 
     if (submitting) return;
@@ -226,7 +213,7 @@
         body: JSON.stringify({
           quizName: quizConfig.name,
           description: quizConfig.description,
-          // The schema refuses an empty list; a Seasons-only quiz sends none.
+          // WHY: docs/adr/0044-route-and-page-rules.md
           categoryIds:
             quizConfig.categoryIds.length > 0
               ? quizConfig.categoryIds
@@ -243,15 +230,13 @@
         }),
       });
       const data = await res.json().catch(() => ({}));
-      // A hosted lobby always answers its code; a body without one is a
-      // failed create, whatever the status.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       if (!res.ok || typeof data.code !== "string" || !data.code) {
         toast.error(data.error || "Failed to host quiz");
         submitting = false;
         return;
       }
       if (quizConfig.saveAsPreset) {
-        // Saved on every successful host, fresh lobby (201) or re-host (200).
         const saved = await fetch("/api/curator/presets", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -274,10 +259,7 @@
           .catch(() => false);
         if (!saved) toast.error("Quiz hosted, but the preset was not saved");
       }
-      // invalidateAll, not a full reload: the POST just minted the curator
-      // game_token cookie, and every layout load (header user, quiz journey)
-      // must re-run against it — one data round-trip instead of a document
-      // reload + rehydration.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       await goto(`/quiz/lobby?code=${encodeURIComponent(data.code)}`, {
         invalidateAll: true,
       });
@@ -290,17 +272,14 @@
   let saveAsPreset = $state(false);
 
   let deleteError = $state<string | null>(null);
-  // Writable derived: optimistic deletes reassign locally without a server
-  // round-trip; resets to server truth when the prop refreshes.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let savedPresets = $derived<QuizPreset[]>(presets);
   const atPresetLimit = $derived(savedPresets.length >= presetLimit);
 
   function prefillFromPreset(preset: QuizPreset) {
     quizName = preset.name;
     description = preset.description ?? "";
-    // Gone ids are dropped. A Season is kept only when it is listed and open,
-    // the rule the restore applies; a closed Season renders locked and cannot
-    // be unticked, so the marks line says why it is dropped.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     const marks = presetMarks[preset.id];
     selectedCategories = (JSON.parse(preset.category_ids) as string[]).filter(
       (id) =>
@@ -323,8 +302,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  /** `opensOn` is a calendar day (YYYY-MM-DD); built in local time so the day
-   *  does not shift with the viewer's offset. */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function openingDay(opensOn: string): string {
     const [y, m, d] = opensOn.split("-").map(Number);
     return formatDateShort(new Date(y, m - 1, d));
@@ -334,7 +312,6 @@
     return `${n} ${n === 1 ? one : many}`;
   }
 
-  /** The one line under a saved quiz's name saying what would drop. */
   function markLine(marks: PresetMarks | undefined): string | null {
     if (!marks) return null;
     const parts = [
@@ -379,8 +356,7 @@
   onMount(() => {
     _isEditing = !!storage.getQuizConfig();
 
-    // A Curator off the quiz socket when an Admin closed their Lobby learns
-    // it here; the server answers the reason once.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     fetch("/api/lobby")
       .then((r) => r.json())
       .then((d: { reason?: string }) => {
@@ -395,8 +371,7 @@
         if (config.name) quizName = config.name;
         if (config.description) description = config.description;
         if (config.categoryIds) selectedCategories = config.categoryIds;
-        // A Season that closed or left the list since the config was stored
-        // cannot be unticked (its card is locked), so it is dropped here.
+        // WHY: docs/adr/0044-route-and-page-rules.md
         if (config.seasonIds)
           selectedSeasons = (config.seasonIds as string[]).filter((id) =>
             seasons.some((s) => s.id === id && !s.locked),
@@ -426,8 +401,7 @@
         if (config.maxPlayers != null) {
           maxPlayersInput = String(config.maxPlayers);
         }
-        // Mid-form-edit continuity only — no cross-session preference memory
-        // (playing curator, ADR 0019 — always defaults ON otherwise).
+        // WHY: docs/adr/0044-route-and-page-rules.md
         if (typeof config.participate === "boolean") {
           participate = config.participate;
         }
@@ -449,7 +423,6 @@
     onsubmit={handleSubmit}
     class="flex flex-col gap-8"
   >
-    <!-- Quiz Name -->
     <div class="flex flex-col gap-4 items-stretch">
       <div class="flex gap-2 items-end flex-1">
         <Input
@@ -507,7 +480,6 @@
       </Input>
     </div>
 
-    <!-- Shared setup fields -->
     <QuizSetupFields
       {categories}
       {seasons}
@@ -519,7 +491,6 @@
       {categoriesError}
     />
 
-    <!-- Curator-specific: advance mode -->
     <RadioGroup
       options={GAME.roundConfig.advanceModeOptions}
       bind:selected={advanceMode}
@@ -541,7 +512,6 @@
       {/snippet}
     </RadioGroup>
 
-    <!-- Scoring mode -->
     {#if scoringModes}
       <RadioGroup
         options={GAME.roundConfig.scoringOptions}
@@ -560,7 +530,6 @@
       </RadioGroup>
     {/if}
 
-    <!-- Access mode -->
     {#if accessModes}
       <RadioGroup
         options={["open", "invite-only"] as const}
@@ -605,7 +574,6 @@
     {/if}
 
     <div class="grid gap-8 md:grid-cols-2">
-      <!-- Playing curator (ADR 0019) -->
       <div
         class="group flex flex-col gap-2"
         aria-describedby="participate-description"
@@ -662,7 +630,6 @@
     </div>
   </form>
 
-  <!-- Preview + Submit footer -->
   <QuizSetupFooter
     formId="create-quiz-form"
     disabled={!isFormValid || submitting}

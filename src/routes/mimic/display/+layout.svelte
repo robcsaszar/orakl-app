@@ -77,11 +77,10 @@
       ? (q.answers.find((a) => a.id !== CORRECT_ANSWER_ID)?.text ?? "a2")
       : "a2";
 
-    // Map dview to curatorStore view so DisplayReceiver can read it
     const storeView =
       dview === "final" ? "final-results" as const
       : dview === "question" ? "question" as const
-      : "lobby" as const; // waiting
+      : "lobby" as const;
 
     let s = createCuratorStore();
     s = setPlayers(s, players);

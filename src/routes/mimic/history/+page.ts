@@ -6,7 +6,6 @@ import type {
 import type { BadgeTally } from "@orakl/shared";
 import type { PageLoad } from "./$types";
 
-// Unified tally (solo + multiplayer) so the badge row previews both kinds.
 const BADGE_TALLY: BadgeTally = {
   victor: { count: 1, bestRarity: "legendary" },
   podium: { count: 2, bestRarity: "rare" },
@@ -16,7 +15,6 @@ const BADGE_TALLY: BadgeTally = {
   survivor: { count: 1, bestRarity: "exotic" },
 };
 
-// Fixture history so the real page renders in mimic without a DB.
 const RUNS: SoloHistoryEntry[] = [
   {
     id: "r1",
@@ -100,7 +98,6 @@ const GAMES: PlayerGamePlacement[] = [
 ];
 
 export const load: PageLoad = () => ({
-  // The real page's data type includes the (app) layout's flag.
   isLoggedIn: true,
   range: "all" as const,
   runs: RUNS,
@@ -116,7 +113,6 @@ export const load: PageLoad = () => ({
   },
   badgeTally: BADGE_TALLY,
   categoryName: { science: "Science", history: "History" },
-  // Fixture lifetime telemetry so the new stat tiles render in preview.
   attemptStats: { attempts: 42, focusRate: 0.93, fastestCorrectMs: 1400 },
   dayStreak: 4,
   mastery: {

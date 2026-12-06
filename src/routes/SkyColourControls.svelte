@@ -1,12 +1,3 @@
-<!--
-  The sky part of the sky controls, shown when the URL carries `?sky`. Takes
-  each time of day's look over from the code while it is mounted (`skyLab`):
-  six gradient stops (colour and place), the clouds' two tints, how visible
-  stars, birds and clouds are, the page's dark or light colours, the swatch
-  (the small picture: a few layered things), and the clock hours. A new time of day starts as a copy of the open
-  one. All of it shows on the real sky as it changes, is kept in this browser
-  with an undo history, and is saved as text with the rest.
--->
 <script lang="ts">
   import { SKY_PHASES } from "@orakl/shared";
   import type { SkyPhase } from "@orakl/shared";
@@ -57,7 +48,6 @@
     modes = [],
     onmode,
   }: {
-    /** False while another part of the sky controls is the one open. */
     shown?: boolean;
     open?: boolean;
     modes?: { key: string; label: string }[];
@@ -77,12 +67,10 @@
     { key: "wordmark", label: "Full name" },
     { key: "mark", label: "Mark alone" },
   ] as const;
-  /** Light or dark, for the page's colours and for the logo's. */
   const TONES = [
     { key: "light", label: "Light" },
     { key: "dark", label: "Dark" },
   ] as const;
-  /** Where each stop sits, in plain words. */
   const STOP_NAMES = ["Top", "High", "Middle", "Low", "Near horizon", "Horizon"];
   const TINT_NAMES = ["Top of the clouds", "Underside of the clouds"];
   const DEFAULTS = defaultSkyColours();
@@ -96,26 +84,20 @@
   $effect(() => {
     skyTabs.sky = tab;
   });
-  /** The stop the sliders change. */
   let stop = $state(0);
   let savedNote = $state(false);
   let copied = $state(false);
   let bar = $state<HTMLElement | null>(null);
   let picture = $state<HTMLElement | null>(null);
-  /** The swatch items the sliders change, as their places in the scene; the last is the one picked last. */
   let picks = $state<number[]>([]);
   const picked = $derived(picks.at(-1) ?? -1);
-  /** Picks one item, or with Shift adds it to the ones picked (or takes it out). */
   function pick(i: number, more = false) {
     if (more) picks = picks.includes(i) ? picks.filter((p) => p !== i) : [...picks, i];
     else picks = picks.length === 1 && picks[0] === i ? [] : [i];
   }
-  /** Which middle lines a dragged item is held to right now. */
   let guide = $state({ x: false, y: false });
-  /** How near a middle line an item snaps to it, in scene units. */
   const SNAP = 2;
   const ADDABLE = Object.keys(SCENE_KINDS) as SceneKind[];
-  /** The name of an item: its kind, numbered when the swatch holds more than one of it. */
   const itemName = (i: number) => {
     const kind = look.scene[i]?.kind;
     if (!kind) return "";
@@ -124,7 +106,6 @@
     return same > 1 ? `${SCENE_KINDS[kind].label} ${nth}` : SCENE_KINDS[kind].label;
   };
 
-  /** The time of day being changed: a phase, or a custom one while it is in the sky. */
   const key = $derived(skyLab.showing && C.looks[skyLab.showing] ? skyLab.showing : phase);
   const look = $derived(C.looks[key] as SkyLook);
   const custom = $derived(C.custom[key]);
@@ -134,10 +115,8 @@
   const colour = $derived(stops.colors[stop] ?? "#000000");
   const hsl = $derived(hexToHsl(colour));
   const name = $derived(skyLabel(key));
-  /** The look the code has for this time of day; a custom one has none. */
   const code = $derived(DEFAULTS.looks[key]);
   const stopChanged = (i: number) => !!code && (stops.colors[i] !== code.stops.colors[i] || stops.offsets[i] !== code.stops.offsets[i]);
-  /** Which time of day the clock shows in each hour. */
   const day = $derived(Array.from({ length: 24 }, (_, h) => skyKeyAt(h)));
   const clock = (h: number) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
   const pct = (v: number) => (v === 0 ? "hidden" : `${Math.round(v * 100)}%`);
@@ -146,7 +125,6 @@
   const track = `${ui.slider} [&_input]:[background:var(--track)]`;
   const plain = `${ui.slider} [&_input]:bg-secondary/25`;
   const hintCls = ui.hint;
-  /** A named choice as one inspector row, in line with the sliders: name, then the options. */
   const choiceRow = "flex flex-col gap-1.5 sm:grid sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center sm:gap-x-4";
   const choiceLabel = "font-mono text-xs text-foreground";
   const choicePill = "px-3 py-1.5 font-mono text-xs";
@@ -191,7 +169,6 @@
     });
   }
 
-  /** The parts of a time of day's look each tab holds. */
   const TAB_KEYS: Record<string, (keyof SkyLook)[]> = {
     gradient: ["stops"],
     clouds: ["tint"],
@@ -203,7 +180,6 @@
   const tabChanged = $derived(
     tab === "life" ? hasLife(key) && lifeChanged(key) : !!code && (TAB_KEYS[tab] ?? []).some((k) => JSON.stringify(look[k]) !== JSON.stringify(code[k])),
   );
-  /** Resets what the open tab holds for this time of day, as one change. */
   function resetTab() {
     if (tab === "life") {
       if (hasLife(key)) resetLife(key, name);
@@ -216,7 +192,6 @@
     });
   }
 
-  /** Changes one thing about the open time of day. */
   const set = (what: string, apply: (l: SkyLook) => void) => changeSky(`${name}: ${what}`, (c) => apply(c.looks[key] as SkyLook));
 
   function add() {
@@ -234,7 +209,6 @@
     });
   }
 
-  /** Adds an item to the front of the swatch, in the upper sky, and picks it. */
   function addItem(kind: SceneKind) {
     set(`added a ${SCENE_KINDS[kind].label.toLowerCase()}`, (l) =>
       l.scene.push({
@@ -249,9 +223,7 @@
     picks = [look.scene.length - 1];
   }
 
-  /** The items a layer button on row `i` acts on: every picked one when that row is among them, else that row alone. */
   const rowGroup = (i: number) => (picks.includes(i) && picks.length > 1 ? [...picks] : [i]);
-  /** What those items are called, for a button's label and the history. */
   const groupName = (i: number) => (rowGroup(i).length > 1 ? `${rowGroup(i).length} things` : itemName(i).toLowerCase());
 
   function removeItem(i: number) {
@@ -261,21 +233,14 @@
     set(`removed ${what}`, (l) => (l.scene = l.scene.filter((_, n) => !gone.has(n))));
   }
 
-  /** Whether the items of row `i` can still go one layer toward the front (1) or the back (-1). */
   function canMove(i: number, by: -1 | 1): boolean {
     const moving = new Set(rowGroup(i));
-    // They can, as long as one of them has a layer that is not theirs on that side.
     return [...moving].some((n) => {
       for (let to = n + by; to >= 0 && to < look.scene.length; to += by) if (!moving.has(to)) return true;
       return false;
     });
   }
 
-  /**
-   * Moves the items of row `i` one layer toward the front (1) or the back
-   * (-1). Several move as a block: each trades places with its neighbour on
-   * that side, the one nearest that side first, so they keep their order.
-   */
   function moveLayer(i: number, by: -1 | 1) {
     const moving = rowGroup(i).sort((a, b) => (by > 0 ? b - a : a - b));
     const what = groupName(i);
@@ -285,7 +250,6 @@
       for (const n of moving) {
         const to = n + by;
         const [a, b] = [l.scene[n], l.scene[to]];
-        // An item at the edge, or behind one of its own group that could not move, stays.
         if (!a || !b || taken.has(to)) {
           taken.add(n);
           landed.push(n);
@@ -299,15 +263,13 @@
     picks = landed;
   }
 
-  /** Where the pointer is in the swatch, in scene units. */
   function sceneAt(e: PointerEvent): [number, number] {
     const r = (picture as HTMLElement).getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * SCENE_W, ((e.clientY - r.top) / r.height) * SCENE_H];
   }
-  /** A drag in progress: where the pointer went down, and where each picked item stood then. */
   let held: { from: [number, number]; starts: Map<number, [number, number]> } | null = null;
 
-  /** True from a press on an item until just after it: the focus that press brings must not pick the item again. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   let pressing = false;
   function sceneDown(e: PointerEvent, i: number) {
     if (!picture) return;
@@ -324,11 +286,6 @@
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
 
-  /**
-   * The picked items dragged in the swatch, all by the same amount. The one
-   * under the pointer snaps to the swatch's middle, across and down, when it
-   * comes near; Alt lets it pass.
-   */
   function sceneMove(e: PointerEvent, i: number) {
     if (!held || !(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return;
     const [px, py] = sceneAt(e);
@@ -366,7 +323,6 @@
       }
     });
   }
-  /** Changes every picked item. */
   const setPicked = (what: string, apply: (it: SceneItem) => void) =>
     set(picks.length > 1 ? `${picks.length} things: ${what}` : `${itemName(picked).toLowerCase()} ${what}`, (l) => {
       for (const p of picks) {
@@ -376,35 +332,27 @@
     });
   const SIZE_MIN = 0.3;
   const SIZE_MAX = 3;
-  /**
-   * The size slider shows the last-picked item. With several picked, each
-   * grows or shrinks by the same share as that one, from the size it had.
-   */
   function resize(value: number) {
     const by = value / (item?.size || 1);
     setPicked("size", (it) => (it.size = +Math.max(SIZE_MIN, Math.min(SIZE_MAX, it.size * by)).toFixed(3)));
   }
-  /** The turn slider shows the last-picked item; every picked item that turns goes round by the same angle, from where it stood. */
   function turn(value: number) {
     const by = value - (item?.turn ?? 0);
     setPicked("turn", (it) => {
       if (SCENE_KINDS[it.kind].turns) it.turn = ((((it.turn + by + 180) % 360) + 360) % 360) - 180;
     });
   }
-  /** Fewest picked items that can be spread out: two already have nothing between them. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const SPREAD_FROM = 3;
-  /** Changes the place of every picked item, given all of them at once. */
   const arrange = (what: string, place: (items: SceneItem[]) => void) =>
     set(`${picks.length} things: ${what}`, (l) => place(picks.map((p) => l.scene[p]).filter((it): it is SceneItem => !!it)));
   const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-  /** Puts the picked items on one line: the same height ("y") for a row, the same place across ("x") for a column. */
   function align(axis: "x" | "y") {
     arrange(axis === "y" ? "in a row" : "in a column", (items) => {
       const at = +mean(items.map((it) => it[axis])).toFixed(1);
       for (const it of items) it[axis] = at;
     });
   }
-  /** Spaces the picked items evenly between the two that are farthest apart, across ("x") or down ("y"). */
   function spread(axis: "x" | "y") {
     arrange(axis === "x" ? "spread across" : "spread down", (items) => {
       const order = [...items].sort((a, b) => a[axis] - b[axis]);
@@ -413,7 +361,6 @@
       for (const [n, it] of order.entries()) it[axis] = +(first + gap * n).toFixed(1);
     });
   }
-  /** How far the group has been turned, and how far pulled apart, since it was picked. */
   let groupTurn = $state(0);
   let groupSpread = $state(1);
   $effect(() => {
@@ -421,7 +368,6 @@
     groupTurn = 0;
     groupSpread = 1;
   });
-  /** Moves the picked items apart from the middle of the group, or closer to it, each by the same share. */
   function spreadOut(value: number) {
     const by = value / groupSpread;
     groupSpread = value;
@@ -435,9 +381,7 @@
     });
   }
   const several = $derived(picks.length > 1);
-  /** Why a group control is off, for its hint. */
   const needs = (n: number) => `Pick ${n} or more things to use this. Shift-click picks more than one.`;
-  /** Turns the picked items as one body about the middle of the group; those that turn also turn with it. */
   function turnGroup(value: number) {
     const by = value - groupTurn;
     groupTurn = value;
@@ -454,12 +398,10 @@
       }
     });
   }
-  /** What the picked items are called together. */
   const pickedName = $derived(picks.length > 1 ? `${picks.length} things` : itemName(picked));
   const anyTurns = $derived(picks.some((p) => SCENE_KINDS[look.scene[p]?.kind ?? "sun"].turns));
   const anyRolls = $derived(picks.some((p) => SCENE_KINDS[look.scene[p]?.kind ?? "sun"].rolls));
 
-  /** A stop's handle dragged along the preview bar. */
   function drag(e: PointerEvent, i: number) {
     stop = i;
     const handle = e.currentTarget as HTMLElement;
@@ -494,7 +436,6 @@
     skyHistory.clearAll();
   }
 
-  /** The gradient as the code's own table, to paste into `phase-stops.constants.ts`. */
   const asCode = $derived(
     SKY_PHASES.map(
       (p) => `  ${p}: {\n    offsets: [${C.looks[p]?.stops.offsets.join(", ")}],\n    colors: [${C.looks[p]?.stops.colors.map((c) => `"${c}"`).join(", ")}],\n  },`,
@@ -525,13 +466,12 @@
 
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-  // Load what was kept, take over the sky's colours, and hand them back on the way out.
   onMount(() => {
     try {
       const kept = JSON.parse(localStorage.getItem(STORE) ?? "null");
       if (kept?.v === 2) loadSkyColours(kept.colours);
     } catch {
-      // nothing kept, or not readable: the code's own colours
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     }
     skyHistory.load();
     skyLab.active = true;
@@ -560,7 +500,6 @@
     };
   });
 
-  // The page's dark or light colours follow the open time of day's as they change.
   $effect(() => {
     if (!skyLab.active) return;
     document.documentElement.dataset.effectiveTheme = look.theme;
@@ -568,7 +507,6 @@
     skyLab.logoShape = look.logoShape;
   });
 
-  // An item that leaves the swatch cannot stay picked.
   $effect(() => {
     if (picks.some((p) => p >= look.scene.length)) picks = picks.filter((p) => p < look.scene.length);
   });
@@ -586,7 +524,6 @@
 
 <svelte:window onkeydown={onKey} />
 
-<!-- On the save page, under the start-over buttons. -->
 {#snippet gradientCode()}
   <section class={group} aria-label="The gradient as code">
     <h3 class={heading}>The gradient as code</h3>
@@ -702,7 +639,7 @@
                 </SegmentedPicker>
               </section>
               <section class={group} aria-label={STOP_NAMES[stop]}>
-                <!-- Always there, so the heading row keeps its height; it works once the stop is changed. -->
+                <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
                 <div class="flex items-center gap-1">
                   <h3 class={heading}>{stop + 1}. {STOP_NAMES[stop]}</h3>
                   <SkyBarTool name="reset" usage="sky.colour-stop-reset" label="Reset this stop" onclick={resetStop} disabled={!stopChanged(stop)} />
@@ -817,7 +754,6 @@
                     }}
                     use:hinted={"Drag a thing to move it; it snaps to the middle of the swatch, and Alt lets it pass. Shift-click picks more than one, or lets one go. Click the swatch itself to let go of all. Arrow keys nudge."}>
                     <SkySwatch phase={key} class="w-full" />
-                    <!-- The middle lines, shown while a dragged thing is held to them. -->
                     {#if guide.x}<span class="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-px -translate-x-1/2 bg-primary" aria-hidden="true"></span>{/if}
                     {#if guide.y}<span class="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-px -translate-y-1/2 bg-primary" aria-hidden="true"></span>{/if}
                     {#each look.scene as it, i (i)}
@@ -856,7 +792,7 @@
                   </div>
                 </div>
               </section>
-              <!-- Every control stays in place and goes quiet when it has nothing to act on, so the tab does not shift as things are picked. -->
+              <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
               <section class={group} aria-label="Picked">
                 <div class="flex min-h-6 items-baseline justify-between gap-3">
                   <h3 class={heading}>{picks.length ? pickedName : "Nothing picked"}</h3>
@@ -902,7 +838,6 @@
                 {#if look.scene.length === 0}
                   <p class={hintCls}>This swatch shows the sky alone. Add a sun or a moon to start.</p>
                 {:else}
-                  <!-- Front first, as layer lists read: the top row covers the ones under it. -->
                   <ul class="flex flex-col gap-1" use:hinted={"What is in the swatch, the front one first. Pick a row to change that thing; Shift-click picks more. The arrows move it in front of or behind its neighbour, and the cross removes it. On a picked row they act on every picked thing."}>
                     {#each look.scene.map((it, i) => ({ it, i })).reverse() as { it, i } (i)}
                       <li class="flex items-center gap-1 rounded-xl border px-1 py-1 {picks.includes(i) ? 'border-secondary bg-secondary/15' : 'border-secondary/20'}">

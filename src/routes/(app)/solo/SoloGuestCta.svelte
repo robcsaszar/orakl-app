@@ -6,17 +6,11 @@
   import { cn } from 'tailwind-variants';
 
   interface Props {
-    /** Heading line; varies by surface (setup vs results). */
     headline?: string;
-    /** Supporting line under the heading. */
     subline?: string;
-    /** Finished guest run to link on signup/login (saves the run to the account). */
     claimId?: string | null;
-    /** Whether the persistent boards are on, and so worth promising. No
-     *  default: promising a feature that is switched off is worse than a
-     *  caller having to say. */
+    // WHY: docs/adr/0044-route-and-page-rules.md
     leaderboards: boolean;
-    /** Allow a third CTA as snippet. */
     ternaryCta?: Snippet;
     class?: string;
   }
@@ -30,13 +24,11 @@
     class: className = "",
   }: Props = $props();
 
-  // Carry the claim handle so the just-played run is attached to the new account.
   const q = $derived(claimId ? `?soloClaim=${encodeURIComponent(claimId)}` : "");
   const loginHref = $derived(`/login${q}`);
   const signupHref = $derived(`/signup${q}`);
 
-  // What an account unlocks — the conversion funnel (US #16). The boards are
-  // only worth promising while they are switched on.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const perks = $derived([
     ...(leaderboards ? ["Global, weekly, and per-category leaderboards"] : []),
     "Every category, no caps",

@@ -5,12 +5,7 @@ import { failLoad, fetchWithRetry } from "@/lib/page-data";
 import type { LayoutLoad } from "./$types";
 
 export const load: LayoutLoad = async ({ fetch, url, untrack }) => {
-  // untrack: phase navigations inside /quiz/* (goto from the layout's
-  // phase-effect) drop ?code, and a tracked read would re-run this load —
-  // avatars query included — on every transition. The layout component seeds
-  // the session once at init and ignores later `data`, so a re-run is pure
-  // blocked-navigation waste. Entering the tree (join/create/refresh) still
-  // runs it fresh.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const code =
     untrack(() => url.searchParams.get("code"))
       ?.trim()

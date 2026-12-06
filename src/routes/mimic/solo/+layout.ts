@@ -1,8 +1,7 @@
 import { FIXTURE_TOPICS_JSON } from "@/lib/mock/fixtures.js";
 import type { LayoutLoad } from "./$types";
 
-// Mirror the real (app)/solo layout's data shape so the real pages (which read
-// it via PageData) type-check and render when rendered inside mimic.
+// WHY: docs/adr/0044-route-and-page-rules.md
 export const load: LayoutLoad = ({ url }) => {
   const isGuest = url.searchParams.get("guest") === "1";
   return {

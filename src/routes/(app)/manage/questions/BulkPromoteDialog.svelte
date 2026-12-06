@@ -22,7 +22,6 @@
 
   let submitting = $state(false);
 
-  // Grouped by author so the operator sees who wrote what, not just a count.
   const groups = $derived.by(() => {
     const byAuthor = new Map<
       string,

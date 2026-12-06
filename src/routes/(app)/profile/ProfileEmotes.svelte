@@ -6,15 +6,13 @@
 
   let { packs, savedIds }: { packs: EmotePack[]; savedIds: string[] } = $props();
 
-  // Writable derived: toggling edits locally; resets to server truth when the
-  // prop refreshes. Only live ids: a retired one has no toggle to remove it,
-  // and a save carrying it would be refused.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let selected = $derived.by(() => {
     const live = new Set(packs.flatMap((p) => p.emotes.map((e) => e.id)));
     return savedIds.filter((id) => live.has(id));
   });
 
-  // Saves run one at a time, in toggle order, so the last toggle wins.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let queue: Promise<void> = Promise.resolve();
 
   function toggle(emoteId: string) {
@@ -38,7 +36,6 @@
     } catch {
       toast.error("Could not save emotes.");
     }
-    // Re-read the saved set so the picker shows the server's truth.
     await invalidateAll();
   }
 </script>

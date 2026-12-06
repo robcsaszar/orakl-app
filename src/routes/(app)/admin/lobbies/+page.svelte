@@ -34,8 +34,7 @@
     }
   }
 
-  // The tab opens inside the click, before the mint answers: a window opened
-  // after an await is a popup the browser may block.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   async function watch(code: string) {
     const tab = window.open("", "_blank");
     try {
@@ -46,8 +45,7 @@
       const body = res.ok ? ((await res.json()) as { url?: string }) : null;
       if (!body?.url) throw new Error("mint refused");
       if (!tab) {
-        // Blocked: a second open after the await would be blocked too, so the
-        // link waits for a fresh click.
+        // WHY: docs/adr/0044-route-and-page-rules.md
         const url = body.url;
         toast.info("The browser blocked the new tab.", {
           action: {
@@ -83,8 +81,7 @@
     }
   }
 
-  // Roster rows with a request in flight, keyed `<code>:<playerId>`: their
-  // controls stay disabled so a double click acts once.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let busy = $state<string[]>([]);
   const isBusy = (code: string, playerId: string) => busy.includes(`${code}:${playerId}`);
 
@@ -122,7 +119,6 @@
 
   const RUNNING = ["playing", "round_results", "intermission"];
 
-  // A Lobby's game controls share one key, `<code>:game`, in `busy`.
   async function gameAction(
     code: string,
     path: "stop" | "intermission",
@@ -153,7 +149,6 @@
     }
   }
 
-  // One rename editor open at a time, keyed by Lobby code and player id.
   let editing = $state<{ code: string; playerId: string } | null>(null);
   let editValue = $state("");
   let editInputRef = $state<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -162,8 +157,7 @@
     if (editing) editInputRef?.focus();
   });
 
-  // Found by player id, not nickname: a nickname may hold quotes, and a
-  // rename changes the label.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   async function returnFocusToRename(playerId: string) {
     await tick();
     document

@@ -47,17 +47,13 @@
     total: number;
     onPageChange: (page: number) => void;
     pageSize?: number;
-    /** Whether the solo boards exist, and so whether exclusion means anything. */
     leaderboards?: boolean;
-    /** Disables the pager while a page fetch is in flight. */
     busy?: boolean;
-    /** Empty-state message; the caller knows whether filters are set. */
     empty?: string;
   } = $props();
 
   const features = tableFeatures({ rowSortingFeature, rowPaginationFeature });
 
-  // Snippets defined below are hoisted and usable here.
   function buildColumns(): ColumnDef<typeof features, UserRow>[] {
     return [
       {
@@ -74,9 +70,7 @@
         id: "nickname",
         header: "Nickname",
         width:130,
-        // Coalesced, not null: SvGrid's text comparator stringifies its key, so
-        // a null here sorts as "null" among the n-names. Empty sorts first in
-        // both the table and the cards.
+        // WHY: docs/adr/0044-route-and-page-rules.md
         fieldFn: (row) => row.nickname ?? "",
         cell: (ctx) => renderSnippet(MutedCell, { value: String(ctx.getValue() || "—") }),
       },

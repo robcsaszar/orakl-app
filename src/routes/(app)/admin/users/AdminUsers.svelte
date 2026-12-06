@@ -67,7 +67,6 @@ import type { UserPower, UserRole } from "@orakl/shared";
     granted_at: string;
   }
 
-  /** One line of the account's privilege history, role or power. */
   interface HistoryEntry {
     id: string;
     change: string;
@@ -86,21 +85,15 @@ import type { UserPower, UserRole } from "@orakl/shared";
     initialSearch = "",
   }: {
     initial: ListResult;
-    /** Search the page opens with (`?search=`); non-empty loads the filtered page on mount. */
     initialSearch?: string;
     currentUserId: string;
     roles: string[];
     allPowers: UserPower[];
     pendingRequests: CurationRequestWithUser[];
-    /** Whether the solo boards exist to be excluded from. */
     leaderboards?: boolean;
   } = $props();
 
-  /**
-   * Drops any name outside `UserPower`, so a row carrying one stays editable:
-   * an undeclared name round-tripped into the PATCH body is refused by the
-   * request schema, which would make that row unsaveable.
-   */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function parsePowers(raw: string): UserPower[] {
     try {
       return parsePowerList(JSON.parse(raw));
@@ -113,8 +106,7 @@ import type { UserPower, UserRole } from "@orakl/shared";
     return { ...u, powerCount: parsePowers(u.powers).length };
   }
 
-  // Writable deriveds: loadPage reassigns locally; reset to server truth when
-  // the props refresh.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let users = $derived<UserListItem[]>(initial.users.map(normalizeUser));
   let total = $derived(initial.total);
   let page = $derived(initial.page);
@@ -132,35 +124,29 @@ import type { UserPower, UserRole } from "@orakl/shared";
   let editEmail = $state("");
   let editRole = $state<UserRole | "">("");
   let editPowers = $state<UserPower[]>([]);
-  /** The powers list is long and getting longer, so it opens on request. */
   let powersOpen = $state(false);
   let editNote = $state("");
   let editLeaderboardExcluded = $state(false);
   let saving = $state(false);
   let grantHistory = $state<RoleGrant[]>([]);
   let powerHistory = $state<PowerGrant[]>([]);
-  // The edited row's rank as the modal opened. When that row is the actor's
-  // own, it is the ceiling the self-promotion rule measures against.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let openedRole = $state<UserRole>("member");
   let historyLoading = $state(false);
   let grantHistoryError = $state("");
 
   const pendingSet = $derived(new Set(localPendingRequests.map((r) => r.user_id)));
 
-  /** Editing your own account: the endpoint refuses raising your own rank. */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const editingSelf = $derived(editingId === currentUserId);
   const cannotRaiseTo = (role: string) =>
     editingSelf && ROLE_HIERARCHY[role as UserRole] > ROLE_HIERARCHY[openedRole];
-  /** What the row holds right now, in the order the list offers them — the
-   *  draft, not the saved set, so the summary follows what you have ticked. */
   const grantedPowers = $derived(allPowers.filter((p) => editPowers.includes(p)));
 
-  // Rows are server-paged; only decorate with the pending badge here.
   const gridRows = $derived<UserRow[]>(
     users.map((u) => ({ ...u, hasCurationRequest: pendingSet.has(u.id) })),
   );
 
-  // ─── Server-driven paging/filtering ──────────────────────────────────────
   let reqToken = 0;
   let filterTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -178,7 +164,7 @@ import type { UserPower, UserRole } from "@orakl/shared";
       const res = await fetch(`/api/admin/users?${params}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as ListResult;
-      if (token !== reqToken) return; // stale response — newer request in flight
+      if (token !== reqToken) return;
       users = data.users.map(normalizeUser);
       total = data.total;
       page = data.page;
@@ -196,8 +182,7 @@ import type { UserPower, UserRole } from "@orakl/shared";
     loadPage(p);
   }
 
-  // Reload page 1 when filters change (debounced). The initial mount loads
-  // only when a seeded search narrows the unfiltered server page.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let firstRun = true;
   $effect(() => {
     void search;
@@ -250,7 +235,6 @@ import type { UserPower, UserRole } from "@orakl/shared";
     powerHistory = [];
   }
 
-  /** Powers are stored as a JSON array; show what moved, not two arrays. */
   function powerDiff(oldJson: string, newJson: string): string {
     const before = new Set(parsePowers(oldJson));
     const after = new Set(parsePowers(newJson));
@@ -271,7 +255,7 @@ import type { UserPower, UserRole } from "@orakl/shared";
       ...powerHistory.map((g) => ({
         id: g.id,
         change: powerDiff(g.old_powers, g.new_powers),
-        // A NULL actor is a cutover seed, not a missing name.
+        // WHY: docs/adr/0044-route-and-page-rules.md
         actor: g.actor_id === null ? "system" : (g.actor_email ?? "unknown"),
         note: g.note,
         granted_at: g.granted_at,
@@ -326,10 +310,7 @@ import type { UserPower, UserRole } from "@orakl/shared";
           (r) => r.user_id !== editingId,
         );
       }
-      // If the edit makes the row no longer match an active server filter
-      // (role changed away from the role filter, or elevated out of the
-      // curation-requests view), refetch so it drops off — stepping back a
-      // page when it was the last row, mirroring the delete flow.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       const refetch =
         (!!roleFilter && editRole !== roleFilter) || (pendingOnly && elevated);
       const targetPage =
@@ -363,7 +344,6 @@ import type { UserPower, UserRole } from "@orakl/shared";
         const d = await res.json().catch(() => ({}));
         throw new Error((d as { error?: string }).error ?? `HTTP ${res.status}`);
       }
-      // Refetch to keep totals/pages accurate; step back if the page emptied.
       const lastOnPage = users.length === 1 && page > 1;
       await loadPage(lastOnPage ? page - 1 : page);
       pendingDelete = null;
@@ -376,7 +356,6 @@ import type { UserPower, UserRole } from "@orakl/shared";
 </script>
 
 <div>
-  <!-- Filters -->
   <div class="mb-4 flex flex-wrap items-end gap-3">
     <div class="min-w-48 flex-1">
       <Input
@@ -403,7 +382,6 @@ import type { UserPower, UserRole } from "@orakl/shared";
     </span>
   </div>
 
-  <!-- Table -->
   <UsersTable
     rows={gridRows}
     {leaderboards}
@@ -420,7 +398,6 @@ import type { UserPower, UserRole } from "@orakl/shared";
       : "No accounts yet."}
   />
 
-  <!-- Edit modal -->
   {#if editingId}
     <ResponsiveOverlay
       id="admin-user-editor"
@@ -487,8 +464,6 @@ import type { UserPower, UserRole } from "@orakl/shared";
           </Button>
         </div>
 
-        <!-- Collapsed, the summary answers the question the section is usually
-             opened for: what does this account already hold. -->
         <p
           id="powers-summary"
           class="text-sm text-foreground-darker"
@@ -501,8 +476,7 @@ import type { UserPower, UserRole } from "@orakl/shared";
           {/if}
         </p>
 
-        <!-- Kept mounted rather than swapped in and out, so `aria-controls`
-             above always names a live element. -->
+        <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
         <div id="powers-panel" class="flex flex-col gap-2" hidden={!powersOpen}>
           <Card variant="mezzanine" padding="sm" class="gap-3">
             {#each allPowers as p}

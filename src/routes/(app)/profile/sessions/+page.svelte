@@ -17,13 +17,11 @@
 
   const otherCount = $derived(data.sessions.filter((s) => !s.current).length);
 
-  // Bulk actions confirm in a dialog that spells out the outcome.
   let othersOpen = $state(false);
   let everywhereOpen = $state(false);
   let locationOnOpen = $state(false);
 
-  /** Coarse "last active" — last_seen is the sign-in time until throttled
-   *  updates land (#824, decision #11). */
+  // WHY: docs/adr/0033-auth-and-session-rules.md
   function relativeTime(epochSec: number): string {
     const diff = Math.max(0, Math.floor(Date.now() / 1000) - epochSec);
     if (diff < 60) return "just now";
@@ -35,14 +33,10 @@
     return `${days} day${days === 1 ? "" : "s"} ago`;
   }
 
-  /** Exact sign-in time for the info tooltip — the reliable way to tell two
-   *  same-labelled devices apart. */
   function signedInAt(epochSec: number): string {
     return formatDateTimeLocal(epochSec * 1000);
   }
 
-  /** DELETE the endpoint; `endsCurrent` sessions return the caller to login,
-   *  others refresh the list in place. */
   async function doRevoke(url: string, endsCurrent: boolean) {
     try {
       const res = await fetch(url, { method: "DELETE" });
@@ -70,9 +64,7 @@
     doRevoke("/api/profile/sessions?scope=others", false);
   const revokeAll = () => doRevoke("/api/profile/sessions", true);
 
-  /** Sign-in locations opt-in (decision #9). Turning on signs out everywhere
-   *  so the label is fixed at the next sign-in; turning off keeps this device
-   *  and erases every label and audit IP at once. */
+  // WHY: docs/adr/0033-auth-and-session-rules.md
   async function setLocationOptIn(enabled: boolean) {
     try {
       const res = await fetch("/api/profile/location-opt-in", {
@@ -125,7 +117,6 @@
             class="relative"
           >
             {#if session.current}
-              <!-- Rests on the top border, ~8px from the right edge. -->
               <Badge variant="primary" class="absolute -top-2.5 right-2"
                 >This device</Badge
               >
@@ -154,9 +145,7 @@
                   Last active {relativeTime(session.lastSeen)}
                 </span>
               </div>
-              <!-- Confirm in place ("Are you sure?"), mirroring the header
-                   sign-out; muted at rest (distinct from the solid-red bulk
-                   buttons), no icon. -->
+              <!-- WHY: docs/adr/0033-auth-and-session-rules.md -->
               <div class="shrink-0">
                 <ConfirmButton
                   label="Sign out"
@@ -176,8 +165,7 @@
   {/if}
 </Card>
 
-<!-- Sign-in locations opt-in (decision #9): the one place an account lets an
-     IP-derived value exist for it. -->
+<!-- WHY: docs/adr/0033-auth-and-session-rules.md -->
 <Card variant="ground">
   <div class="flex flex-col gap-2">
     <h2 class="text-lg font-semibold">
@@ -241,7 +229,6 @@
   </Dialog.Content>
 </Dialog.Root>
 
-<!-- One card for the bulk actions; only when there's more than this device. -->
 {#if otherCount > 0}
   <Card variant="danger">
     <div class="flex flex-col gap-2">

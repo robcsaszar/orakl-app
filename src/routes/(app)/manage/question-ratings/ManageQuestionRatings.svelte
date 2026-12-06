@@ -28,23 +28,18 @@
     canPublish,
   }: {
     initial: QuestionRatingRow[];
-    /** Whether a page beyond the first exists, as the server counted it. */
     initialHasMore: boolean;
-    /** 1-indexed page the server loaded, from ?page=. */
     initialPage: number;
-    /** Holds can-publish-questions: rows offer Edit and Delete. */
     canPublish: boolean;
   } = $props();
 
-  // Writable deriveds: fetches reassign locally; reset to server truth when
-  // the props refresh.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let rows = $derived<QuestionRatingRow[]>(initial);
   let page = $derived<number>(initialPage);
   let hasMore = $derived(initialHasMore);
   let loading = $state(false);
 
   let reqToken = 0;
-  // Page a pending load will show; null once the latest load settles.
   let targetedPage: number | null = null;
   async function loadPage(targetPage: number) {
     const token = ++reqToken;
@@ -58,7 +53,8 @@
         rows: QuestionRatingRow[];
         hasMore: boolean;
       };
-      if (token !== reqToken) return; // stale response — newer request in flight
+      // WHY: docs/adr/0044-route-and-page-rules.md
+      if (token !== reqToken) return;
       rows = data.rows;
       hasMore = data.hasMore;
       page = targetPage;
@@ -86,7 +82,6 @@
   let editTags = $state<string[]>([]);
   let editing = $state<QuestionFormQuestion | null>(null);
 
-  /** Saves the form's payload and patches the edited row: since-edit counts restart, all-time stays. */
   async function saveQuestion(payload: Record<string, unknown>): Promise<boolean> {
     const id = editing?.id;
     if (!id) return false;
@@ -123,10 +118,9 @@
     }
   }
 
-  // Ids whose DELETE is in flight; a repeat confirm on any of them is ignored.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const deleting = new Set<string>();
 
-  /** Deletes the question for good, then reloads the page the user is on or heading to; an emptied page falls back one page. */
   async function deleteQuestion(row: QuestionRatingRow) {
     if (deleting.has(row.id)) return;
     deleting.add(row.id);

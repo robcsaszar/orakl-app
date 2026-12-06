@@ -1,8 +1,4 @@
-<!--
-  The sky controls: the sky colours (`?sky`), the stars (`?stars`), the clouds
-  (`?clouds`) and the birds (`?birds`) in one panel with a switch between them. Every part stays
-  mounted, so the sky keeps what each one holds while another is open.
--->
+<!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
 <script lang="ts">
   import { replaceState } from "$app/navigation";
   import { page } from "$app/state";
@@ -24,12 +20,10 @@
   let open = $state(true);
   const onmode = (key: string) => (mode = key);
 
-  // The address names the open part and its open tab, `?birds=flight`: each part opens on the tab it names.
   for (const { key } of MODES) {
     const named = page.url.searchParams.get(key);
     if (named) skyTabs[key] = named;
   }
-  // And it follows them, so a refresh comes back to the same place.
   $effect(() => {
     const tab = skyTabs[mode];
     const url = new URL(location.href);
@@ -42,11 +36,11 @@
       try {
         replaceState(next, page.state);
       } catch {
-        // The router is not up yet on a first load: the address is set once it is.
+        // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
         again = setTimeout(write, 50);
       }
     };
-    // After this turn, so a first load has its router up before the address is touched.
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     again = setTimeout(write, 0);
     return () => clearTimeout(again);
   });

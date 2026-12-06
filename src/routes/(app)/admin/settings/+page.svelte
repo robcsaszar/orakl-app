@@ -8,7 +8,6 @@
 
   let { data }: { data: PageData } = $props();
 
-  // Seeded from load; writable so the field follows typing until saved.
   let freeHostGames = $derived(String(data.freeHostGames));
   let saving = $state(false);
 

@@ -26,8 +26,7 @@ import type { Rarity } from "@orakl/shared";
 
   let { data }: { data: PageData } = $props();
 
-  // Writable deriveds: loadMore appends locally; reset to server truth when
-  // `data` refreshes (curator history's pattern).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let runs = $derived(data.runs);
   let runsNextCursor = $derived<string | null>(data.runsNextCursor);
   let runsLoading = $state(false);
@@ -48,7 +47,7 @@ import type { Rarity } from "@orakl/shared";
         entries: typeof runs;
         nextCursor: string | null;
       };
-      // A reload mid-fetch (range change) reset the list; drop this page.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       if (source !== data) return;
       runs = [...runs, ...page.entries];
       runsNextCursor = page.nextCursor;
@@ -87,8 +86,7 @@ import type { Rarity } from "@orakl/shared";
     { key: "multiplayer", label: "Multiplayer" },
   ] as const;
 
-  // Default tab = the mode with the most recent play (US #2): the newest
-  // solo completion vs the newest game start, normalised to the same clock.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const recentTab = $derived.by((): HistoryTab => {
     const latestRun = data.latestRunAt;
     const latestGame = data.latestGameAt
@@ -101,12 +99,10 @@ import type { Rarity } from "@orakl/shared";
 
   const urlTab = $derived(parseHistoryTab(page.url.searchParams.get("tab")));
 
-  // A click wins for the page's life; else the URL, else recency.
   let chosenTab = $state<HistoryTab | null>(null);
   const selectedTab: HistoryTab = $derived(chosenTab ?? urlTab ?? recentTab);
 
-  // Shallow: the URL carries the tab for reload and deep links, but no load
-  // rerun (profile's pattern).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function selectTab(key: string) {
     chosenTab = key as HistoryTab;
     const url = new URL(page.url);
@@ -120,9 +116,7 @@ import type { Rarity } from "@orakl/shared";
     "7d": "7 days",
   };
 
-  // Unlike selectTab, this reruns the loader so both lists refetch under the
-  // new floor — built from location.href, since replaceState doesn't update
-  // page.url (background CAUTION).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function selectRange(range: HistoryRange) {
     const url = new URL(location.href);
     url.searchParams.set("range", range);
@@ -130,8 +124,6 @@ import type { Rarity } from "@orakl/shared";
     goto(url.toString(), { replaceState: true, noScroll: true, keepFocus: true });
   }
 
-  // Earned badges with counts + best rarity, in display order (US #14). One
-  // tally across solo and multiplayer — how many times each honour was claimed.
   const earnedBadges = $derived(
     BADGE_ORDER.map((id) => ({ id, ...data.badgeTally[id] })).filter(
       (b): b is { id: (typeof BADGE_ORDER)[number]; count: number; bestRarity: Rarity } =>
@@ -139,7 +131,6 @@ import type { Rarity } from "@orakl/shared";
     ),
   );
 
-  // Accuracy across runs, oldest → newest, for the trend line (US #13).
   const trend = $derived(
     [...data.trendRuns]
       .reverse()
@@ -154,9 +145,7 @@ import type { Rarity } from "@orakl/shared";
   );
 
   function dateLabel(ts: number | string): string {
-    // game_sessions stamps SQLite datetime('now') strings ("YYYY-MM-DD
-    // HH:MM:SS", UTC) — not ISO, so Safari rejects them and V8 reads them as
-    // local time. Normalise to ISO-UTC before parsing; solo rows pass epoch ms.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     const value = typeof ts === "string" ? toIsoTimestamp(ts) : ts;
     return formatDateShort(value);
   }
@@ -171,7 +160,6 @@ import type { Rarity } from "@orakl/shared";
     }
   }
 
-  // Lifetime focus + speed from the per-question attempt log (STATS-3).
   const focusRate = $derived(
     data.attemptStats.attempts > 0
       ? `${percent(data.attemptStats.focusRate)}%`
@@ -214,7 +202,6 @@ import type { Rarity } from "@orakl/shared";
     </p>
   </div>
 
-  <!-- Unified badge tally: solo + multiplayer honours, above the tabs (US #4) -->
   {#if data.uiFlags.BADGE_DISPLAY === true && earnedBadges.length > 0}
     <div class="flex flex-col gap-4">
       <h2 class="text-small font-sans font-bold uppercase tracking-widest text-foreground-darker">
@@ -246,7 +233,6 @@ import type { Rarity } from "@orakl/shared";
             No trials recorded yet. <Link href="/solo/setup" intent="inline">Begin one</Link> to start your history.
           </p>
         {:else}
-          <!-- Personal bests -->
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile label="Runs" value={data.stats.runs} tone="neutral" />
             <StatTile label="Best score" value={data.stats.best_score} tone="secondary" />
@@ -254,7 +240,6 @@ import type { Rarity } from "@orakl/shared";
             <StatTile label="Accuracy" value={accuracy} tone="neutral" />
           </div>
 
-          <!-- Lifetime telemetry from the per-question log (STATS-3 / 9 / 12) -->
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile label="Focus rate" value={focusRate} tone="neutral" />
             <StatTile label="Fastest answer" value={fastest} tone="secondary" />

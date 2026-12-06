@@ -11,27 +11,21 @@
   import { meta } from "data/project.settings.js";
 
   const is404 = $derived(page.status === 404);
-  // A refusal is not a fault: it gets its own branch so it never offers
-  // "Report error" or "Try again", neither of which can change the outcome.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const is403 = $derived(page.status === 403);
-  // SvelteKit always supplies a message, defaulting to a bare "Forbidden".
-  // Only a refusal that named its own reason is worth showing.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const forbiddenMessage = $derived(
     page.error?.message && page.error.message !== "Forbidden"
       ? page.error.message
       : "This page needs a permission your account doesn't hold.",
   );
 
-  // The API is down, not the page: say so, offer a retry, nothing to report.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const is503 = $derived(page.status === 503);
 
   let retrying = $state(false);
 
-  // The eyes SVG is pure SMIL (no CSS animation), so `prefers-reduced-motion`
-  // can't reach it while it's loaded via <img> — img-embedded SVGs don't run
-  // scripts either, so it can't self-pause. Only for that preference do we
-  // fetch (bypasses the build-time svgo transform, same as the <img> src),
-  // inline it, and freeze it with the SVG DOM's own pauseAnimations().
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let reducedMotion = $state(false);
   let eyesMarkup = $state("");
   let eyesContainer = $state<HTMLDivElement | undefined>(undefined);
@@ -46,8 +40,7 @@
       await tick();
       const svg = eyesContainer?.querySelector<SVGSVGElement>("svg");
       svg?.pauseAnimations();
-      // t=0 lands on the closed-eye keyframe (each loop's blink trough) —
-      // every eye variant is open by ~1.5s, so freeze there instead.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       svg?.setCurrentTime(1.5);
     })();
   });

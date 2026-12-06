@@ -37,7 +37,7 @@ import { toIsoTimestamp } from "@orakl/shared";
 
   const PAGE_SIZE = AUTHORED_QUESTIONS_PAGE_SIZE;
 
-  // The row's decision wears a success tint so it outranks Withdraw and Details.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const DECISION_CLASS =
     "mx-0 rounded-2xl corner-shape-squircle border-2 border-success/40 bg-success/15 px-3 py-1.5 text-sm font-semibold leading-none text-success hover:bg-success/25";
 
@@ -61,8 +61,7 @@ import { toIsoTimestamp } from "@orakl/shared";
     categories: Array<{ id: string; name: string }>;
   } = $props();
 
-  // Writable deriveds: promote() reassigns locally; reset to server truth
-  // when the prop refreshes (a navigation re-runs the load).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let rows = $derived<AuthoredQuestionRow[]>(initial.rows);
   let total = $derived(initial.total);
   let totalPages = $derived(Math.max(1, Math.ceil(total / PAGE_SIZE)));
@@ -74,13 +73,12 @@ import { toIsoTimestamp } from "@orakl/shared";
   );
 
   let selectedQuestionId = $state<string | null>(null);
-  // The row as the table currently holds it, so the details view follows a
-  // promotion made from either surface.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const selectedRow = $derived(rows.find((r) => r.id === selectedQuestionId) ?? null);
   let refusal = $state<{ id: string; message: string } | null>(null);
   let withdrawingRow = $state<AuthoredQuestionRow | null>(null);
 
-  // Reset with every load, so a selection never outlives its page or filters.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let selected = $derived.by(() => {
     void initial;
     return new Set<string>();
@@ -96,7 +94,7 @@ import { toIsoTimestamp } from "@orakl/shared";
   const allSelected = $derived(
     selectableRows.length > 0 && selectableRows.every((r) => selected.has(r.id)),
   );
-  // From selectableRows, so a row promoted one by one drops out of the count.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const selectedRows = $derived(selectableRows.filter((r) => selected.has(r.id)));
 
   function toggleRow(id: string) {
@@ -110,7 +108,6 @@ import { toIsoTimestamp } from "@orakl/shared";
     selected = allSelected ? new Set() : new Set(selectableRows.map((r) => r.id));
   }
 
-  /** Builds the query string from current filters + overrides and navigates. */
   function navigate(
     next: Partial<{
       page: number;
@@ -156,9 +153,7 @@ import { toIsoTimestamp } from "@orakl/shared";
   // svelte-ignore state_referenced_locally
   let searchTerm = $state(filters.q ?? "");
   let searchDebounce: ReturnType<typeof setTimeout> | undefined;
-  // The q this component last navigated with. A load that merely echoes it
-  // back must not overwrite what has been typed since; only an external
-  // change (Clear, back/forward) resyncs the box.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   // svelte-ignore state_referenced_locally
   let lastSentQ = filters.q;
 
@@ -169,7 +164,7 @@ import { toIsoTimestamp } from "@orakl/shared";
     }
   });
 
-  // A debounce still pending at teardown must not navigate the next page.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   $effect(() => () => clearTimeout(searchDebounce));
 
   function onSearchInput() {
@@ -183,7 +178,6 @@ import { toIsoTimestamp } from "@orakl/shared";
     navigate({ q: searchTerm });
   }
 
-  /** Resolves to the refusal message, or null once the row is promoted. */
   async function promote(row: AuthoredQuestionRow): Promise<string | null> {
     refusal = null;
     try {
@@ -224,7 +218,6 @@ import { toIsoTimestamp } from "@orakl/shared";
     }
   }
 
-  /** Resolves to the refusal message, or null once the publication is reconfirmed. */
   async function reconfirm(row: AuthoredQuestionRow): Promise<string | null> {
     refusal = null;
     try {
@@ -343,9 +336,7 @@ import { toIsoTimestamp } from "@orakl/shared";
 
   const features = tableFeatures({ rowSortingFeature, rowPaginationFeature });
 
-  // Decision first: what it says, where it stands, who wrote it, what to do.
-  // The first three fit a 1280px page beside the pinned Actions; the rest
-  // scroll in behind it.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function buildColumns(): ColumnDef<typeof features, AuthoredQuestionRow>[] {
     return [
       {
@@ -682,8 +673,7 @@ import { toIsoTimestamp } from "@orakl/shared";
       {#if selectableRows.length > 0}
         <div class="flex items-center gap-2">
           {@render SelectHeaderCell()}
-          <!-- Native `for`, so the text is a second target for the same box and
-               carries the row's own type rather than the checkbox's mono `sm` label. -->
+          <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
           <label for="select-all-rows" class="cursor-pointer text-sm">Select all</label>
         </div>
       {/if}

@@ -1,11 +1,3 @@
-<!--
-  The stars part of the sky controls, shown when the URL carries `?stars`.
-  Takes the star field's settings over from the code while it is mounted
-  (`starLab`): what the field is made of, how it turns and drifts, the events
-  that cross it (each can be sent by hand), and the constellations set among
-  the stars. Kept in this browser, with an undo history, and saved as text
-  with the rest.
--->
 <script lang="ts">
   import { onMount } from "svelte";
   import { CONSTELLATIONS, STAR_SETTINGS, type StarEventKind, type StarSettings } from "@/lib/sky-stars";
@@ -31,7 +23,6 @@
     modes = [],
     onmode,
   }: {
-    /** False while another part of the sky controls is the one open. */
     shown?: boolean;
     open?: boolean;
     modes?: { key: string; label: string }[];
@@ -57,7 +48,6 @@
   });
   const folded = skyFolds("stars");
   let savedNote = $state(false);
-  /** Whether the stars can be seen at the time of day in the sky. */
   const dark = $derived(skyStrength(phase).stars > 0);
 
   const track = `${ui.slider} [&_input]:bg-secondary/25`;
@@ -70,7 +60,6 @@
   const changed = (path: (string | number)[]) => JSON.stringify(starValue(S, path)) !== JSON.stringify(starValue(STAR_SETTINGS, path));
   const reset = (path: (string | number)[], label: string) => setStarValue(path, `Reset ${label.toLowerCase()}`, structuredClone(starValue(STAR_SETTINGS, path)));
 
-  /** Sets one end of a [low, high] pair and moves the other end along when they would cross. */
   function setEnd(path: (string | number)[], end: 0 | 1, label: string, value: number) {
     const pair = [...(starValue(S, path) as [number, number])] as [number, number];
     pair[end] = value;
@@ -90,7 +79,6 @@
 
   const send = (kind: StarEventKind) => starStage.send(kind);
 
-  /** The settings each tab holds, by their top-level names. */
   const TAB_KEYS: Record<string, (keyof StarSettings)[]> = {
     field: ["count", "size", "brightness", "faint", "twinkle", "twinkleSpeed", "shimmer", "colour"],
     motion: ["turn", "pivot", "drift"],
@@ -99,12 +87,10 @@
   };
   const tabName = $derived(TABS.find((t) => t.key === tab)?.label.toLowerCase() ?? "");
   const tabChanged = $derived((TAB_KEYS[tab] ?? []).some((key) => changed([key])));
-  /** Resets every setting on the open tab, as one change. */
   function resetTab() {
     for (const key of TAB_KEYS[tab] ?? []) if (changed([key])) setStarValue([key], `Reset all: ${tabName}`, structuredClone(STAR_SETTINGS[key]));
   }
 
-  /** Sets how often star events come at one time of day; "as set" keeps no value of its own. */
   function setRate(p: SkyPhase, value: number) {
     const { [p]: _own, ...rest } = S.eventRates ?? {};
     setStarValue(["eventRates"], `${THEME_LABELS[p]}: star events`, value === 1 ? rest : { ...rest, [p]: value });
@@ -137,7 +123,6 @@
     step(e.shiftKey ? 1 : -1);
   }
 
-  /** The turning point dragged on the sky. */
   function pivotMove(e: PointerEvent) {
     if (!(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return;
     setStarValue(["pivot"], "Moved the turning point", [+(e.clientX / innerWidth).toFixed(3), +(e.clientY / innerHeight).toFixed(3)]);
@@ -145,13 +130,12 @@
 
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-  // Load what was kept, take over the stars, and hand them back on the way out.
   onMount(() => {
     try {
       const kept = JSON.parse(localStorage.getItem(STORE) ?? "null");
       if (kept?.v === 1) loadStarSettings(kept.settings);
     } catch {
-      // nothing kept, or not readable: the code's own stars
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     }
     starHistory.load();
     starLab.active = true;
@@ -206,7 +190,6 @@
     </Button>
   </h3>
 {/snippet}
-<!-- One number of the settings as a slider, with its reset after the label. -->
 {#snippet knob(path: (string | number)[], label: string, hint: string, o: { min: number; max: number; step?: number; format?: (v: number) => string })}
   <div use:hinted={hint} role="group" aria-label={label} ondblclick={() => changed(path) && reset(path, label)}>
     <Slider
@@ -225,7 +208,6 @@
     </Slider>
   </div>
 {/snippet}
-<!-- One end of a [low, high] pair as a slider. -->
 {#snippet end(path: (string | number)[], which: 0 | 1, label: string, hint: string, o: { min: number; max: number; step?: number; format?: (v: number) => string })}
   <div use:hinted={hint}>
     <Slider
@@ -252,7 +234,6 @@
 {/snippet}
 
 {#if shown && open && tab === "motion" && skyView.view === "settings" && dark}
-  <!-- The point the sky turns about, to drag on the sky itself when it is on the screen. -->
   <div
     role="slider"
     tabindex="0"
@@ -281,7 +262,6 @@
     {/snippet}
 
       {#if !dark}
-        <!-- Stars cannot be seen by day: say so, and offer the way to a time when they can. -->
         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-secondary/15 px-6 py-3 max-sm:px-4" role="status">
           <p class={ui.hint}>The stars do not show at this time of day.</p>
           {@render action("Go to night", () => showSky("night"))}

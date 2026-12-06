@@ -19,7 +19,6 @@
   type Pack = PageData["packs"][number];
 
   const reduceMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
-  /** Keys of the saves in flight. */
   const busy = new SvelteSet<string>();
   type Draft = { title: string; description: string; packId: string };
   let drafts = $state<Record<string, Draft>>({});
@@ -31,15 +30,12 @@
   let uploadTitle = $state("");
   let uploadDescription = $state("");
   let uploadPackId = $state("");
-  // A fresh load with no pack chosen yet, or the chosen pack gone, picks the first.
   $effect.pre(() => {
     if (!data.packs.some((p) => p.id === uploadPackId))
       uploadPackId = data.packs[0]?.id ?? "";
   });
 
-  // Fresh data (first load, or after any save) resets each form to what is
-  // stored, unless that form holds an edit not yet saved: saving one row must
-  // not wipe what was typed in another.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let storedEmotes: Record<string, Draft> = {};
   let storedPacks: Record<string, { title: string; description: string }> = {};
   const same = (a: object | undefined, b: object | undefined) =>
@@ -67,7 +63,7 @@
           return [id, draft && !same(draft, prev[id]) ? draft : fresh];
         }),
       );
-    // Read the drafts untracked: typing must not rerun this.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     untrack(() => {
       drafts = keep(emotes, storedEmotes, drafts);
       packDrafts = keep(packs, storedPacks, packDrafts);
@@ -76,7 +72,6 @@
     storedPacks = packs;
   });
 
-  /** Sends one edit, then reloads the page data. Returns whether it saved. */
   async function save(
     key: string,
     method: string,
@@ -157,7 +152,6 @@
       `${pack.title} is the default pack.`,
     );
 
-  /** Swaps an emote with its neighbour and saves the pack's whole order. */
   function move(pack: Pack, index: number, by: -1 | 1) {
     const ids = pack.emotes.map((e) => e.id);
     const to = index + by;
@@ -187,7 +181,6 @@
     try {
       const res = await fetch("/api/admin/emotes", { method: "POST", body: form });
       if (!res.ok) {
-        // A schema refusal names its field in `reason` (e.g. the 2 MB cap).
         const body = (await res.json().catch(() => ({}))) as {
           error?: string;
           reason?: string;
@@ -197,7 +190,7 @@
       }
       toast.success("Emote uploaded.");
       uploadFile = null;
-      // A fresh file input, so picking the same file again fires a change.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       uploadKey += 1;
       uploadTitle = "";
       uploadDescription = "";

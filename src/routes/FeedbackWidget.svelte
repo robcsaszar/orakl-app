@@ -57,10 +57,7 @@
     return !!el?.closest("[data-feedback-widget]");
   }
 
-  // The FAB opens the dialog straight into picking mode — the user taps an
-  // element immediately, no separate "Pick element" click needed. Reselecting
-  // ("pick a different element" from inside an already-open dialog) reuses
-  // beginPicking() directly instead of going through here.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function openPanel() {
     panelOpen = true;
     selectedEl = null;
@@ -69,9 +66,7 @@
     beginPicking();
   }
 
-  // Enter picking mode — used both for the initial pick (via openPanel) and
-  // for "pick a different element" from inside the dialog. selectedEl stays
-  // set (so cancelling restores the previous pick) until a new tap lands.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function beginPicking() {
     picking = true;
     fieldError = undefined;
@@ -120,7 +115,6 @@
     if (e.key === "Escape" && picking) cancelPicking();
   }
 
-  // ── Anchor capture ──────────────────────────────────────────────────────
   function structuralPath(el: HTMLElement): string {
     const parts: string[] = [];
     let node: HTMLElement | null = el;
@@ -174,9 +168,7 @@
     return meta?.loc;
   }
 
-  // Owning components, leaf first, from the Svelte dev metadata on each
-  // ancestor (present in dev builds and on review apps — see SVELTE_DEV_META
-  // in svelte.config.ts). Undefined on a plain production build.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const MAX_COMPONENTS = 8;
   function componentChain(el: HTMLElement): string[] | undefined {
     const files: string[] = [];
@@ -241,8 +233,6 @@
     }
   }
 
-  // While actively picking, follow the live hover/touch target; once
-  // committed, lock onto the selection (which selectParent can still widen).
   const highlightEl = $derived(picking ? targetEl : selectedEl);
   const highlightRect = $derived.by(() => {
     if (typeof window === "undefined" || !highlightEl) return null;
@@ -275,9 +265,7 @@
   const cancelButtonClass = $derived(feedbackStyles({ action: "cancel" }).actionButton());
   const saveButtonClass = $derived(feedbackStyles({ action: "save" }).actionButton());
 
-  // ── Draggable FAB ─────────────────────────────────────────────────────────
-  // x/y stay null until the first drag — the CSS safe-area classes anchor
-  // the corner and stay correct across any resize with zero JS until then.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let fabEl = $state<HTMLButtonElement | HTMLAnchorElement | null>(null);
   const dragFab = new DraggableFab("feedback-fab-pos");
 
@@ -285,7 +273,6 @@
     dragFab.restore();
   });
 
-  // Once a dragged position exists, keep it on-screen across resizes.
   $effect(() => {
     if (!fabEl) return;
     dragFab.clampToViewport(fabEl, viewportWidth, viewportHeight);
@@ -301,14 +288,12 @@
 
   function onFabPointerUp(e: PointerEvent) {
     if (dragFab.onPointerUp(e) !== "tap") return;
-    // The FAB is only ever rendered when the dialog is closed or picking is
-    // active (see the template), so there's no third "close" case here.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     if (picking) cancelPicking();
     else openPanel();
   }
 
-  // The pointer never actually releases on an alt-tab/focus-stealing dialog,
-  // so pointer capture can't end the gesture — force it closed here instead.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function onWindowBlur() {
     dragFab.forceEnd(fabEl ?? undefined);
   }

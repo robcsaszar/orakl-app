@@ -12,7 +12,7 @@
 
   const session = getQuizSession();
 
-  // Longest code generateLobbyCode can emit: longest adjective + "-" + longest noun.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const MAX_CODE_LENGTH =
     Math.max(...ADJECTIVES.map((w) => w.length)) + 1 + Math.max(...NOUNS.map((w) => w.length));
 
@@ -32,7 +32,6 @@
 
 <svelte:head><title>Join a quiz — Orakl</title></svelte:head>
 
-<!-- Header info -->
 <div class="flex flex-col gap-1 pt-2">
   <h1 class="text-4xl font-bold">Join a quiz</h1>
   <p class="text-foreground-darker">

@@ -1,4 +1,3 @@
-/** One row of `GET /api/manage/notices`. */
 export interface Notice {
   id: string;
   createdAt: string;
@@ -14,9 +13,7 @@ export interface Notice {
   questionId: string | null;
   questionRef: string;
   excerpt: string | null;
-  /** The notice recorded a stored image. */
   hasImage: boolean;
-  /** That image sits in quarantine. */
   imageDisabled: boolean;
   previewUrl: string | null;
   ageHours: number;

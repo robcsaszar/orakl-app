@@ -15,7 +15,6 @@
   let { children }: { children: Snippet } = $props();
 
   const session = new MockQuizSession();
-  // MockQuizSession implements PlayerSessionView (ADR 0010) — no cast needed.
   setQuizSession(session);
 
   function seedFromParams(params: URLSearchParams) {
@@ -32,9 +31,6 @@
     const nickname = params.get("nickname") ?? "Dev Player";
     const scoreParam = Math.max(0, parseInt(params.get("score") ?? "0", 10));
     const streakParam = Math.max(0, parseInt(params.get("streak") ?? "0", 10));
-    // Flourish preview (see DevToolbar's Flourish pills) — at most one of
-    // these is set at a time, independent of `streak`, same as solo (no
-    // life-spent — multiplayer has no lives).
     const streakLostParam = params.get("streaklost");
     const streakNearMissParam = params.get("streaknearmiss");
     const streakBestParam = params.get("streakbest");
@@ -43,9 +39,7 @@
     const difficulty = params.get("difficulty") ?? "";
     const imgParam = params.get("img") ?? "";
     const emotesEnabled = params.get("emotes") === "1";
-    // Curator toolbox preview (ADR 0019 route unification) — layers over
-    // whichever player/observer perspective is selected above; no separate
-    // mimic route/session anymore.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     const curatorMode = params.get("curator") === "1";
 
     const question = fixtureQuestion(qtype);
@@ -58,7 +52,6 @@
     if (imgParam === "dark") { question.mediaUrl = PLACEHOLDER_IMG_DARK; question.mediaType = "image"; }
     else if (imgParam === "light") { question.mediaUrl = PLACEHOLDER_IMG_LIGHT; question.mediaType = "image"; }
 
-    // Override individual answer texts
     const aKeys = ["a1", "a2", "a3", "a4"] as const;
     for (let i = 0; i < question.answers.length; i++) {
       const override = params.get(aKeys[i]);
@@ -66,7 +59,6 @@
         question.answers[i] = { id: question.answers[i].id, text: override };
       }
     }
-    // For image_matching, regenerate matchItems from the (possibly overridden) answer texts
     if (qtype === "image_matching" && question.matchItems) {
       question.matchItems = {
         left:  question.answers.map((a) => splitMatchPair(a.text)[0]),
@@ -74,9 +66,7 @@
       };
     }
 
-    // Build players locally — never read back session.players inside this function.
-    // Rows come from `?cast=` (nickname + role, capped at 20 by DevToolbar); no
-    // param → the first `playerCount` MOCK_NAMES as players.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     const cast = parseCast(params.get("cast")) ?? defaultCast(playerCount);
     const newPlayers = fixturePlayersFromCast(cast);
     newPlayers[0] = {
@@ -88,8 +78,7 @@
 
     const showing = paramState === "correct" || paramState === "incorrect" || paramState === "timeout";
 
-    // For image_matching, correctAnswerId must be the pipe-delimited answer TEXT
-    // (e.g. "Athens|Greece") so resolveMatchItemState can split it to highlight items.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     const isMatch = qtype === "image_matching";
     const correctAnswerText = isMatch
       ? (question.answers.find((a) => a.id === CORRECT_ANSWER_ID)?.text ?? CORRECT_ANSWER_ID)
@@ -101,7 +90,6 @@
       ? (question.matchItems?.right.find((r) => r !== correctRightItem) ?? "")
       : "";
 
-    // Compute all mutable state values before touching session
     const localAnswered = paramState !== "unanswered";
     const localFeedback =
       paramState === "selected" ? "pending" as const
@@ -116,9 +104,7 @@
         ? (isMatch ? `${correctLeftItem}|${wrongRightItem}` : "a2")
       : null;
 
-    // Apply all session state at once.
-    // selectedLeftItem / selectedRightItem are NOT set here — the mimic play page
-    // derives them directly from page.url.searchParams for reliable reactivity.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     session.answered = localAnswered;
     session.feedbackStatus = localFeedback;
     session.selectedAnswerId = localSelectedId;
@@ -140,8 +126,6 @@
     session.pickedEmotes = emotesEnabled
       ? session.emotePacks[0].emotes.slice(0, 5).map((e) => e.id)
       : [];
-    // `emoteburst=N`: N emotes in flight from other players, spread over both
-    // halves of the area, so the rails can be checked at full load.
     const burst = Math.max(0, Math.min(16, parseInt(params.get("emoteburst") ?? "0", 10)));
     const burstIds = session.emotePacks[0].emotes.map((e) => e.id);
     const bots = newPlayers.filter((p) => p.id !== MOCK_PLAYER_ID);
@@ -152,23 +136,13 @@
       offsetX: i % 2 === 0 ? 0.2 : 0.8,
       offsetY: 0.15 + ((i * 0.2) % 0.8),
     }));
-    // "+N points" cue — the round's gain on a correct answer. Adjustable via
-    // `earned` so the IdentityPill prototypes can be checked against the
-    // variable amounts time-based scoring produces (default 100).
     const earned = Math.max(0, parseInt(params.get("earned") ?? "100", 10));
     session.lastPointsEarned = paramState === "correct" ? earned : 0;
-    // Next-question countdown ring — a static preview at the configured
-    // delay's start value whenever the round is revealed.
     session.nextQuestionCountdown = showing ? session.nextQuestionCountdownTotal : 0;
 
-    // Build playerAnswers from newPlayers + localSelectedId — no session reads.
-    // Bots (all players but the mock player) are spread across answer slots via the
-    // `dist` param (see DevToolbar's DISTRIBUTION sliders), so overlay states like
-    // an even split or an all-on-one overflow can be previewed on demand.
     if (showing) {
       const answers: Record<string, string> = {};
       if (localSelectedId !== null) answers[MOCK_PLAYER_ID] = localSelectedId;
-      // timeout (localSelectedId null): omit the player — they did not answer
       const bots = newPlayers.filter((p) => p.id !== MOCK_PLAYER_ID);
       if (isMatch) {
         for (const [i, p] of bots.entries()) {
@@ -189,16 +163,12 @@
       session.answeredCount = Object.keys(answers).length;
     } else {
       session.playerAnswers = {};
-      // Toolbox roster preview: simulate partial answers pre-reveal.
       const answeredSoFar = newPlayers.slice(0, Math.floor(newPlayers.length * 0.6));
       session.answeredPlayerIds = new Set(answeredSoFar.map((p) => p.id));
       session.totalToAnswer = newPlayers.length;
       session.answeredCount = answeredSoFar.length;
     }
 
-    // Image-matching selection state — written straight to the session's
-    // selectedLeftItem/selectedRightItem $state fields (folded off gameStore,
-    // which is retired — ADR 0010).
     const matchLeft: string | null =
       isMatch && paramState !== "unanswered" && paramState !== "timeout"
         ? correctLeftItem : null;
@@ -216,8 +186,7 @@
     session.selectedRightItem = matchRight;
 
     session.streak = streakParam;
-    // Each flourish kind's nonce lives in its own range so switching between
-    // previews (including two of the same kind) always remounts the pop.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     if (streakLostParam !== null) {
       const value = Math.max(0, parseInt(streakLostParam, 10));
       session.streakFlourish = { kind: "loss", value };
@@ -239,9 +208,7 @@
     }
   }
 
-  // Re-seed whenever URL params change (DevToolbar writes params via goto).
-  // seedFromParams only reads `params` (passed as arg) and local variables —
-  // never reads back from session.$state fields, preventing a reactive loop.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   $effect(() => {
     seedFromParams(page.url.searchParams);
   });
@@ -250,10 +217,7 @@
     session.isCurator && page.url.pathname !== "/mimic/quiz/lobby",
   );
 
-  // Mimic has no server-driven journey state — derive the header's phase gate
-  // (page-config.ts's showWhenPhase) straight from the route being
-  // previewed, so /mimic/quiz/lobby's "Edit quiz"/"End lobby" etc. preview
-  // the same as the real page.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const MIMIC_ROUTE_PHASE: Record<string, string> = {
     "/mimic/quiz/lobby": "lobby",
     "/mimic/quiz/play": "playing",
@@ -262,7 +226,7 @@
   };
   $effect(() => {
     headerActionState.phase = MIMIC_ROUTE_PHASE[page.url.pathname] ?? null;
-    // The results page gates its emote fan on final_scores, as the server does.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     session.phase = page.url.pathname === "/mimic/quiz/results" ? "final_scores" : "playing";
   });
 </script>

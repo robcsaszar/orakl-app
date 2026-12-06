@@ -1,10 +1,3 @@
-<!--
-  Control panel for the sky's clouds, shown when the URL carries `?clouds`.
-  It holds `cloudLab`, which the sky draws from while the panel is mounted:
-  the sky's weather, every cloud's build and look, one cloud's size, name and
-  painted shape. Settings stay in this browser between visits; "Save" hands
-  every cloud over as text.
--->
 <script lang="ts">
   import { SKY_PHASES, THEME_LABELS } from "@orakl/shared";
   import type { SkyPhase } from "@orakl/shared";
@@ -77,7 +70,6 @@
     modes = [],
     onmode,
   }: {
-    /** False while the other half of the sky controls is the one open. */
     shown?: boolean;
     open?: boolean;
     modes?: { key: string; label: string }[];
@@ -85,21 +77,17 @@
   } = $props();
 
   const STORE = "orakl-cloud-lab";
-  /** How many times faster than real the preview plays. */
-  /** How many times faster than real the sky may be watched at. */
   const RATES = [
     { key: "1", label: "Real time" },
     { key: "2", label: "2×" },
     { key: "4", label: "4×" },
     { key: "8", label: "8×" },
   ];
-  /** The whole sky has its own tabs, one cloud has its own: no tab is ever a dead end. */
   const SKY_TABS = [
     { key: "sky", label: "Sky" },
     { key: "shape", label: "Shape" },
     { key: "motion", label: "Motion" },
   ];
-  /** The settings the Sky and Motion tabs hold, and the ones of a cloud's own on the Cloud tab. */
   const SKY_KEYS = ["count", "opacity", "speed", "shapes", "baseSeed"] as const;
   const MOTION_KEYS = ["variation", "variationPeriod"] as const;
   const CLOUD_KEYS = ["name", "top", "width", "height", "seed", "rarity", "phases"] as const;
@@ -109,7 +97,6 @@
     { key: "paint", label: "Paint" },
   ];
 
-  /** One number of the cloud model, as a slider in plain words. */
   interface Knob {
     key: keyof CloudModel;
     label: string;
@@ -117,10 +104,8 @@
     min: number;
     max: number;
     step: number;
-    /** Names for the slider's stretches, low to high; shown in place of the number. */
     words?: string[];
   }
-  /** A headline and the knobs under it. */
   interface Group {
     title: string;
     knobs: Knob[];
@@ -191,7 +176,6 @@
   ];
   const KNOBS = [...BUILD, ...LOOK].flatMap((g) => g.knobs);
 
-  /** The word for a value: the range cut into as many stretches as there are words. */
   const wordAt = (words: string[], min: number, max: number) => (v: number) =>
     words[Math.min(words.length - 1, Math.max(0, Math.floor(((v - min) / (max - min)) * words.length)))] ?? "";
 
@@ -201,13 +185,10 @@
   const id = $derived(cloudLab.editing);
   const picked = $derived(clouds.find((c) => c.id === id) ?? null);
   const scoped = $derived<CloudModel>({ ...CLOUD_MODEL, ...S.model, ...(picked ? S.edits[picked.id]?.model : {}) });
-  /** Whose history is shown and undone: the picked cloud's, or the settings every cloud shares. */
   const scope = $derived(picked ? picked.id : ALL_CLOUDS);
   const history = $derived(cloudHistory(scope));
 
-  /** Every template: the code's recipes, with the panel's own added and laid over them. */
   const presets = $derived<Record<string, CloudPreset>>({ ...CLOUD_PRESETS, ...S.templates });
-  // The template the settings match, and failing that the one they sit closest to.
   const template = $derived.by(() => {
     let best = { name: "", distance: Infinity };
     for (const [name, preset] of Object.entries(presets)) {
@@ -220,7 +201,6 @@
   });
   const nameOf = (c: { id: number; name: string }) => (c.name ? `Cloud ${c.id + 1}, ${c.name}` : `Cloud ${c.id + 1}`);
 
-  /** What the panel shows under the cloud list: the settings, or one of the top bar's two tools. */
   let skyTab = $state(openTab("clouds", SKY_TABS, "sky"));
   let cloudTab = $state(openTab("clouds", CLOUD_TABS, "cloud"));
   const tabs = $derived(picked ? CLOUD_TABS : SKY_TABS);
@@ -228,12 +208,8 @@
   $effect(() => {
     skyTabs.clouds = tab;
   });
-  /** The hint for the setting under the pointer or in focus; shown in the bar at the foot of the panel. */
-  /** The model knob in use, which shows its exact number. */
   let activeKnob = $state<string | null>(null);
-  /** Groups folded shut, by title. */
   const folded = skyFolds("clouds");
-  /** A small picture of each template, drawn by the engine once the panel is up. */
   let shots = $state<Record<string, string>>({});
   let savedNote = $state(false);
   let small = $state(false);
@@ -253,9 +229,7 @@
     large: false,
     grab: true,
   });
-  /** Where the slow reshaping stands in its cycle, 0 to 1; read from the sky a few times a second. */
   let reshaping = $state(0);
-  /** The speed the preview plays at when it plays. */
 
   const num = (v: number) => String(+v.toFixed(2));
   const compact = ui.compact;
@@ -265,7 +239,6 @@
   const group = ui.group;
   const confirmCls = ui.confirm;
 
-  /** A tiny live picture of one cloud, redrawn whenever the sky repaints it. */
   function thumb(node: HTMLCanvasElement, cloudId: number) {
     const draw = (painted: number) => {
       const source = cloudStage.painters.get(cloudId)?.canvas;
@@ -280,7 +253,6 @@
     return { destroy: () => void cloudStage.painted.delete(draw) };
   }
 
-  /** Makes a change to a cloud (or to all, by `ALL_CLOUDS`) and writes it into that cloud's history. */
   function change(target: number, label: string, apply: () => void) {
     const before = cloudSnapshot(target);
     apply();
@@ -288,10 +260,8 @@
   }
   const repaint = (which?: number) => tick().then(() => cloudStage.repaint(which));
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
-  /** True while this part is on screen; its clocks and counters rest otherwise. */
   const seen = $derived(shown && open);
 
-  // Load what was kept, take over the sky, and hand it back on the way out.
   onMount(() => {
     const listeners = new AbortController();
     try {
@@ -300,11 +270,11 @@
         cloudLab.settings = { ...structuredClone(CLOUD_SETTINGS), ...kept.settings };
         cloudLab.wind = kept.wind ?? null;
         cloudLab.daySeed = kept.daySeed ?? null;
-        // Paint settings kept by an earlier build of the panel lack some of today's.
+        // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
         if (kept.v === 2) Object.assign(prefs, kept.prefs);
       }
     } catch {
-      // nothing kept, or not readable: the day's clouds
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     }
     loadCloudHistory();
     cloudLab.active = true;
@@ -312,7 +282,6 @@
       label: "Clouds",
       data: cloudData,
       load: loadClouds,
-      // One line of changes for the whole sky, and one for each cloud that has been changed.
       timelines: () =>
         cloudHistoryIds().map((id) => {
           const cloud = clouds.find((c) => c.id === id);
@@ -331,7 +300,6 @@
       reset: startOver,
       extra: cloudExtra,
     };
-    // On a small screen the panel takes the bottom half and the clouds keep the top.
     const narrow = matchMedia("(max-width: 639px)");
     const measure = () => (small = narrow.matches);
     measure();
@@ -344,7 +312,7 @@
     let last = 0;
     let frame = requestAnimationFrame(function loop(t) {
       frame = requestAnimationFrame(loop);
-      // Read every frame so the preview's bar moves as smoothly as the clouds.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       const period = S.variationPeriod * 1000;
       if (seen) reshaping = (cloudStage.clock % period) / period;
       if (last && !document.hidden) {
@@ -400,7 +368,6 @@
     cloudLab.skyShare = small && open ? 0.5 : 1;
   });
 
-  // A cloud that leaves the sky cannot stay picked.
   $effect(() => {
     if (id >= 0 && !picked) cloudLab.editing = -1;
   });
@@ -417,11 +384,9 @@
     repaint(picked?.id);
   }
 
-  /** Whether a knob has its own value here: on one cloud, apart from the whole sky; on the whole sky, apart from the start. */
   const changed = (key: keyof CloudModel) =>
     picked ? S.edits[picked.id]?.model?.[key] !== undefined : S.model[key] !== CLOUD_SETTINGS.model[key];
 
-  /** Puts one knob back: a cloud follows the whole sky again, the whole sky returns to the start. */
   function resetKnob(key: keyof CloudModel, label: string) {
     change(scope, `Reset ${label.toLowerCase()}`, () => {
       if (picked) {
@@ -436,7 +401,6 @@
     repaint(picked?.id);
   }
 
-  /** A design's share of the clouds drawn at the time of day in the sky now, in words. */
   function shareOf(cloudId: number): string {
     const fits = clouds.filter((c) => cloudFits(c, phase));
     const me = fits.find((c) => c.id === cloudId);
@@ -446,7 +410,6 @@
     return share > 0.95 ? "every cloud" : share >= 0.4 ? `${Math.round(share * 100)}% of clouds` : `1 in ${Math.round(1 / share)} clouds`;
   }
 
-  /** Takes the picked cloud's own values for some of its settings away, so it is as the day made it. */
   function resetEdit(keys: (keyof CloudEdit)[], label: string) {
     if (!picked) return;
     const id = picked.id;
@@ -457,7 +420,6 @@
     repaint(id);
   }
 
-  /** Whether the open tab holds anything that is not as it starts. */
   const tabChanged = $derived.by(() => {
     const edit = picked ? S.edits[picked.id] : undefined;
     if (tab === "sky")
@@ -482,7 +444,6 @@
             ? "this cloud's name, how often it shows, place and size"
             : "everything painted on this cloud",
   );
-  /** Resets every setting on the open tab, as one change where the tab has a history. */
   function resetTab() {
     if (tab === "sky") {
       cloudLab.wind = null;
@@ -500,7 +461,7 @@
     repaint(picked?.id);
   }
 
-  // One small picture per template, in still air; made a moment after the panel is up or a template changes, so neither stalls.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   let pictured: Record<string, string> = {};
   $effect(() => {
     const all = Object.entries(presets).map(([name, preset]) => [name, $state.snapshot(preset) as CloudPreset, JSON.stringify(preset)] as const);
@@ -524,10 +485,8 @@
     return () => clearTimeout(picturing);
   });
 
-  /** The name typed for a new template. */
   let templateName = $state("");
   const newName = $derived(templateName.trim().toLowerCase());
-  /** The shape in hand as a template: the picked cloud's, with its width and paint, or the one every cloud shares. */
   function shapeNow(): CloudPreset {
     const model: Partial<CloudModel> = {};
     for (const key of Object.keys(CLOUD_MODEL) as (keyof CloudModel)[]) if (scoped[key] !== CLOUD_MODEL[key]) model[key] = scoped[key];
@@ -540,7 +499,6 @@
       ...(edit.hardness && Object.keys(edit.hardness).length ? { hardness: edit.hardness } : {}),
     };
   }
-  /** Whether the shape in hand is the named template to the letter, paint and all. */
   const sameAs = (name: string) => {
     const preset = presets[name];
     if (!preset) return false;
@@ -551,13 +509,11 @@
       JSON.stringify(now.hardness ?? {}) === JSON.stringify(preset.hardness ?? {})
     );
   };
-  /** Keeps the shape in hand as a template of that name: a new one, or in place of the one that has it. */
   function saveTemplate(name: string) {
     if (!name) return;
     S.templates = { ...S.templates, [name]: shapeNow() };
     templateName = "";
   }
-  /** Takes a template of the panel's away: one of its own goes, a recipe of the code's is as the code has it again. */
   function dropTemplate(name: string) {
     const { [name]: _gone, ...rest } = S.templates;
     S.templates = rest;
@@ -569,9 +525,9 @@
     change(scope, `Used the ${name} template`, () => {
       if (picked) {
         const edit = cloudEdit(picked.id);
-        // The whole template, not a mix of it and the model every cloud shares.
+        // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
         edit.model = templateOver(preset, S.model);
-        // A template made from a painted cloud brings its paint; one without leaves the cloud's paint alone.
+        // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
         if (preset.paint) {
           edit.paint = structuredClone($state.snapshot(preset.paint));
           edit.hardness = structuredClone($state.snapshot(preset.hardness ?? {}));
@@ -580,7 +536,7 @@
       } else S.model = { ...preset.model };
     });
     if (!picked) {
-      // A template for all clouds overrides what single clouds had set for themselves.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       for (const c of clouds) {
         change(c.id, `Used the ${name} template`, () => {
           const edit = S.edits[c.id];
@@ -592,7 +548,7 @@
     repaint();
   }
 
-  /** A new width, with the cloud's centre held: drift is measured in the cloud's own width. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   async function setWidth(target: number, width: number) {
     const r = cloudStage.els.get(target)?.getBoundingClientRect();
     cloudEdit(target).width = width;
@@ -625,7 +581,6 @@
     cloudLab.editing = -1;
   }
 
-  /** Rolls a different cloud from the same settings. */
   function newCloud() {
     if (!picked) return;
     change(picked.id, "Rolled a new cloud", () => {
@@ -643,7 +598,6 @@
 
   const randomName = () => rename(CLOUD_NAMES[Math.floor(Math.random() * CLOUD_NAMES.length)] ?? "");
 
-  /** Adds a second cloud just like the picked one, and picks it. */
   async function copyAsNew() {
     if (!picked) return;
     const { top: _top, ...look } = $state.snapshot(S.edits[picked.id] ?? {}) as CloudEdit;
@@ -659,14 +613,12 @@
     pick(made.id);
   }
 
-  /** One step back or forward in the history. */
   function step(by: -1 | 1) {
     if (by < 0) undoCloud(scope);
     else redoCloud(scope);
     repaint();
   }
 
-  // Everything, as text: the sky's settings, the build every cloud shares, and each cloud.
   function cloudData() {
     void clock;
     return {
@@ -705,7 +657,6 @@
     };
   }
 
-  /** Puts saved clouds in place of the ones in the sky. */
   function loadClouds(data: {
     sky?: Partial<CloudSettings> & { wind?: number | null; daySeed?: number | null };
     model?: Partial<CloudModel>;
@@ -744,7 +695,7 @@
         ...structuredClone(CLOUD_SETTINGS),
         ...sky,
         model: shared,
-        // A saved sky with no templates of its own leaves the ones here alone.
+        // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
         templates: data.templates ?? $state.snapshot(S.templates),
         edits,
         count: ids.length,
@@ -758,7 +709,7 @@
   }
 
   function startOver() {
-    // The templates are not the sky's clouds: they stay.
+    // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     cloudLab.settings = { ...structuredClone(CLOUD_SETTINGS), templates: $state.snapshot(S.templates) };
     cloudLab.wind = null;
     cloudLab.daySeed = null;
@@ -779,12 +730,11 @@
     step(e.shiftKey ? 1 : -1);
   }
 
-  // Grabbing: the topmost cloud with paint under the pointer follows it, along its path and up and down.
   let drag: { id: number; x: number; y: number; p: number; top: number; travel: number; dir: number; moved: boolean; before: string } | null = null;
 
   function cloudAt(x: number, y: number): number {
     for (const c of [...cloudStage.clouds].reverse()) {
-      // Only a design that can be seen is grabbed, not a second showing of one.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       if ((id >= 0 && c.id !== id) || c.id >= CLOUD_COPY || !cloudStage.live.has(c.id)) continue;
       const el = cloudStage.els.get(c.id);
       const painter = cloudStage.painters.get(c.id);
@@ -839,7 +789,6 @@
 <svelte:window onkeydown={onKey} />
 
 {#snippet pill(o: { key: string; label: string })}{o.label}{/snippet}
-<!-- On the save page, under the start-over buttons. -->
 {#snippet cloudExtra()}
   <section class={group} aria-label="How hard the device works">
     <h3 class={heading}>How hard the device works</h3>
@@ -879,7 +828,6 @@
 {#snippet action(label: string, onclick: () => void, disabled = false)}
   <Button variant={disabled ? "disabled" : "outline"} intent="compact" radius="rounded" class={compact} {disabled} {onclick}>{label}</Button>
 {/snippet}
-<!-- A button that asks first; it holds its place, dim and still, while it has nothing to do. -->
 {#snippet ask(label: string, question: string, onConfirm: () => void, live: boolean, hint: string, usage: IconUsage, confirmUsage: IconUsage, mark: RoleName = "confirm")}
   <span class="flex transition-opacity duration-150 motion-reduce:transition-none {live ? '' : 'pointer-events-none opacity-40'}" inert={!live} use:hinted={hint}>
     <ConfirmButton {label} confirmLabel={question} confirmVariant="danger" variant="outline" revealDelay={0} duration={4000} {onConfirm} class={confirmCls}>
@@ -956,7 +904,7 @@
 {/snippet}
 
 {#if prefs.grab && open && shown}
-  <!-- Sits over the sky so clouds can be grabbed; the hand tool in the top bar turns it off to use the page. -->
+  <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
   <div
     class="fixed inset-x-0 top-0 z-40 cursor-grab touch-none active:cursor-grabbing"
     style={`height: ${small ? 50 : 100}%;`}
@@ -1324,7 +1272,7 @@
                     </span>
                   {/snippet}
                 </SegmentedPicker>
-                <!-- Always there, so the tiles above and the settings below hold their place. -->
+                <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
                 <div class="flex items-end gap-1" use:hinted={`Keeps the shape ${picked ? "of this cloud, with its width and paint," : "every cloud shares"} as a new template. Give it a name no template has.`}>
                   <Input id="cloud-template-name" name="cloud-template-name" size="sm" class="px-3 py-2" label="New template" placeholder="a name" bind:value={templateName} />
                   {@render action("Save as new", () => saveTemplate(newName), !newName || !!presets[newName])}

@@ -20,8 +20,6 @@ import { percent } from "@orakl/shared";
   const s = getSoloSession();
   const claimed = $derived(page.url.searchParams.get("claimed") === "1");
 
-  // Board metadata: label, the metric column header, and how to render the
-  // metric for a row. Keeps the table generic across all five boards.
   const BOARDS = [
     { id: "score", label: "Scores", icon: "" },
     { id: "streak", label: "Streaks", icon: "flame" },
@@ -77,7 +75,7 @@ import { percent } from "@orakl/shared";
   }
 
   onMount(() => {
-    // The run was just linked server-side; drop the stale persisted copy.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     if (claimed) s.clearPersisted();
   });
 
@@ -144,7 +142,7 @@ import { percent } from "@orakl/shared";
     goto(buildUrl({ season: { seasonId, opening } }));
   }
 
-  // Carry the active filters so the shared card's rank matches what's on screen.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const shareUrl = $derived.by(() => {
     const sp = new URLSearchParams({ board: data.board, scope: data.scope });
     if (data.difficulty) sp.set("difficulty", data.difficulty);
@@ -199,7 +197,6 @@ import { percent } from "@orakl/shared";
     />
   {/if}
 
-  <!-- Your standing: shown when ranked, with percentile (LB-4 / LB-13). -->
   {#if !s.isGuest && data.userRank}
     <Card padding="md" class="flex flex-row flex-wrap items-center justify-between gap-2 text-sm">
       <span class="text-foreground-darker">
@@ -221,7 +218,6 @@ import { percent } from "@orakl/shared";
   {/if}
 
   <div class="flex flex-col gap-3">
-    <!-- Board -->
     <SegmentedPicker
       variant="pill"
       label="Leaderboard type"
@@ -236,7 +232,6 @@ import { percent } from "@orakl/shared";
       {/snippet}
     </SegmentedPicker>
 
-    <!-- Scope + difficulty + category -->
     <div class="flex flex-wrap items-center gap-3">
       <SegmentedPicker
         variant="pill"

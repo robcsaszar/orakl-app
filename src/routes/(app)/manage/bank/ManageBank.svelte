@@ -25,7 +25,6 @@
 
   const PAGE_SIZE = 25;
 
-  /** Stored types the edit form can rewrite, with their labels. */
   const EDITABLE_TYPES: Record<string, string> = {
     text_choice: "Multiple choice",
     true_false: "True/false",
@@ -41,19 +40,14 @@
     categories,
   }: {
     initial: BankQuestionRow[];
-    /** Whether a page beyond this one exists. */
     initialHasMore: boolean;
-    /** 1-indexed page the server loaded, from ?page=. */
     page: number;
-    /** Search term the server loaded with; empty for none. */
     q: string;
-    /** Category name the server filtered to; empty for all. */
     category: string;
-    /** Category names offered by the filter. */
     categories: string[];
   } = $props();
 
-  // Writable derived: a save patches its row locally; a load resets it.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let rows = $derived<BankQuestionRow[]>(initial);
 
   function typeLabel(type: string): string {
@@ -74,7 +68,6 @@
       .join(" · ");
   }
 
-  /** Moves to the given filters through the URL; a filter change returns to page 1. */
   function navigate(next: Partial<{ page: number; q: string; category: string }>) {
     const nextQ = next.q ?? q;
     const nextCategory = next.category ?? category;
@@ -91,9 +84,7 @@
   // svelte-ignore state_referenced_locally
   let searchTerm = $state(q);
   let searchDebounce: ReturnType<typeof setTimeout> | undefined;
-  // The q this component last navigated with. A load that echoes it back must
-  // not overwrite what has been typed since; only an outside change (Clear,
-  // back/forward) resyncs the box.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   // svelte-ignore state_referenced_locally
   let lastSentQ = q;
 
@@ -104,7 +95,7 @@
     }
   });
 
-  // A debounce still pending at teardown must not navigate the next page.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   $effect(() => () => clearTimeout(searchDebounce));
 
   function onSearchInput() {
@@ -143,7 +134,6 @@
     }
   }
 
-  /** Saves the form's payload and patches the edited row in place. */
   async function saveQuestion(payload: Record<string, unknown>): Promise<boolean> {
     const id = editing?.id;
     if (!id) return false;
@@ -182,7 +172,6 @@
 
   const deleting = new Set<string>();
 
-  /** Deletes the question for good and drops its row. */
   async function deleteQuestion(row: BankQuestionRow) {
     if (deleting.has(row.id)) return;
     deleting.add(row.id);

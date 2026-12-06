@@ -1,11 +1,3 @@
-<!--
-  The birds half of the sky controls, shown when the URL carries `?birds`.
-  Takes the flocks' tables over from the code while it is mounted (`birdLab`)
-  and drives the mounted sky (`current.runner`): send a flock by hand, see
-  what is up and what the schedule sends next, and change every number of the
-  schedule, the flight and the look per time of day. Everything is kept in
-  this browser, with an undo history, and is saved as text with the clouds.
--->
 <script lang="ts">
   import { SKY_PHASES, THEME_LABELS } from "@orakl/shared";
   import type { SkyPhase } from "@orakl/shared";
@@ -40,7 +32,6 @@
     modes = [],
     onmode,
   }: {
-    /** False while the other half of the sky controls is the one open. */
     shown?: boolean;
     open?: boolean;
     modes?: { key: string; label: string }[];
@@ -48,9 +39,7 @@
   } = $props();
 
   const STORE = "orakl-bird-lab";
-  /** The kinds of flock, in plain words. */
   const KIND: Record<EventKind, string> = { skein: "Geese", murmuration: "Starlings", soar: "Gulls", raptor: "Hawk" };
-  /** The engine's own word for a kind, shown small beside the plain one where the two differ. */
   const ENGINE: Record<EventKind, string> = { skein: "skein", murmuration: "murmuration", soar: "", raptor: "raptor" };
   const KINDS = (Object.keys(KIND) as EventKind[]).map((key) => ({ key, label: KIND[key], sub: ENGINE[key] }));
   const TABS = [
@@ -70,12 +59,10 @@
   $effect(() => {
     skyTabs.birds = tab;
   });
-  /** What "Send" sends, and how the sky runs; kept between visits. */
   const stage = $state({
     kind: "skein" as EventKind,
     count: 21,
     depth: 60,
-    /** "roll" lets the time of day pick, "none" sends it plain, else that one twist. */
     twist: "roll" as "roll" | "none" | ModifierId,
     keep: false,
     tags: false,
@@ -94,7 +81,6 @@
   const scenario = $derived(S.scenarios[phase]);
   const when = $derived(THEME_LABELS[phase].toLowerCase());
   const twistsFor = (kind: EventKind) => MODIFIERS.filter((m) => m.kind === kind);
-  /** The times of day a twist comes at, as a sentence. */
   function twistTimes(m: (typeof MODIFIERS)[number]): string {
     const at = SKY_PHASES.filter((p) => (m.weights[p] ?? 0) > 0).map((p) => THEME_LABELS[p].toLowerCase());
     if (at.length === 0) return "It comes at no time of day.";
@@ -124,7 +110,6 @@
   const changed = (path: (string | number)[]) => JSON.stringify(birdValue(S, path)) !== JSON.stringify(birdValue(DEFAULTS, path));
   const reset = (path: (string | number)[], label: string) => setBirdValue(path, `Reset ${label.toLowerCase()}`, structuredClone(birdValue(DEFAULTS, path) ?? 1));
 
-  /** Sets one end of a [low, high] pair and moves the other end along when they would cross. */
   function setEnd(path: (string | number)[], end: 0 | 1, label: string, value: number, fallback: [number, number]) {
     const pair = [...((birdValue(S, path) as [number, number] | undefined) ?? fallback)] as [number, number];
     pair[end] = value;
@@ -132,7 +117,6 @@
     setBirdValue(path, label, pair);
   }
 
-  /** The settings each tab holds, as paths; the stage holds none. */
   const tabPaths = $derived<Record<string, (string | number)[][]>>({
     schedule: [["scenarios", phase, "perHour"], ["scenarios", phase, "days"], ["scenarios", phase, "first"], ["scenarios", phase, "events"]],
     flight: [["scenarios", phase, "tune"], ["limits"], ["seasons"], ["twistShare"], ["twoTwists"], ["twists"]],
@@ -140,7 +124,6 @@
   });
   const tabName = $derived(TABS.find((t) => t.key === tab)?.label.toLowerCase() ?? "");
   const tabChanged = $derived((tabPaths[tab] ?? []).some((path) => changed(path)));
-  /** Resets every setting on the open tab, as one change. */
   function resetTab() {
     for (const path of tabPaths[tab] ?? [])
       if (changed(path)) setBirdValue(path, `Reset all: ${tabName}`, structuredClone(birdValue(DEFAULTS, path)));
@@ -149,7 +132,6 @@
   const setPhase = (p: SkyPhase) => showSky(p);
 
   let sentAt = 0;
-  /** A kind's own bounds: how many birds, how far. */
   const limitOf = (kind: EventKind) => S.limits[kind] ?? RANGES[kind];
 
   function send() {
@@ -183,7 +165,7 @@
     const now = $state.snapshot(scenario);
     setBirdValue(["scenarios", phase], `${THEME_LABELS[phase]}: added ${KIND[kind].toLowerCase()}`, {
       ...now,
-      // A time of day with no flocks yet takes noon's rate, so the first kind comes at all.
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       ...(now.perHour <= 0 ? { perHour: DEFAULTS.scenarios.noon.perHour, first: DEFAULTS.scenarios.noon.first } : {}),
       events: [...now.events, spec],
     });
@@ -199,7 +181,6 @@
     );
   }
 
-  /** A flock's name in plain words, with its twists. */
   const nameOf = (e: { kind: EventKind; label: string }) => KIND[e.kind] + (e.label.includes(" · ") ? `, ${e.label.split(" · ")[1]}` : "");
 
   function step(by: -1 | 1) {
@@ -218,7 +199,6 @@
     birdHistory.clearAll();
   }
 
-  /** Copies what is in the sky at this moment, with the day's seed. */
   async function copyMoment() {
     const text = JSON.stringify(await current.runner?.snapshot(), null, 2);
     try {
@@ -244,10 +224,9 @@
 
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** How often the sky's numbers are asked for, ms: for the lists, and for name tags that follow the flocks. */
   const LISTS_EVERY = 250;
   const TAGS_EVERY = 50;
-  /** The numbers are read only while someone can see them, or a flock is being kept coming. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const watching = $derived((shown && open) || stage.keep);
   const tagged = $derived(stage.tags && shown && open);
 
@@ -259,7 +238,6 @@
     stats = { events: s.events, birds: s.birds, drawn: s.drawn, ms: s.ms };
   }
 
-  // Name tags follow the flocks, so they read every frame while they show.
   $effect(() => {
     if (!tagged) return;
     let frame = requestAnimationFrame(function tick() {
@@ -269,7 +247,6 @@
     return () => cancelAnimationFrame(frame);
   });
 
-  // Load what was kept, take over the flocks, and hand them back on the way out.
   onMount(() => {
     try {
       const kept = JSON.parse(localStorage.getItem(STORE) ?? "null");
@@ -278,7 +255,6 @@
         Object.assign(stage, kept.stage);
       }
     } catch {
-      // nothing kept, or not readable: the code's own flocks
     }
     birdHistory.load();
     birdLab.active = true;
@@ -299,7 +275,6 @@
     const timer = setInterval(() => {
       if (!watching) return;
       read();
-      // An empty sky with "keep one coming" on gets the staged flock again.
       if (stage.keep && !paused && live.length === 0 && Date.now() - sentAt > 1500) {
         if (sent) again();
         else send();
@@ -322,7 +297,7 @@
     };
   });
 
-  // The sky's own switches follow the panel's, also on a sky that mounts later.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   $effect(() => {
     const r = current.runner;
     if (!r) return;
@@ -346,7 +321,6 @@
 <svelte:window onkeydown={onKey} />
 
 {#snippet pill(o: { key: string; label: string })}{o.label}{/snippet}
-<!-- On the save page, under the start-over buttons. -->
 {#snippet birdExtra()}
   <section class={group} aria-label="This moment">
     <h3 class={heading}>This moment</h3>
@@ -386,7 +360,6 @@
     </Button>
   </h3>
 {/snippet}
-<!-- One number of the settings as a slider. -->
 {#snippet knob(path: (string | number)[], label: string, hint: string, o: { min: number; max: number; step?: number; format?: (v: number) => string; note?: string })}
   <div use:hinted={hint} role="group" aria-label={label} ondblclick={() => changed(path) && reset(path, label)}>
     <Slider
@@ -405,7 +378,6 @@
     </Slider>
   </div>
 {/snippet}
-<!-- The two ends of a [low, high] range as two sliders. -->
 {#snippet range(path: (string | number)[], labels: [string, string], hint: string, o: { min: number; max: number; step?: number; format?: (v: number) => string; fallback?: [number, number] })}
   {@const pair = (birdValue(S, path) as [number, number] | undefined) ?? o.fallback ?? [o.min, o.max]}
   {@const start = (birdValue(DEFAULTS, path) as [number, number] | undefined) ?? o.fallback ?? [o.min, o.max]}
@@ -432,7 +404,6 @@
 {/snippet}
 {#snippet colour(path: (string | number)[], label: string, hint: string)}
   <div class="relative" use:hinted={hint}>
-    <!-- At the end of the label's line. -->
     <span class="absolute right-0 top-0"><SkyReset {label} changed={changed(path)} onclick={() => reset(path, label)} /></span>
     <Input
       id="bird-{path.join('-')}"
@@ -448,7 +419,6 @@
 {/snippet}
 
 {#if stage.tags && open && shown}
-  <!-- A name under each flock in the sky. -->
   <div class="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
     {#each live as e (e.id)}
       <span
@@ -575,7 +545,7 @@
                       <option value={m.id}>{m.label}</option>
                     {/each}
                   </Select>
-                  <!-- Two lines always, so the buttons below hold their place. -->
+                  <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
                   <p class="{hintCls} mt-1.5 line-clamp-2 min-h-[2lh]">
                     {stage.twist === "roll"
                       ? "The time of day decides: most flocks come plain, some with a twist."
@@ -633,7 +603,6 @@
                   <p class={hintCls}>Which kinds come at {when}, and each one's share of the flocks. How large a kind's flocks are and how far they fly is set once for all day, on the Flight tab.</p>
                 {/if}
                 {#each scenario.events as e, i (i)}
-                  <!-- One row a kind: its share, and the way out at the row's end. -->
                   <div class="flex items-center gap-1">
                     <div class="min-w-0 flex-1">
                       {@render knob(["scenarios", phase, "events", i, "weight"], KIND[e.kind], `How many of the flocks at this time of day are ${KIND[e.kind].toLowerCase()}, next to the other kinds. At never it does not come.`, {

@@ -20,13 +20,12 @@ import { findPlayer } from "@orakl/shared";
 
   const session = getQuizSession();
   const isCurator = $derived(session.isCurator);
-  // qrcode takes hex only; this is the background token's hex twin.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const QR_DARK = "#0d0c16";
 
   const isInviteOnly = $derived(session.lobbyAccessMode === "invite-only");
   const maxPlayers = $derived(session.lobbyMaxPlayers);
-  // Seats the join cap counts (game-store joinPlayer): active or pending
-  // heroes, the curator's own row exempt.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const seatCount = $derived(
     session.players.filter(
       (p) => (p.status === "active" || p.status === "pending") && p.role !== "observer" && !p.isCurator,
@@ -34,16 +33,11 @@ import { findPlayer } from "@orakl/shared";
   );
 
   const me = $derived(findPlayer(session.players, session.playerId));
-  // The sky's gulls, if any are up, gather as the lobby fills.
   $effect(() => {
     skyCue({ type: "lobby", players: Math.max(1, seatCount + 1) });
   });
   const soloNpc = $derived(getNpcForLobby(session.lobbyCode || session.playerId || ""));
-  // A non-participating curator ("NPC") isn't a peer the way a regular
-  // observer is — hidden from everyone else's roster, not just absent from
-  // scoring. Only the curator's own view (isCurator branch above) shows
-  // their Host/Observer row.
-  // Pending join requests are the curator's to vet, so a player sees admitted peers only.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const others = $derived(
     session.players.filter(
       (p) =>
@@ -52,15 +46,12 @@ import { findPlayer } from "@orakl/shared";
         !(p.isCurator && p.role === "observer"),
     ),
   );
-  // Curator's own roster shows every other player, pending approvals aside —
-  // no hiding a non-participating curator observer from themselves.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const curatorOthers = $derived(
     session.players.filter((p) => p.id !== session.playerId && p.status !== "pending"),
   );
 
-  // ── Curator-only: lobby code / join link / QR (ADR 0019 route unification) ──
-  // `location` is a browser global — this derived also runs during SSR, so
-  // guard it (matches the origin-less empty string until hydration).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const joinUrl = $derived(
     session.lobbyCode && typeof window !== "undefined"
       ? `${window.location.origin}/join?code=${encodeURIComponent(session.lobbyCode)}`
@@ -143,9 +134,7 @@ import { findPlayer } from "@orakl/shared";
       ...(config.difficulty ? { difficulty: config.difficulty } : {}),
       undoEnabled: !!config.undoEnabled,
     });
-    // Safety net: game:start (phase-effect navigation) or game:error should
-    // arrive well within this window; if neither does, don't strand the
-    // curator on a spinning button.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     if (startTimer) clearTimeout(startTimer);
     startTimer = setTimeout(() => {
       if (!session.isStarting) return;
@@ -161,7 +150,6 @@ import { findPlayer } from "@orakl/shared";
     };
   });
 
-  // ── Curator-only: persist an inline rename (LobbyRoster owns the edit UI state) ──
   async function saveNickname(playerId: string, nickname: string) {
     try {
       const res = await fetch("/api/lobby/player", {
@@ -178,8 +166,7 @@ import { findPlayer } from "@orakl/shared";
     }
   }
 
-  // Lobby liveness is resolved server-side by the layout load (redirects to /join
-  // when the lobby is gone) and by the lobby:ended frame — no client probe needed.
+  // WHY: docs/adr/0044-route-and-page-rules.md
 
   let disconnectToastId: string | number | undefined;
 
@@ -213,8 +200,7 @@ import { findPlayer } from "@orakl/shared";
 <svelte:head><title>Lobby — Orakl</title></svelte:head>
 
 {#if isCurator}
-  <!-- Curator lobby management (ADR 0019 route unification) — same route as
-       any player's waiting room, plus hosting controls. -->
+  <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
   <div class="flex flex-col gap-1">
   <p class="text-base font-semibold text-foreground-darker">Hosting</p>
   {#if session.quizName}
@@ -338,7 +324,6 @@ import { findPlayer } from "@orakl/shared";
     </Button>
   </div>
 {:else}
-  <!-- Header info -->
   <div class="flex flex-col gap-1">
     <p class="text-base font-semibold text-foreground-darker">Joined</p>
     {#if session.quizName}
@@ -383,7 +368,6 @@ import { findPlayer } from "@orakl/shared";
 
   <IdentityCard />
 
-  <!-- Players list -->
   <div class="flex flex-col gap-2">
     <LobbyRoster curator={false} {session} {me} {others} {soloNpc} />
   </div>

@@ -11,7 +11,6 @@
   const session = new QuizSession();
   setQuizSession(session);
 
-  // An active lobby (detected on load or via the status stream) advances to setup.
   $effect(() => {
     if (session.phase !== null) {
       const code = session.lobbyCode ? `?code=${encodeURIComponent(session.lobbyCode)}` : "";
@@ -23,8 +22,7 @@
     session.initCodeEntry();
     if (data.lobbyEnded) {
       toast.info("That lobby has ended.");
-      // Said once: a refresh must not repeat it. Deferred past the router's
-      // start-up, which completes right after the first mount.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       setTimeout(() => replaceState("/join", page.state), 0);
     }
   });

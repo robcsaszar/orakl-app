@@ -32,9 +32,7 @@ import { formatEur, hasPower, hasRole } from "@orakl/shared";
 
   let selectedTab: string = $derived(data.tab);
 
-  // Shallow: the URL carries the tab for reload and deep links, but no load
-  // reruns — a rerun would replay the one-shot ?claimed / ?verified toasts and
-  // hit the server on every click. Scroll and focus stay where they are.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function selectTab(key: string) {
     selectedTab = key;
     const url = new URL(page.url);
@@ -42,9 +40,7 @@ import { formatEur, hasPower, hasRole } from "@orakl/shared";
     replaceState(url, page.state);
   }
 
-  // The card names only what the viewer can actually reach, heading included.
-  // With neither feature on it has nothing left to say, so it does not render
-  // — a trial starts from the home page.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const ledger = $derived.by(() => {
     const history = data.uiFlags.PLAYER_HISTORY === true;
     const boards = data.uiFlags.SOLO_LEADERBOARDS === true;
@@ -67,18 +63,15 @@ import { formatEur, hasPower, hasRole } from "@orakl/shared";
     return null;
   });
 
-  // Build-level SKY flag (map #859, decision 5): ThemePicker is this feature's
-  // only consumer, so it rides the same dynamic boundary out of the bundle.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const themePicker = __FEATURE_SKY__ ? import("./ThemePicker.svelte") : null;
 
   const isAdmin = $derived(hasRole(data.user.role, "admin"));
-  // Gated on the role and the power: the page requires both, so a link shown
-  // on either alone would end in a 403 (#860).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const canManageFlags = $derived(
     isAdmin && hasPower(data.user, "can-manage-features"),
   );
-  // Both Mimic entry points below ask exactly what `/mimic/+layout.server.ts`
-  // asks, so neither renders a link that 404s.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const canAccessMimic = $derived(hasPower(data.user, "can-access-mimic"));
   const canManageCategories = $derived(
     hasPower(data.user, "can-manage-categories"),
@@ -86,7 +79,7 @@ import { formatEur, hasPower, hasRole } from "@orakl/shared";
   const canManageAvatars = $derived(
     hasPower(data.user, "can-manage-avatars"),
   );
-  // The icon admin answers to the admin role and the Power, both.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const canManageIcons = $derived(
     isAdmin && hasPower(data.user, "can-manage-icons"),
   );
@@ -99,9 +92,7 @@ import { formatEur, hasPower, hasRole } from "@orakl/shared";
   const canApplyForCuration = $derived(
     hasPower(data.user, "can-apply-for-curation"),
   );
-  // Most of this section is not admin-only — the delegated pages live under
-  // `/manage` and answer to a power, so a holder who is not an admin still has
-  // somewhere to go. Each button below gates on exactly what its page gates on.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const hasManagementArea = $derived(
     isAdmin ||
       canManageCategories ||
@@ -112,8 +103,7 @@ import { formatEur, hasPower, hasRole } from "@orakl/shared";
       canAccessMimic,
   );
 
-  // Writable derived: optimistic set on submit; resets to server truth on
-  // invalidation.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let isPending = $derived(!!data.pendingRequest);
   let requesting = $state(false);
   let requestError = $state("");
@@ -124,8 +114,6 @@ import { formatEur, hasPower, hasRole } from "@orakl/shared";
     return `My VAT (21%) ${formatEur(split.vat)} · Polar fee ${formatEur(split.fee)} · Orakl ${formatEur(split.net)}`;
   }
 
-  /** The subscribed card's split: the last order when Polar returned one,
-   *  else the estimate for that product, each said so. */
   function paidLine(product: "monthly" | "lifetime") {
     const exact = data.breakdown.exact;
     return exact
@@ -627,7 +615,7 @@ import { formatEur, hasPower, hasRole } from "@orakl/shared";
             <ThemePicker currentMode={data.theme.mode} />
           </Card>
         {:catch}
-          <!-- Chunk failed: no Appearance card rather than an uncaught rejection. -->
+          <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
         {/await}
       {/if}
 

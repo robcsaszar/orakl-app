@@ -1,6 +1,5 @@
 <script lang="ts">
   interface Props {
-    /** Values in chronological order (oldest → newest). */
     values: number[];
     min?: number;
     max?: number;
@@ -24,7 +23,6 @@
     values.map((v, i) => `${(PAD + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(" "),
   );
 
-  // Closed area under the line for a subtle fill.
   const area = $derived(
     values.length > 1
       ? `${PAD},${H - PAD} ${line} ${(W - PAD).toFixed(1)},${H - PAD}`

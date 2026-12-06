@@ -31,7 +31,6 @@ import { percent } from "@orakl/shared";
 
   const showBadges = $derived(data.uiFlags.BADGE_DISPLAY === true);
 
-  // Per-category accuracy, same shape as live solo results.
   const categoryStats = $derived(
     data.categoryStats
       .map((cat) => ({
@@ -41,8 +40,6 @@ import { percent } from "@orakl/shared";
       .sort((a, b) => b.accuracy - a.accuracy),
   );
 
-  // Playful takeaways, same as live solo results: weakest category (only
-  // meaningful across 2+), and the question with the longest deliberation.
   const weakest = $derived.by(() => {
     if (categoryStats.length < 2) return null;
     return categoryStats.reduce((a, b) => (b.accuracy < a.accuracy ? b : a));

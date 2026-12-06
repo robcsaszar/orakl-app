@@ -30,36 +30,28 @@ import { percent } from "@orakl/shared";
   import { MediaQuery } from "svelte/reactivity";
   import Icon from '@/lib/components/ui/Icon.svelte';
 
-  // Build-level PLAYER_EMOTES flag (map #859, decision 5): the import() sits
-  // inside the guard, so with __FEATURE_PLAYER_EMOTES__ false the gesture
-  // layer never enters the bundle.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const emoteLayer = __FEATURE_PLAYER_EMOTES__
     ? import("$lib/components/quiz/EmoteReactionLayer.svelte")
     : null;
 
-  // Optional: the Mimic Mode demo (/mimic/quiz/play) renders this page with no
-  // SSR load data, so default to an empty seed.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let { data }: { data?: import("./$types").PageData } = $props();
 
   const session = getQuizSession();
-  /** Touch screens: the emote hint names the touch gestures. */
   const coarsePointer = new MediaQuery("(pointer: coarse)");
   const uiFlags = $derived(
     (page.data as { uiFlags?: { QUESTION_RATING?: boolean } }).uiFlags ?? {},
   );
 
   onMount(() => {
-    // SSR seed: on a fresh refresh/deep-link the store is empty, so replay the
-    // server-captured state messages to paint the question immediately. Skip
-    // when a question is already present (forward nav populated it via the socket);
-    // the layout's reconnect path still runs and reconciles idempotently.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     const msgs = data?.stateMessages;
     if (msgs?.length && !session.currentQuestion) {
       session.applyStateMessages(msgs as unknown as Record<string, unknown>[]);
     }
   });
 
-  // ── question-UI derived (folded into QuizSession — ADR 0010) ──
   const currentQuestion = $derived(session.currentQuestion);
   const timeRemaining = $derived(session.timeRemaining);
   const correctAnswerId = $derived(session.correctAnswerId);
@@ -78,7 +70,6 @@ import { percent } from "@orakl/shared";
         ? "low"
         : "counting",
   );
-  // The sky hears the reveal: a murmuration, if one is up, lifts or jinks.
   $effect(() => {
     if (timerState === "correct") skyCue({ type: "reveal", correct: true });
     else if (timerState === "incorrect" || timerState === "timeout") {
@@ -115,7 +106,7 @@ import { percent } from "@orakl/shared";
     return result;
   });
 
-  // Nobody picked the correct answer — flag the wrong answers instead of a blank screen.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const allIncorrect = $derived.by(() => {
     const entries = Object.values(session.playerAnswers);
     if (entries.length === 0 || !correctAnswerId) return false;
@@ -145,15 +136,11 @@ import { percent } from "@orakl/shared";
     return result;
   }
 
-  // IdentityPill layout is being prototyped: the mimic dev toolbar seeds
-  // `?pill=1|2|3` so all three can be compared side by side. Real play has no
-  // such param, so it always resolves to the default (1).
   const pillVariant = $derived<1 | 2 | 3>(
     Math.min(3, Math.max(1, parseInt(page.url.searchParams.get("pill") ?? "1", 10))) as 1 | 2 | 3,
   );
 
-  // Only an answered player may react: the server refuses a timed-out one,
-  // even at the reveal.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const canEmote = $derived(
     session.answered &&
       !session.isObserver &&
@@ -168,7 +155,6 @@ import { percent } from "@orakl/shared";
 
   let revealRoot = $state<HTMLDivElement | null>(null);
 
-  // The thumbs leave on a "disabled" ack; focus on one moves to the reveal.
   $effect.pre(() => {
     if (session.canRate) return;
     const active = document.activeElement;
@@ -186,7 +172,7 @@ import { percent } from "@orakl/shared";
     if (session.answered || session.isObserver || correctAnswerId) return;
 
     const key = e.key;
-    if (session.questionType === "image_matching") return; // handled inside ImageMatchingGrid
+    if (session.questionType === "image_matching") return;
     if (session.questionType === "true_false") {
       if (key === "t" || key === "T") {
         const a = session.answers.find((a) => isTrueAnswerText(a.text));
@@ -356,8 +342,7 @@ import { percent } from "@orakl/shared";
   {/snippet}
 
   {#if emoteLayer}
-    <!-- Pending branch renders the answers bare, so SSR HTML carries the full
-         answer UI and only the emote gesture wrapper arrives with the chunk. -->
+    <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
     {#await emoteLayer}
       {@render bareAnswers()}
     {:then { default: EmoteReactionLayer }}
@@ -376,8 +361,7 @@ import { percent } from "@orakl/shared";
         {/snippet}
       </EmoteReactionLayer>
     {:catch}
-      <!-- Chunk failed (offline, stale immutable URL after a deploy): the
-           answers must survive losing the emote layer. -->
+      <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
       {@render bareAnswers()}
     {/await}
   {:else}
@@ -412,7 +396,7 @@ import { percent } from "@orakl/shared";
   {/if}
 
   {#snippet nextQuestionRing(padded: boolean)}
-    <!-- Hidden, not removed, during an intermission so the page keeps its height under the rest overlay. -->
+    <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
     <div
       class="flex flex-col items-center gap-2"
       class:py-4={padded}

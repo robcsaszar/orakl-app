@@ -6,8 +6,7 @@
 
   let { data }: { data: PageData } = $props();
 
-  // Keyed by FlagTier, so a new tier is a type error here rather than a group
-  // of flags silently missing from a page that claims to list every flag.
+  // WHY: docs/adr/0031-feature-flag-rules.md
   const TIERS: Record<FlagTier, { title: string; hint: string }> = {
     db: {
       title: "Global",

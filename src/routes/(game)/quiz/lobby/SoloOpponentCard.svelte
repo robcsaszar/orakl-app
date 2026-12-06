@@ -4,7 +4,6 @@
   import Badge from "$lib/components/ui/Badge.svelte";
   import type { Npc } from "@/lib/npcs.js";
 
-  /** One chunk per portrait, fetched when its card renders. */
   const portraits = import.meta.glob<string>("@/assets/icons/npcs/*.svg", {
     query: "?raw",
     import: "default",
@@ -12,8 +11,6 @@
 
   let { npc }: { npc: Npc } = $props();
 
-  // The owner's drafts ride in layout data; outside a SvelteKit page (tests,
-  // isolated renders) there is no page state to read.
   function draftFor(id: string): string | undefined {
     try {
       return page.data?.iconDrafts?.[`npc-${id}`];

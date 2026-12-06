@@ -3,7 +3,6 @@
   import { settleApiResult } from "$lib/api-form";
   import type { PageData } from "./$types";
 
-  /** What POST /api/auth/reset-password hands back on a refused reset. */
   type ActionData = { error?: string; token?: string } | null;
   import Button from "$lib/components/ui/Button.svelte";
   import Input from "$lib/components/ui/Input.svelte";

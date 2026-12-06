@@ -1,8 +1,3 @@
-<!--
-  The shape painter of the cloud controls: one cloud's painted picture as a
-  grid of cells. Painting on sky pools cloud in, painting on cloud wears it
-  away; the engine soaks both into their neighbours.
--->
 <script lang="ts">
   import { ui } from "./sky-panel.svelte";
   import type { SkyPhase } from "@orakl/shared";
@@ -44,22 +39,17 @@
   import Slider from "@/lib/components/ui/Slider.svelte";
   import SwitchField from "@/lib/components/ui/SwitchField.svelte";
 
-  /** The painter's own settings; the panel keeps them between visits. */
   export interface PaintPrefs {
     tool: "auto" | "add" | "erase";
     shape: "brush" | "line" | "fill";
     brush: number;
     strength: PaintStrength;
-    /** 0 soft, 1 normal, 2 hard: how far the brush feathers into its neighbours. */
     hardness: number;
     faint: boolean;
     ring: boolean;
-    /** Every stroke also lands across the mirror line. */
     mirror: boolean;
-    /** The mirror line's angle in degrees; 90 is upright. */
     mirrorAngle: number;
     large: boolean;
-    /** Clouds in the sky can be dragged; off leaves the page behind usable. */
     grab: boolean;
   }
 
@@ -72,12 +62,11 @@
     id: number;
     phase: SkyPhase;
     prefs: PaintPrefs;
-    /** The panel's action that shows a setting's hint in its foot bar while the setting is in use. */
     hinted: (node: HTMLElement, text: string) => { update: (text: string) => void; destroy: () => void };
   } = $props();
 
   const cloud = $derived(cloudStage.clouds.find((c) => c.id === id) ?? null);
-  // Read through the lab so the grid follows the settings, not the last frame's stage.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const model = $derived.by(() => {
     void cloudLab.settings.model;
     void cloudLab.settings.edits[id]?.model;
@@ -103,7 +92,6 @@
     noteTimer = setTimeout(() => (note = ""), 3500);
   }
 
-  /** Samples the cloud as painted down to the grid, facing the way the cloud faces. */
   function draw() {
     const painter = cloudStage.painters.get(id);
     const g = grid?.getContext("2d");
@@ -145,7 +133,6 @@
     if (!edit.paint) edit.paint = {};
     return edit.paint;
   };
-  /** A grid cell's key in canvas space: a mirrored cloud mirrors its columns. */
   const keyOf = (c: Cell) => `${flip < 0 ? PAINT_COLS - 1 - c.i : c.i},${c.j}`;
   const inGrid = (c: Cell) => c.i >= 0 && c.i < PAINT_COLS && c.j >= 0 && c.j < rows;
   const alphaAt = (c: Cell) => alpha[c.j * PAINT_COLS + c.i] as number;
@@ -157,12 +144,10 @@
     return inGrid(c) ? c : null;
   }
 
-  // One stroke: its mode, the cells it has touched (each changes once), where it began.
   let stroke: { mode: PaintMode; seen: Set<string>; before: string; last: Cell | null; lineFrom: Cell | null } | null = null;
   const modeAt = (c: Cell): PaintMode =>
     prefs.tool === "add" ? 1 : prefs.tool === "erase" ? -1 : alphaAt(c) > FAINT ? -1 : 1;
 
-  /** One pass of the brush over a cell, or a value written outright. */
   function touch(c: Cell, mode: PaintMode, seen: Set<string>, force?: number): boolean {
     if (!inGrid(c)) return false;
     const key = keyOf(c);
@@ -232,7 +217,6 @@
     const across = prefs.shape === "fill" ? 1 : 2 * (prefs.brush - 1) + 1;
     const mode = stroke?.mode ?? modeAt(c);
     const onCloud = alphaAt(c) > FAINT;
-    // Where the stroke would change nothing, the ring takes the other colour, faint.
     const idle = mode > 0 === onCloud;
     ring.hidden = false;
     ring.style.width = `${(across * r.width) / PAINT_COLS}px`;
@@ -278,7 +262,6 @@
     stroke = null;
   }
 
-  /** A change to the whole picture, as one step of history. */
   function act(label: string, change: (seen: Set<string>) => void) {
     const before = cloudSnapshot(id);
     change(new Set());
@@ -302,7 +285,6 @@
       delete cloudEdit(id).paint;
       delete cloudEdit(id).hardness;
     });
-  /** Flips what is painted across the mirror line, once. */
   const flipPaint = () =>
     act("Flipped the paint", () => {
       const edit = cloudEdit(id);
@@ -325,14 +307,12 @@
     redoCloud(id);
     repaint();
   };
-  /** Shows the cloud with or without its paint. */
   const setBare = (bare: boolean) => {
     if (cloudLab.bare === bare) return;
     cloudLab.bare = bare;
     repaint();
   };
 
-  // The mirror line turns about the middle of the canvas; its handle is dragged.
   let turning = false;
   function turnMirror(e: PointerEvent) {
     if (!turning || !grid) return;
@@ -490,7 +470,6 @@
       ></canvas>
       <div bind:this={ring} hidden class="pointer-events-none absolute left-0 top-0 rounded-full border"></div>
       {#if prefs.mirror}
-        <!-- The mirror line, turned about the middle; its end is the handle. -->
         <div
           class="pointer-events-none absolute left-1/2 top-1/2 w-[200%] -translate-x-1/2"
           style={`rotate: ${-prefs.mirrorAngle}deg;`}

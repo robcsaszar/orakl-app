@@ -23,7 +23,7 @@
 
   let { initial }: { initial: Notice[] } = $props();
 
-  // Writable derived: loads reassign locally; resets to server truth on refresh.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let notices = $derived<Notice[]>(initial);
   let statusFilter = $state<StatusFilter>("open");
   let loading = $state(false);
@@ -93,7 +93,7 @@
     }
   }
 
-  // Notice timestamps are SQLite UTC text; log entries are ISO strings.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const when = (ts: string) =>
     formatDateTimeEnGb(ts.includes("T") ? ts : `${ts.replace(" ", "T")}Z`);
   const TONE = {

@@ -1,8 +1,4 @@
-<!--
-  The reset of one setting: a small icon button after the setting's label.
-  It always holds its place, so nothing moves when it comes or goes; it fades
-  in when the setting is changed and out when it is not.
--->
+<!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
 <script lang="ts">
   import Button from "@/lib/components/ui/Button.svelte";
   import Icon from "@/lib/components/ui/Icon.svelte";
@@ -13,9 +9,7 @@
     onclick,
     tip = "Changed. Click to reset it.",
   }: {
-    /** The setting's name, for "Reset how many". */
     label: string;
-    /** Whether the setting differs from the one it resets to. */
     changed: boolean;
     onclick: () => void;
     tip?: string;

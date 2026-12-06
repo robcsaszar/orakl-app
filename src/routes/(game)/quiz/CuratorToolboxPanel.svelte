@@ -1,17 +1,9 @@
 <script module lang="ts">
-  /** Delay before a confirm button's border progress reveals its confirm question. */
   export const CONFIRM_REVEAL_DELAY_MS = 400;
 </script>
 
 <script lang="ts">
-  /**
-   * Curator toolbox controls (ADR 0019 route unification) — the curator's
-   * only bespoke UI. Every other view (question/reveal/results/roles) is the
-   * same page & component a normal player gets; this panel layers host-only
-   * actions on top. One source for both surfaces: the desktop rail
-   * (`(game)/+layout.svelte`) and the sub-breakpoint bottom sheet
-   * (CuratorToolboxDrawer). Never shows an answer, so it's cheat-free.
-   */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   import Button from "$lib/components/ui/Button.svelte";
   import Card from "$lib/components/ui/Card.svelte";
   import CastButton from "$lib/components/quiz/CastButton.svelte";
@@ -25,13 +17,9 @@
   const isManualMode = $derived(session.advanceMode === "manual");
   const isRevealed = $derived(!!session.correctAnswerId);
   const isPlaying = $derived(session.phase === "playing");
-  // A fresh final_scores, "New quiz" not clicked yet — the moment it is,
-  // startRoleSelection() flips phase to "role_selection" and the curator's
-  // own journey routes them straight to /curator/create (quiz-journey.ts),
-  // so this whole final view is never visible mid- or post-role-selection.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const isFinal = $derived(session.phase === "final_scores");
-  // Stop game only while a game is actually underway — not lobby,
-  // role_selection or final_scores.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const isGamePhase = $derived(
     session.phase === "playing" ||
       session.phase === "round_results" ||

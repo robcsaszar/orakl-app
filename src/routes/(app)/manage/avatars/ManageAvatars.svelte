@@ -29,12 +29,10 @@ type CardState = {
   desc: string;
   cat: string;
   saving: boolean;
-  /** Last persisted values; Cancel returns to these. */
   saved: { title: string; desc: string; cat: string };
 };
 
-// SvelteMap makes the map itself reactive; each value is wrapped in $state so
-// mutating a field (e.g. `card.editing = true`) triggers a re-render.
+// WHY: docs/adr/0044-route-and-page-rules.md
 let cards = new SvelteMap<string, CardState>();
 // svelte-ignore state_referenced_locally
 for (const [, avatars] of sortedGroups) {
@@ -116,7 +114,6 @@ function handleEditKeydown(e: KeyboardEvent, av: AvatarRow) {
           class="avatar-card group relative gap-0 rounded-2xl transition-colors duration-200 ease-ease-in-out-quart hover:border-secondary/40"
         >
           {#if !card.editing}
-            <!-- View mode -->
             <Button
               id="avatar-edit-{av.id}"
               unstyled
@@ -140,7 +137,6 @@ function handleEditKeydown(e: KeyboardEvent, av: AvatarRow) {
               </div>
             </Button>
           {:else}
-            <!-- Edit mode -->
             <div class="flex flex-col gap-2.5 p-3">
               <div class="flex items-center gap-2 rounded-lg corner-shape-squircle bg-background-lighter/40 px-2 py-1.5">
                 <img

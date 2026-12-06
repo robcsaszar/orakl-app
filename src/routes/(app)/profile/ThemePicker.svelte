@@ -46,7 +46,6 @@ async function selectTheme(mode: ThemeMode) {
 </script>
 
 <div class="flex flex-col gap-4" id="theme-picker">
-  <!-- Core modes -->
   <SegmentedPicker
     label="Theme"
     options={coreModes}
@@ -61,7 +60,6 @@ async function selectTheme(mode: ThemeMode) {
     {/snippet}
   </SegmentedPicker>
 
-  <!-- Time-of-day override section -->
   <div class="flex flex-col gap-2">
     <p class="font-bold">Fixed time of day</p>
     <SegmentedPicker label="Fixed time of day" options={skyPhases} selectedKey={activeMode} onSelect={selectTheme}>

@@ -3,8 +3,7 @@
   import Button from "$lib/components/ui/Button.svelte";
   import Card from "$lib/components/ui/Card.svelte";
 
-  // `moderated`: an Admin closed it. Any other reason (a reconnect that found
-  // the Lobby gone) names nobody. No reason: the Curator closed it.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const reason = $derived(page.url.searchParams.get("reason"));
 </script>
 

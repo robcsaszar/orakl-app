@@ -27,9 +27,7 @@ import { avatarPool, avatars as staticAvatars, rallyCandidates, randomAvatar, sh
     rallyCandidates(session.avatarGroups, session.dbAvatars, staticAvatars),
   );
 
-  // Waits for init() to have read the stored choice and the profile avatar
-  // (identityReady) and for a pool to draw from, so the rally never
-  // overrides either. A stored id that no longer resolves counts as none.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let autoRallied = false;
   let savingEmotes = $state(false);
   $effect(() => {
@@ -76,7 +74,6 @@ import { avatarPool, avatars as staticAvatars, rallyCandidates, randomAvatar, sh
 <svelte:head><title>Join quiz — Orakl</title></svelte:head>
 
 {#if session.membership === "pending"}
-  <!-- Invite-only lobby: awaiting curator approval. -->
   <div class="flex flex-col gap-1 pt-2">
     <h2 class="text-xl font-bold text-foreground-darker">Joining</h2>
     <h1 class="text-4xl font-bold">{session.quizName}</h1>

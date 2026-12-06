@@ -44,7 +44,6 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
   const PX_RANGE = { min: 8, max: 256 };
   const STROKE_RANGE = { min: 0.5, max: 4 };
 
-  // The scale being edited; the preview cards render with it.
   // svelte-ignore state_referenced_locally
   let scale = $state<IconScale>(structuredClone(data.scale ?? ICON_SCALE));
 
@@ -59,7 +58,6 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
     toast.error("Save or reset the size scale first");
   });
 
-  /** The number in an input, or null when it is empty, not numeric or outside the range. */
   function inRange(value: string, min: number, max: number, whole: boolean) {
     if (value.trim() === "") return null;
     const n = Number(value);
@@ -127,7 +125,6 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
   const artOf = (role: string): string | undefined =>
     (ROLES as Record<string, { art?: string }>)[role]?.art;
 
-  /** Emblem of the pair a role belongs to, as emblem or as art. */
   const emblemOf = (name: string): string | undefined =>
     emblemRoles.find((e) => e === name || artOf(e) === name);
 
@@ -135,7 +132,6 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
   let changedOnly = $state(false);
   let outOfStepOnly = $state(false);
 
-  /** Search, "Changed only" and "Out of step only" for one draft key. */
   const matches = (key: string) => {
     if (!key.includes(roleQuery.trim().toLowerCase())) return false;
     if (changedOnly && !hasDraft(key)) return false;
@@ -160,10 +156,8 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
   const tabOf = (key: string): Tab =>
     key.startsWith("npc-") ? "portrait" : ROLES[key as RoleName].tier;
 
-  /** True when the key belongs to an emblem/art pair that is out of step. */
   const outOfStep = (key: string) => data.outOfStep.includes(emblemOf(key) ?? "");
 
-  /** Side panel on wide screens; a bottom sheet below. */
   const wide = new MediaQuery("min-width: 64rem", true);
 
   async function keep(emblem: string) {
@@ -181,50 +175,34 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
     }
   }
 
-  /** True when the key, or any usage's own drawing of it, is drafted. */
   const hasDraft = (key: string) =>
     Object.hasOwn(data.drafts, key) ||
     Object.keys(data.drafts).some((k) => k.startsWith(`${key}@`));
 
-  /** The role or portrait open in the panel. */
   let selected = $state<string | null>(null);
-  /** The usage getting its own drawing of the role; null edits the role everywhere. */
   let split = $state<IconUsage | null>(null);
-  /** Draft key the picker, upload and Reset act on. */
   const target = $derived(selected && split ? usageKey(selected, split) : selected);
-  /** Usage the panel previews draw with: the split, or the admin preview. */
   const previewUsage = $derived<IconUsage>(split ?? "admin.icon-preview");
   let query = $state("");
   let results = $state<{ name: string; svg: string }[]>([]);
-  /** The Solar icon being previewed; saved only on "Apply". */
   let candidate = $state<{ name: string; svg: string } | null>(null);
 
-  // Panel preview settings: the button and link styles the placements render with.
   let buttonVariant = $state<"primary" | "secondary" | "outline" | "ghost" | "featured">("secondary");
   let buttonIntent = $state<"compact" | "button" | "cta">("compact");
   let linkIntent = $state<"link" | "inline">("link");
-  /** Placement button text; empty shows the role name. */
   let buttonLabel = $state("");
-  /** Where the placement button draws its icon. */
   let iconPlace = $state<"before" | "after" | "only">("before");
-  /** Solar icon under the pointer or keyboard focus; previews before a pick. */
   let hoverPick = $state<{ name: string; svg: string } | null>(null);
-  /** Placements draw the current drawing or the candidate. */
   let previewWhich = $state<"now" | "new">("new");
-  /** Size step this instance draws at; "auto" keeps each placement's own step. */
   let instStep = $state<IconStep | "auto">("auto");
-  /** Stroke width for this instance as typed; empty keeps the scale's stroke. */
   let instStroke = $state("");
-  /** The typed stroke when it is a valid width, else null. */
   const instStrokeValue = $derived.by(() => {
     const n = Number(instStroke);
     return String(instStroke ?? "").trim() !== "" && Number.isFinite(n) && n >= STROKE_RANGE.min && n <= STROKE_RANGE.max ? n : null;
   });
 
-  /** Columns of the Solar results grid: the side panel, and the narrower sheet. */
   const RESULT_COLUMNS = { panel: 8, sheet: 6 };
 
-  /** Arrow keys move through the Solar results grid; focus previews. */
   function gridKeys(e: KeyboardEvent, cols: number) {
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
     if (!step) return;
@@ -236,17 +214,13 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
       next.focus();
     }
   }
-  /** True once a Solar search for the current query has answered. */
   let searched = $state(false);
   let busy = $state(false);
 
-  /** Every Solar match for the current query, across all pages. */
   let total = $state(0);
-  /** Solar pages fetched so far, by query: a repeat search or a new selection reuses them. */
   const solarCache = new Map<string, { icons: { name: string; svg: string }[]; total: number }>();
   const solarQuery = () => query.trim().toLowerCase().replace(/\s+/g, "-");
 
-  /** One page of Solar matches for `q` from `offset`; null after an error toast. */
   async function fetchSolar(q: string, offset: number, signal?: AbortSignal) {
     const res = await fetch(
       `/api/admin/icons/solar?q=${encodeURIComponent(q)}&offset=${offset}`,
@@ -259,8 +233,6 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
     return (await res.json()) as { icons: { name: string; svg: string }[]; total: number };
   }
 
-  // Debounced Solar search for the open panel; a cached query answers at once,
-  // and a newer keystroke aborts the request still in flight.
   $effect(() => {
     if (!selected || tabOf(selected) !== "control") return;
     const q = solarQuery();
@@ -295,7 +267,6 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
     };
   });
 
-  /** Appends the next page of matches for the current query. */
   async function moreSolar() {
     const q = solarQuery();
     const cached = solarCache.get(q);
@@ -576,7 +547,6 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
 {/snippet}
 
 
-<!-- A placement's icon: the role, or the previewed pick drawn at the scale's px and stroke; this instance's size and stroke win when set. -->
 {#snippet glyph(key: string, placementStep: IconStep)}
   {@const step = instStep === "auto" ? placementStep : instStep}
   {@const stroke = instStrokeValue ?? scale.control[step].stroke}
@@ -590,7 +560,6 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
   {/if}
 {/snippet}
 
-<!-- The placement button, styled exactly as Button; its label is typed in place. -->
 {#snippet placementButton(key: string)}
   {@const step = buttonIntent === "compact" ? "sm" : "md"}
   {#if iconPlace === "only"}
@@ -694,7 +663,7 @@ import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
       {:else if searched}
         {@render captioned(`${total} Solar icons${query.trim() ? " match" : ""}`)}
       {/if}
-      <!-- Room for three rows, so the sections below stay put as matches come and go. -->
+      <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
       <div class="flex min-h-38 shrink-0 flex-col gap-2">
       {#if results.length > 0}
         {@const cols = inSheet ? RESULT_COLUMNS.sheet : RESULT_COLUMNS.panel}

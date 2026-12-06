@@ -4,7 +4,6 @@
   import { anchorFor, LEDGER, type UseCaseId } from "@/lib/legal/ledger.js";
   import { CHANGELOG, EFFECTIVE_DATE } from "@/lib/legal/pages.js";
 
-  // The cookie page is the ledger's cookie and client-storage rows, in order.
   const COOKIE_IDS: UseCaseId[] = [
     "session-cookie",
     "preference-cookies",

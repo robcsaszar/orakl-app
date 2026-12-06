@@ -36,8 +36,7 @@
   <div class="flex min-h-0 flex-1 flex-col">
     <DisplayReceiver displayToken={data.displayToken} />
   </div>
-  <!-- Every route carries the policy link (decision #13); the display has
-       no layout, so the compact footer sits here. -->
+  <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
   <Footer
     showNav={false}
     pathname="/curator/display"

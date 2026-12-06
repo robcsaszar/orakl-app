@@ -15,8 +15,7 @@
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
 
-  // The rail mounts only at the desktop breakpoint — a CSS-hidden mount would
-  // still run the panel's side effects (CastButton reconnects on mount).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const desktop = new MediaQuery("(min-width: 64rem)");
   const reducedMotion = new MediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -32,22 +31,15 @@
   const footer = $derived(config.footer);
 </script>
 
-<!-- Header behaviour (which links/actions show, gated by role and/or the
-     live /quiz/* journey phase) is fully declared in page-config.ts —
-     AppHeader renders it directly; nothing route-specific to wire up here. -->
 <div class="isolate flex flex-col min-h-dvh">
   <AppHeader config={config.header} user={data.user} uiFlags={data.uiFlags} class="z-30" />
-  <!-- Row so the curator toolbox rail sits beside `main` as a real sibling:
-       `main` keeps its own container/max-width and centres within the
-       remaining column. The footer stays below the row, full-width. -->
+  <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
   <div class="flex flex-1 items-stretch gap-6">
     <main class="z-20 container w-full max-w-page relative flex flex-col gap-8 flex-1 md:px-0 px-8">
       {@render children()}
     </main>
     {#if toolboxRail.session && desktop.current}
-      <!-- Full-height sticky rail: `top` clears the sticky header, `height`
-           fills to the viewport bottom. Width switches without a transition
-           (layout props are never animated); the panel fades in on expand. -->
+      <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
       <aside
         aria-label="Curator toolbox"
         class="z-20 sticky self-start shrink-0 overflow-y-auto overflow-x-hidden border-l border-border bg-background-lighter/18 backdrop-blur-md {toolboxRail.collapsed

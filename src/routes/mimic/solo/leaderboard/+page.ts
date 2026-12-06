@@ -22,7 +22,6 @@ const SCOPES: LeaderboardScope[] = [
 ];
 const DIFFICULTIES: LeaderboardDifficulty[] = ["easy", "medium", "hard"];
 
-// Fixture leaderboard so the real page renders in mimic without a DB.
 const ENTRIES: LeaderboardEntry[] = [
   {
     rank: 1,
@@ -85,7 +84,7 @@ export const load: PageLoad = ({ url }) => {
   )
     ? (rawDifficulty as LeaderboardDifficulty)
     : null;
-  // Survival ignores the category filter, mirroring the production loader.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const categoryId =
     board === "survival" ? null : url.searchParams.get("categoryId");
   return {
@@ -101,7 +100,6 @@ export const load: PageLoad = ({ url }) => {
       { id: "science", name: "Science" },
       { id: "history", name: "History" },
     ],
-    // Fixture viewer standing so the "your rank" card + share render in preview.
     userRank: 2,
     eligibleCount: 4,
     percentile: 50,

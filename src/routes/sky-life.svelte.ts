@@ -8,8 +8,6 @@ import { cloudLab, cloudStage } from "@/lib/sky-clouds-lab.svelte";
 import { skyStrength } from "@/lib/sky-colours-lab.svelte";
 import { setStarValue, starLab } from "@/lib/sky-stars-lab.svelte";
 
-/** What lives in the sky at one time of day: how many clouds, how often birds, how often star events. Each value is kept by its own part. */
-
 const BIRDS = defaultBirdSettings();
 const KIND: Record<EventKind, string> = {
   skein: "Geese",
@@ -18,15 +16,12 @@ const KIND: Record<EventKind, string> = {
   raptor: "Hawks",
 };
 
-/** Whether a time of day is one of the day's own; a time of day made in the panel has no life of its own yet. */
 export const hasLife = (key: string): key is SkyPhase =>
   (SKY_PHASES as readonly string[]).includes(key);
 
-/** The fewest and most clouds a time of day shows at once. */
 export const lifeClouds = (phase: SkyPhase) =>
   cloudRange(phase, cloudLab.settings);
 
-/** Sets one end of that range, and moves the other end along when they would cross. */
 export function setLifeClouds(phase: SkyPhase, end: 0 | 1, value: number) {
   const pair = [...lifeClouds(phase)] as [number, number];
   pair[end] = value;
@@ -34,7 +29,6 @@ export function setLifeClouds(phase: SkyPhase, end: 0 | 1, value: number) {
   cloudLab.settings.inSky = { ...cloudLab.settings.inSky, [phase]: pair };
 }
 
-/** Lets a time of day show the pool's own number of clouds again. */
 export function resetLifeClouds(phase: SkyPhase) {
   const { [phase]: _own, ...rest } = cloudLab.settings.inSky;
   cloudLab.settings.inSky = rest;
@@ -64,7 +58,6 @@ export function setLifeStars(phase: SkyPhase, label: string, value: number) {
   );
 }
 
-/** Whether anything of a time of day's life is not as it starts. */
 export function lifeChanged(phase: SkyPhase): boolean {
   const birds = lifeBirds(phase);
   const start = birdStart(phase);
@@ -76,7 +69,6 @@ export function lifeChanged(phase: SkyPhase): boolean {
   );
 }
 
-/** Puts a time of day's life back as it starts. */
 export function resetLife(phase: SkyPhase, name: string) {
   resetLifeClouds(phase);
   const start = birdStart(phase);
@@ -89,11 +81,9 @@ export function resetLife(phase: SkyPhase, name: string) {
     setLifeStars(phase, `${name}: reset all, life`, 1);
 }
 
-/** One line of the forecast: what, and about how many in an hour, in words. */
 export interface Forecast {
   what: string;
   much: string;
-  /** Lines under it: its kinds, designs or twists. */
   parts?: Forecast[];
 }
 
@@ -107,12 +97,6 @@ const about = (n: number) =>
         : `about ${Math.round(n)}`;
 const share = (v: number) => `${Math.round(v * 100)}%`;
 
-/**
- * An hour of the sky at a time of day, worked out from the settings as they
- * stand: the clouds that drift by and which designs, the flocks and their
- * kinds and twists, and the star events. Means, not a promise: the day's seed
- * decides each hour.
- */
 export function forecast(
   phase: SkyPhase,
   month = new Date().getMonth(),
@@ -120,7 +104,6 @@ export function forecast(
   const out: Forecast[] = [];
   const strength = skyStrength(phase);
 
-  // Clouds: how many at once, and how many cross in the hour.
   const cs = cloudLab.settings;
   const [few, most] = cloudRange(phase, cs);
   const pool = skyClouds(cloudLab.daySeed ?? 0, cs).filter((c) =>
@@ -148,7 +131,6 @@ export function forecast(
     });
   }
 
-  // Birds: flocks in the hour on a day with birds, by kind, and the twists among them.
   const bs = birdLab.settings;
   const sc = bs.scenarios[phase];
   if (
@@ -187,7 +169,6 @@ export function forecast(
     });
   }
 
-  // Star events, where stars show.
   const ss = starLab.settings;
   const rate = lifeStars(phase);
   if (strength.stars <= 0)

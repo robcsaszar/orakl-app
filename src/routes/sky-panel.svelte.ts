@@ -1,25 +1,17 @@
 import type { Snippet } from "svelte";
 import type { Change } from "@/lib/sky-history.svelte";
 
-/** The hint for the setting in use, shown in the bar at the foot of the sky panel. */
 export const skyHint = $state({ text: "" });
 
-/** How long a finger rests on a setting before its hint shows, ms. */
 const HOLD_MS = 350;
-/** How far a finger may drift and still count as resting, px. */
 const HOLD_SLOP = 8;
 
-/**
- * Shows a setting's hint in the bar at the foot of the panel. With a mouse or
- * keyboard: while the pointer or focus is on it. On a touch screen: when a
- * finger rests on it, and that touch then changes nothing; a plain tap works
- * the setting as usual. The hint stays until another takes its place.
- */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export function hinted(node: HTMLElement, text: string) {
   const listeners = new AbortController();
   const { signal } = listeners;
   const touch = matchMedia("(pointer: coarse)").matches;
-  // Deferred: a control removed while it has focus blurs in the middle of a render.
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   const show = () => queueMicrotask(() => (skyHint.text = text));
   const hide = () =>
     queueMicrotask(() => {
@@ -54,7 +46,6 @@ export function hinted(node: HTMLElement, text: string) {
     );
     node.addEventListener("pointerup", cancel, { signal });
     node.addEventListener("pointercancel", cancel, { signal });
-    // The touch that asked for the hint does not also work the setting.
     node.addEventListener(
       "click",
       (e) => {
@@ -87,12 +78,7 @@ export function hinted(node: HTMLElement, text: string) {
   };
 }
 
-/**
- * Keeps a scroll from changing a slider on a touch screen. A finger that
- * lands on a slider moves it at once; when the touch turns out to be a
- * scroll, the browser takes the gesture over, and the slider goes back to
- * the value it had.
- */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export function steadySliders(node: HTMLElement) {
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -128,12 +114,10 @@ export function steadySliders(node: HTMLElement) {
   return { destroy: () => listeners.abort() };
 }
 
-/** How long after the last change a part's settings are written to storage, ms. */
 const KEEP_AFTER_MS = 300;
 const waiting = new Map<string, { text: string; done: () => void }>();
 let keeping: ReturnType<typeof setTimeout> | undefined;
 
-/** Writes every waiting part to storage now. Call when the page or a part goes away. */
 export function keepNow() {
   clearTimeout(keeping);
   for (const [store, { text, done }] of waiting) {
@@ -141,45 +125,33 @@ export function keepNow() {
       localStorage.setItem(store, text);
       done();
     } catch {
-      // storage full or blocked: the settings last for this visit
+      // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
     }
   }
   waiting.clear();
 }
 
-/** Keeps a part's settings in storage once changes stop coming; `done` runs when they are written. */
 export function keepSoon(store: string, text: string, done: () => void) {
   waiting.set(store, { text, done });
   clearTimeout(keeping);
   keeping = setTimeout(keepNow, KEEP_AFTER_MS);
 }
 
-/** The panel's shared look: one set of sizes and gaps for every part. */
 export const ui = {
-  /** A small text button. */
   compact: "px-3 py-2 font-mono text-xs font-normal",
-  /** A small button that asks before it acts. */
   confirm: "gap-1.5 rounded-lg px-3 py-2 font-mono text-xs font-normal",
-  /** A line of explanation under a heading. */
   hint: "text-xs leading-relaxed text-foreground-darker",
   heading: "font-serif text-xl leading-none text-foreground",
-  /** One section: a heading and its settings. */
   group: "flex flex-col gap-5",
-  /** The sections of one tab, with a hairline between them. */
   sections:
     "flex flex-col gap-8 max-sm:gap-6 [&>section+section]:border-t [&>section+section]:border-secondary/10 [&>section+section]:pt-8 max-sm:[&>section+section]:pt-6",
-  /**
-   * A slider as one inspector row on a wide panel: name, track, value. On a
-   * small screen the name and value sit over the track.
-   */
   slider:
     "gap-2 [&_input]:h-2 sm:grid sm:grid-cols-[9rem_minmax(0,1fr)_7rem] sm:items-center sm:gap-x-4 sm:[&>span:first-child]:contents sm:[&_input]:order-2 sm:[&>span:first-child>span:last-child]:order-3 sm:[&>span:first-child>span:last-child]:text-right",
 };
 
-/** The tab open in each part, by the part's key in the address: `sky`, `stars`, `clouds`, `birds`. The address is kept in step, so a refresh comes back to the same place. */
+// WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 export const skyTabs = $state<Record<string, string>>({});
 
-/** The tab a part opens on: the one the address names when the part has it, else its first. */
 export function skyTab(
   part: string,
   tabs: readonly { key: string }[],
@@ -189,25 +161,18 @@ export function skyTab(
   return named && tabs.some((t) => t.key === named) ? named : first;
 }
 
-/** Which view the panel shows: the open part's settings, the history, or the save page. One for all parts. */
 export const skyView = $state<{ view: "settings" | "history" | "save" }>({
   view: "settings",
 });
 
 const OPEN_STORE = "orakl-sky-open";
-/** The sections that are folded open, by `part/title`; every other one is shut. */
 const skyOpen = $state<Record<string, boolean>>({});
 try {
   Object.assign(skyOpen, JSON.parse(localStorage.getItem(OPEN_STORE) ?? "{}"));
 } catch {
-  // nothing kept, not readable, or no storage: every section starts shut
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
 }
 
-/**
- * A part's folding sections, read and set by title: `folded.Comet` is true
- * while that section is shut. A section starts shut; which ones are open is
- * kept in this browser.
- */
 export function skyFolds(part: string): Record<string, boolean> {
   return new Proxy({} as Record<string, boolean>, {
     get: (_, title) => !skyOpen[`${part}/${String(title)}`],
@@ -218,44 +183,36 @@ export function skyFolds(part: string): Record<string, boolean> {
       try {
         localStorage.setItem(OPEN_STORE, JSON.stringify(skyOpen));
       } catch {
-        // storage full or blocked: the folds last for this visit
+        // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
       }
       return true;
     },
   });
 }
 
-/** One line of changes in a part: the stars have one, the clouds one for the whole sky and one per cloud. */
 export interface SkyTimeline {
-  /** What it is the history of, in words: "Stars", "Whole sky", "Cloud 3". */
   name: string;
   changes: readonly Change[];
-  /** The change it stands on, -1 for its start. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   at: number;
   goTo(index: number): void;
   forget(): void;
 }
 
-/** One part of the sky (the colours, the stars, the clouds, the birds): its data to save and read back, its history, and the way back to the code's own. */
 export interface SkyPart {
-  /** Its name on its tab: "Stars". */
   label: string;
   data(): object;
-  /** Throws when the data is not this part's. */
+  // WHY: docs/adr/0040-sky-and-bird-rendering-rules.md
   load(data: never): void;
   timelines(): SkyTimeline[];
-  /** The start-over button's words, "Put the stars back", and what it does. */
   resetLabel: string;
   resetNote: string;
   reset(): void;
-  /** More for the save page, under this part's start-over. */
   extra?: Snippet;
 }
 
-/** The parts in the order of their tabs. */
 export const SKY_PART_ORDER = ["colours", "stars", "clouds", "birds"] as const;
 
-/** The parts the mounted panels have put up for saving. */
 export const skyParts = $state<{
   colours?: SkyPart;
   stars?: SkyPart;
@@ -263,7 +220,6 @@ export const skyParts = $state<{
   birds?: SkyPart;
 }>({});
 
-/** Everything, as text: the clouds' own keys, the birds under `birds`, the sky colours under `colours`, the stars under `stars`. */
 export function skyText(): string {
   return JSON.stringify(
     {
@@ -277,7 +233,6 @@ export function skyText(): string {
   );
 }
 
-/** Reads text made by `skyText` back in, whichever parts it holds. Throws when it holds none. */
 export function loadSkyText(text: string) {
   const { birds, colours, stars, ...clouds } = JSON.parse(text) as {
     birds?: object;
@@ -294,7 +249,6 @@ export function loadSkyText(text: string) {
   if (stars) skyParts.stars?.load(stars as never);
 }
 
-/** How long ago, in words. */
 export function ago(at: number): string {
   const s = Math.max(0, Math.round((Date.now() - at) / 1000));
   if (s < 10) return "just now";

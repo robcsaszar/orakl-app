@@ -20,7 +20,6 @@
   import { tick } from "svelte";
 
   const s = getSoloSession();
-  // The sky hears the reveal: a murmuration, if one is up, lifts or jinks.
   $effect(() => {
     const t = s.timerState();
     if (t === "correct") skyCue({ type: "reveal", correct: true });
@@ -37,7 +36,6 @@
   );
   const showRating = $derived(!s.isGuest && !s.ratingDisabled && uiFlags.QUESTION_RATING === true);
 
-  // On the final fixed-count question the next step is results, not a question.
   const isLastQuestion = $derived(
     s.mode !== "endless" &&
       s.totalQuestions != null &&
@@ -54,7 +52,7 @@
     }
   });
 
-  // The thumbs leave on a "disabled" ack; focus on one moves to Continue.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   $effect.pre(() => {
     if (!s.ratingDisabled) return;
     const active = document.activeElement;
