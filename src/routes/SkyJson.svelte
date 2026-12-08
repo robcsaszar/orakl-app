@@ -1,13 +1,8 @@
-<!--
-  Saved settings shown as a tree to read, not a field to type in: each object
-  and list folds, and starts shut below the top, so a large sky stays short.
--->
 <script lang="ts">
   import Button from "@/lib/components/ui/Button.svelte";
   import Icon from "@/lib/components/ui/Icon.svelte";
   import Self from "./SkyJson.svelte";
 
-  /** Entries of one list or object shown before "and n more". */
   const SHOWN = 100;
 
   let {
@@ -16,7 +11,6 @@
     depth = 0,
   }: {
     value: unknown;
-    /** The key this value sits under; none for the top. */
     name?: string;
     depth?: number;
   } = $props();

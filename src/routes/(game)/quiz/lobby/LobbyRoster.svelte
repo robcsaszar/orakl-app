@@ -26,7 +26,6 @@
     onSaveNickname?: (playerId: string, nickname: string) => void;
   } = $props();
 
-  // ── Curator-only: inline rename state (edit nickname / remove / block) ──
   let editingPlayerId = $state<string | null>(null);
   let editingValue = $state("");
   let editingPlayerNickname = $state("");

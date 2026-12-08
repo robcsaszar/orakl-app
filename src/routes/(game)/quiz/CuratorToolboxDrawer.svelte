@@ -1,9 +1,4 @@
 <script lang="ts">
-  /**
-   * Sub-breakpoint surface for the curator toolbox: a bottom sheet opened by
-   * CuratorToolboxFab. Above the breakpoint the same panel lives in the rail
-   * and the FAB is hidden, so this never opens there.
-   */
   import Drawer from "$lib/components/ui/Drawer.svelte";
   import CuratorToolboxPanel from "./CuratorToolboxPanel.svelte";
   import { CURATOR_TOOLBOX_DRAWER_ID } from "./CuratorToolboxFab.svelte";

@@ -18,7 +18,6 @@ import type { BadgeId, Rarity } from "@orakl/shared";
   import RarityLegend from "$lib/components/ui/RarityLegend.svelte";
   import Progress from '$lib/components/ui/Progress.svelte';
 
-  // Layout data, for the flag states the board CTAs below gate on.
   let {
     data,
   }: { data: { uiFlags: Partial<Record<FeatureFlagName, boolean>> } } =
@@ -26,7 +25,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
 
   const s = getSoloSession();
 
-  // Promise only what is switched on: the boards, the record, or neither.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const soloPitch = $derived(
     data.uiFlags.SOLO_LEADERBOARDS
       ? "Sign in to save this run and claim your place on the leaderboards."
@@ -40,8 +39,6 @@ import type { BadgeId, Rarity } from "@orakl/shared";
     new Map(s.categories.map((c) => [c.id, c.name] as const)),
   );
 
-  // Per-category accuracy (US #12) — derived from the server's authoritative
-  // per-question results, which carry categoryId.
   const categoryStats = $derived.by(() => {
     if (!fd) return [];
     const tally = new Map<string, { correct: number; total: number }>();
@@ -62,8 +59,6 @@ import type { BadgeId, Rarity } from "@orakl/shared";
       .sort((a, b) => b.accuracy - a.accuracy);
   });
 
-  // Playful takeaways (US #14): weakest category (only meaningful across 2+),
-  // and the question you hesitated longest on.
   const weakest = $derived.by(() => {
     if (categoryStats.length < 2) return null;
     return categoryStats.reduce((a, b) => (b.accuracy < a.accuracy ? b : a));
@@ -75,11 +70,8 @@ import type { BadgeId, Rarity } from "@orakl/shared";
     );
   });
 
-  // Achievement badges earned this run (flawless, focus, streak, …) —
-  // server-computed and authoritative, so they match the stats tally (US #14,
-  // #23, #24). Rarity is hybrid: derived from the run's conditions here.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const badges = $derived(fd?.badges ?? []);
-  /** BADGE_DISPLAY off: the card keeps its stats and drops the badges. */
   const showBadges = $derived(data.uiFlags.BADGE_DISPLAY === true);
   const badgeRarity = $derived((id: BadgeId): Rarity => {
     if (!fd) return "common";
@@ -171,7 +163,6 @@ import type { BadgeId, Rarity } from "@orakl/shared";
           />
         </div>
 
-        <!-- Per-category accuracy -->
         <div class="flex flex-col gap-4">
           <h3 class="text-lg font-bold">
             By category
@@ -196,7 +187,6 @@ import type { BadgeId, Rarity } from "@orakl/shared";
           </ul>
         </div>
 
-        <!-- Playful takeaways (US #14) -->
         {#if weakest || longestHesitation}
           <div class="grid gap-4 sm:grid-cols-2">
             {#if longestHesitation}
@@ -267,7 +257,6 @@ import type { BadgeId, Rarity } from "@orakl/shared";
 
   <div class="flex gap-2 flex-1">
 
-    <!-- Leaderboard eligibility / conversion (US #16, #20) -->
     {#if s.isGuest}
       <SoloGuestCta
         headline="Your trial goes unrecorded"
@@ -318,8 +307,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
         </Button>
       </Card>
     {:else}
-      <!-- Nothing to celebrate on a board, but the page still needs a way
-           onward — it is the end of a run, not a dead end. -->
+      <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
       <Card variant="default" padding="md" class="flex flex-col gap-4 items-start flex-1">
         <p class="text-foreground-darker font-sans">Your trial is recorded.</p>
         <Button type="button" variant="primary" class="self-start" onclick={() => s.playAgain()}>

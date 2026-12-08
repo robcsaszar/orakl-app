@@ -29,14 +29,11 @@ import { percent, toIsoTimestamp } from "@orakl/shared";
   );
 
   function dateLabel(s: string): string {
-    // game_sessions stamps SQLite datetime('now') strings ("YYYY-MM-DD
-    // HH:MM:SS", UTC) — not ISO, so Safari rejects them and V8 reads them as
-    // local time. Normalise to ISO-UTC before parsing.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     return formatDateShort(toIsoTimestamp(s));
   }
 
-  // Rows without a stored avatar (games before #1281 shipped) resolve
-  // avatarSrc to "", so PlayerRow falls back to its default quietly.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const leaderboardPlayers = $derived(
     data.standings.map((s) => ({
       id: s.id,

@@ -3,7 +3,6 @@
   import { settleApiResult } from "$lib/api-form";
   import type { PageData } from "./$types";
 
-  /** What the verify and resend endpoints hand back. */
   type ActionData = { error?: string } | { sent: boolean } | null;
   import Button from "@/lib/components/ui/Button.svelte";
   import Input from "@/lib/components/ui/Input.svelte";

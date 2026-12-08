@@ -14,7 +14,7 @@
 
   $effect(() => {
     if (session.error) {
-      // The layout toasts the error; a "waiting" toast must not stay beside it.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       if (roleToastId !== undefined) {
         toast.dismiss(roleToastId);
         roleToastId = undefined;

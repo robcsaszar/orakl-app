@@ -23,14 +23,10 @@ import { avatars } from "@orakl/shared";
   const mock = isDisplayMock();
   const avatarSrcMap = new Map(avatars.map((a) => [a.id, a.src]));
 
-  // Deep session controller — owns the WS lifecycle and ServerMessage
-  // routing. See displaySession.svelte.ts. Token is fixed for the page's
-  // lifetime, so the init-time read is intentional.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   // svelte-ignore state_referenced_locally
   const session = createDisplaySession({ mock, displayToken });
 
-  // Read-only mirrors of controller state, named to match the template below
-  // (which is unchanged) — mock mode writes through `session.state.*` directly.
   let currentView = $derived(session.state.currentView);
   let questionType = $derived(session.state.questionType);
   let currentQuestion = $derived(session.state.currentQuestion);
@@ -69,7 +65,7 @@ import { avatars } from "@orakl/shared";
     if (timeRemaining <= 0) return "timeout";
     return isTimerLow ? "low" : "counting";
   });
-  // Hoisted before answerCountText so the memoized length is reused instead of re-filtering on every player:answered event
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const connectedPlayers = $derived(players.filter((p) => p.role !== "observer"));
   const answerCountText = $derived(
     `${answeredCount} / ${connectedPlayers.length} answered`,
@@ -90,7 +86,6 @@ import { avatars } from "@orakl/shared";
     return avatarSrcMap.get(avatarId) ?? "";
   }
 
-  // Mock mode: sync all WS-driven state from curatorStore + URL params
   $effect(() => {
     if (!mock) return;
     const dview = page.url.searchParams.get("dview") ?? "waiting";
@@ -126,7 +121,6 @@ import { avatars } from "@orakl/shared";
 </script>
 
 <div class="flex h-full min-h-0 flex-col px-12 py-8">
-  <!-- Header -->
   <header class="flex items-center justify-between">
     <div class="flex flex-col gap-1">
       <div class="text-xl font-bold tracking-tight">Orakl</div>
@@ -141,14 +135,12 @@ import { avatars } from "@orakl/shared";
     </div>
   </header>
 
-  <!-- Socket reopening: the timer and frame below are the last ones received -->
   {#if connection === "reconnecting" && !initError}
     <div class="mt-4 self-start rounded-full border border-warning/40 bg-warning-dark/15 px-4 py-1 text-sm text-warning-light" role="status" aria-live="polite">
       Reconnecting…
     </div>
   {/if}
 
-  <!-- Intermission banner (curator paused the game) -->
   {#if isIntermission && !lobbyEnded && !initError}
     <div class="mt-4 rounded-2xl border border-warning/40 bg-warning-dark/15 px-6 py-3 text-center" role="status" aria-live="polite">
       <p class="text-xl font-semibold text-warning-light">Resting by the fire</p>
@@ -156,7 +148,6 @@ import { avatars } from "@orakl/shared";
     </div>
   {/if}
 
-  <!-- Error -->
   {#if initError}
     <div class="flex flex-1 items-center justify-center" role="alert">
       <p class="text-2xl text-danger">{initError}</p>
@@ -175,7 +166,6 @@ import { avatars } from "@orakl/shared";
     </div>
   {/if}
 
-  <!-- Question View -->
   {#if currentView === "question"}
     <div class="flex min-h-0 flex-1 flex-col pt-8">
       {#snippet displayPlayerBar()}
@@ -222,10 +212,9 @@ import { avatars } from "@orakl/shared";
     </div>
   {/if}
 
-  <!-- Final View -->
   {#if currentView === "final"}
     <div class="flex min-h-0 flex-1 flex-col justify-center-safe gap-6 py-8 overflow-hidden">
-      <!-- shrink-0: the leaderboard below is the frame that gives way -->
+      <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
       <div class="shrink-0">
       <CeremonyFrame
         kicker="Final standings"
@@ -247,8 +236,7 @@ import { avatars } from "@orakl/shared";
       </CeremonyFrame>
       </div>
 
-      <!-- The frame's own overflow-hidden lets it shrink; this wrapper is
-           the flex item that hands it the remaining height. -->
+      <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
       <div class="flex min-h-0 w-full max-w-6xl flex-1 flex-col self-center">
         <CeremonyFrame kicker="Leaderboard" title="Order of the hall">
           <CeremonyLeaderboard

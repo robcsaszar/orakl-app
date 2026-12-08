@@ -88,7 +88,6 @@
       };
       if (res.ok && body.id) reference = body.id;
       else {
-        // Validation reasons read "<field>: <message>".
         const match = /^([a-z_]+): (.+)$/.exec(body.reason ?? "");
         if (match && match[1] in FIELD_IDS) fieldErrors = { [match[1]]: match[2] };
         else error = body.reason ?? body.error ?? "Could not send the notice. Try again.";

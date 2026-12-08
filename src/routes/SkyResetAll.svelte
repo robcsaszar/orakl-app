@@ -1,8 +1,4 @@
-<!--
-  "Reset all" for the tab that is open: at the end of the tab row, the same
-  on every tab. It always holds its place; it is dim and does nothing while
-  the tab has nothing changed.
--->
+<!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
 <script lang="ts">
   import ConfirmButton from "@/lib/components/ui/ConfirmButton.svelte";
   import Icon from "@/lib/components/ui/Icon.svelte";
@@ -13,9 +9,7 @@
     changed,
     onReset,
   }: {
-    /** What the tab holds, for the question and the hint: "the field settings"; empty for a tab with no settings. */
     what: string;
-    /** Whether anything on the tab differs from what it resets to. */
     changed: boolean;
     onReset: () => void;
   } = $props();

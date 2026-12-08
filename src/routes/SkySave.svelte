@@ -1,8 +1,3 @@
-<!--
-  The save page of the whole sky, one for every part: everything as text to
-  read and copy, a saved sky pasted in, and each part put back as the code
-  has it.
--->
 <script lang="ts">
   import Button from "@/lib/components/ui/Button.svelte";
   import ConfirmButton from "@/lib/components/ui/ConfirmButton.svelte";

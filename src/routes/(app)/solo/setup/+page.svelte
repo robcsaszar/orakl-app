@@ -16,7 +16,6 @@ import type { GuestEntitlements } from "@orakl/shared";
   
   import { toast } from "@/lib/toast.js";
 
-  // Layout data, for the flag state the guest pitch below gates on.
   let {
     data,
   }: { data: { uiFlags: Partial<Record<FeatureFlagName, boolean>> } } =
@@ -24,15 +23,13 @@ import type { GuestEntitlements } from "@orakl/shared";
 
   const s = getSoloSession();
 
-  // A just-claimed run lands here when the boards are off; confirm it and drop
-  // the stale persisted copy, exactly as the rankings page does.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const claimed = $derived(page.url.searchParams.get("claimed") === "1");
   onMount(() => {
     if (claimed) s.clearPersisted();
   });
   const sortedCategories = $derived([...s.categories].sort((a, b) => b.count - a.count));
 
-  // Guest entitlements drive the locked states (single source: solo-entitlements).
   const guest = getEntitlements(true) as GuestEntitlements;
   const lockedQuestionCounts = $derived(
     s.isGuest
@@ -45,7 +42,7 @@ import type { GuestEntitlements } from "@orakl/shared";
       : undefined,
   );
   const maxCategories = $derived(s.isGuest ? guest.maxCategories : undefined);
-  // Endless is shown but locked for guests (server-enforced too).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const lockedModes = $derived<("normal" | "endless")[] | undefined>(
     s.isGuest ? ["endless"] : undefined,
   );

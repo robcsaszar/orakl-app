@@ -6,9 +6,6 @@
 
   let { data }: { data: PageData } = $props();
 
-  // SvelteKit's generated PageData widens the literal union from the load
-  // return to `string` — narrow it back at this boundary rather than fight
-  // the generated $types.
   const initialStatus = $derived(data.statusFilter as FlagStatus | "all");
 </script>
 

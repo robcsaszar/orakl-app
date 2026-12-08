@@ -29,7 +29,7 @@ import type { MediaCredit, QuestionSource } from "@orakl/shared";
     source?: QuestionSource;
     answered?: number;
     correct?: number;
-    /** Picks per option; null hides the block (games before answer ids). */
+    // WHY: docs/adr/0044-route-and-page-rules.md
     spread?: AnswerSpreadEntry[] | null;
     noAnswer?: number;
   } = $props();

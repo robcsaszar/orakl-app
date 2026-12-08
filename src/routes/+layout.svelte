@@ -23,9 +23,7 @@ import type { SkyPhase } from "@orakl/shared";
 
   let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
-  // `is-power-user` strips every field-description info-i, app-wide. Published
-  // from the one layout every page sits under, as a getter so a grant that
-  // lands mid-session takes effect on the next navigation.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   setPowerUser(() => hasPower(data.user, "is-power-user"));
 
   afterNavigate(({ type, from, to }) => {
@@ -37,9 +35,7 @@ import type { SkyPhase } from "@orakl/shared";
     });
   });
 
-  // Theme changes update the `data-sky-phase` DOM attribute but don't
-  // invalidate server `data`, so track the live phase (seeded from SSR data to
-  // avoid a hydration mismatch) to re-derive what shows without a refresh.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   // svelte-ignore state_referenced_locally
   let livePhase = $state<SkyPhase>(data.theme.phase);
 
@@ -47,17 +43,12 @@ import type { SkyPhase } from "@orakl/shared";
 
   const faviconHref = import.meta.env.DEV ? "/favicon-dev.svg" : "/favicon.svg";
 
-  // Build-level flag (map #859, decision 5). The import() sits inside the
-  // guard, so with __FEATURE_SKY__ false the sky chunk — Background,
-  // DynamicBackground and the cloud painter — never enters the bundle
-  // (Birds has its own flag inside SkyLayer). The
-  // cost of the dynamic boundary is that the decorative, aria-hidden sky
-  // paints after hydration rather than during SSR.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const skyLayer = __FEATURE_SKY__
     ? import("$lib/components/SkyLayer.svelte")
     : null;
 
-  // `?sky`, `?stars`, `?clouds` or `?birds` on any URL opens the sky controls on that part (lazy, same chunk rule).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const skyControls = $derived(
     __FEATURE_SKY__ &&
       (page.url.searchParams.has("sky") || page.url.searchParams.has("stars") || page.url.searchParams.has("clouds") || (__FEATURE_BIRDS__ && page.url.searchParams.has("birds")))
@@ -75,7 +66,6 @@ import type { SkyPhase } from "@orakl/shared";
     {#await skyLayer then { default: SkyLayer }}
       <SkyLayer phase={livePhase} dynamic={data.theme.mode === "dynamic"} />
     {:catch}
-      <!-- Decorative; a failed chunk load just means no sky. -->
     {/await}
   {/if}
   <div class="bg-noise-10 absolute inset-0 z-30 opacity-50"></div>
@@ -88,7 +78,6 @@ import type { SkyPhase } from "@orakl/shared";
   {#await skyControls then { default: SkyControls }}
     <SkyControls />
   {:catch}
-    <!-- Dev panel; a failed chunk load just means no panel. -->
   {/await}
 {/if}
 <Toaster position="bottom-right" theme="dark" />

@@ -3,12 +3,7 @@
   import ResponsiveOverlay from "$lib/components/ui/ResponsiveOverlay.svelte";
   import { toast } from "@/lib/toast.js";
 
-  /**
-   * Data export with a projected size (map #840 UI feedback): fetch the export
-   * once, show its actual size in a confirmation dialog, and only save the
-   * already-fetched blob when the viewer confirms — no second request, no new
-   * endpoint.
-   */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let loading = $state(false);
   let open = $state(false);
   let blob = $state<Blob | null>(null);

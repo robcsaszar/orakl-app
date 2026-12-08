@@ -67,8 +67,7 @@ import { percent } from "@orakl/shared";
     }
   }
 
-  // Only render a flagger's URL as a real link when it's a well-formed
-  // http(s) URL — never trust freeform text as a href.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function isHttpUrl(url: string | null): url is string {
     if (!url) return false;
     try {
@@ -85,8 +84,7 @@ import { percent } from "@orakl/shared";
     detail?.snapshot.answers.find((a) => a.isCorrect)?.id ?? "",
   );
 
-  // Percentage denominator is reporters who actually named an answer — not
-  // every reporter (some flags carry no selectedAnswerId).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const reportersWithSelection = $derived(
     detail?.reporters.filter((r) => r.selectedAnswerId !== null) ?? [],
   );

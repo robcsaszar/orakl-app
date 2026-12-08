@@ -1,7 +1,3 @@
-<!--
-  The history of the whole sky, one for every part: a tab with every change
-  from every part in the order they were made, and a tab for each part's own.
--->
 <script lang="ts">
   import { onMount } from "svelte";
   import Badge from "@/lib/components/ui/Badge.svelte";
@@ -12,13 +8,10 @@
   import type { Change } from "@/lib/sky-history.svelte";
   import { ago, SKY_PART_ORDER, type SkyTimeline, skyParts, skyView, ui } from "./sky-panel.svelte";
 
-  /** One change, with the part and the line of changes it belongs to. */
   interface Entry {
     id: string;
     part: string;
-    /** The part's name: "Clouds". */
     label: string;
-    /** "Stars", or "Clouds · Cloud 3" where a part has more than one line. */
     of: string;
     change: Change;
     index: number;
@@ -26,15 +19,12 @@
   }
 
   const ALL = "all";
-  /** The colour of each part's badge. */
   const TONES: Record<string, "info" | "primary" | "success" | "warning"> = { colours: "warning", stars: "primary", clouds: "info", birds: "success" };
-  /** Letters of a change and its cloud past which the line may be cut short. */
   const LONG = 34;
   let which = $state(ALL);
 
   const parts = $derived(SKY_PART_ORDER.flatMap((key) => (skyParts[key] ? [{ key, part: skyParts[key] }] : [])));
   const tabs = $derived([{ key: ALL, label: "Everything" }, ...parts.map(({ key, part }) => ({ key, label: part.label }))]);
-  /** Every change of the parts on a tab, newest first. */
   const entriesOf = (tab: string): Entry[] =>
     parts
       .filter(({ key }) => tab === ALL || key === tab)
@@ -54,10 +44,6 @@
       .sort((a, b) => b.change.at - a.change.at);
   const linesOf = (tab: string) => parts.filter(({ key }) => tab === ALL || key === tab).flatMap(({ part }) => part.timelines());
 
-  /**
-   * Goes back to a moment. On the tab of everything, every part goes to how
-   * it stood then; on a part's own tab, only the line the change is in moves.
-   */
   function goTo(tab: string, entry: Entry | null) {
     if (tab !== ALL && entry) {
       entry.timeline.goTo(entry.index);
@@ -69,7 +55,6 @@
     }
   }
 
-  // Read again every second, so "just now" grows old.
   let tick = $state(0);
   onMount(() => {
     const timer = setInterval(() => tick++, 1000);
@@ -86,7 +71,6 @@
 <Tabs {tabs} selected={which} onSelect={(k) => (which = k)} label="Whose history" class="min-h-0 flex-1 gap-0 px-6 pt-3 max-sm:px-4 max-sm:pt-2" panelClass="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pt-6 pb-8 pl-4 -ml-4 pr-3 -mr-3 max-sm:pt-4 max-sm:pb-5">
   {#snippet panel(tab)}
     {@const entries = entriesOf(tab)}
-    <!-- The newest change that is in the sky now; later ones were gone back past. -->
     {@const now = entries.find((e) => e.index <= e.timeline.at)}
     {@const what = tab === ALL ? "the whole sky" : (skyParts[tab as (typeof SKY_PART_ORDER)[number]]?.label.toLowerCase() ?? "")}
     <div class="flex items-center justify-between gap-2">
@@ -113,7 +97,6 @@
       {#each entries as e (e.id)}
         {@const gone = e.index > e.timeline.at}
         <li>
-          <!-- A line cut short says all of itself in the tip. -->
           <Button unstyled data-tooltip={e.change.label.length + e.timeline.name.length > LONG ? `${e.change.label} · ${e.of}` : undefined} aria-current={e === now ? "step" : undefined} class="{line} {e === now ? 'bg-secondary/15 text-foreground' : gone ? 'text-foreground-darker/50' : 'text-foreground-darker'}" onclick={() => goTo(tab, e)}>
             <span class="min-w-0 flex-1 truncate">{e.change.label}</span>
             {#if tab === ALL}

@@ -1,6 +1,4 @@
 <script module lang="ts">
-  // Module-level export (Svelte 5): the id CuratorToolboxFab's click dispatches
-  // `drawer:open` against, and CuratorToolboxDrawer's <Drawer id={...}> reads.
   export const CURATOR_TOOLBOX_DRAWER_ID = "curator-toolbox-drawer";
 </script>
 
@@ -20,7 +18,6 @@
   }
 </script>
 
-<!-- Sub-breakpoint only: at lg+ the toolbox is the rail in the (game) layout. -->
 <div class="fixed bottom-6 right-6 lg:hidden">
   <Button
     onclick={open}

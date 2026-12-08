@@ -1,9 +1,3 @@
-<!--
-  The frame every part of the sky controls sits in: a card at the bottom left
-  (the bottom half of a phone); a top row with the Sky | Stars | Clouds | Birds
-  tabs, the open part's tools, and the history and save tools that are one for
-  all parts; and a foot bar for the hint of the setting in use.
--->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Button from "@/lib/components/ui/Button.svelte";
@@ -14,7 +8,6 @@
   import SkySave from "./SkySave.svelte";
   import { skyHint, skyView, steadySliders } from "./sky-panel.svelte";
 
-  /** Opens a view, or goes back to the settings when it is the one open. */
   const toggle = (view: "history" | "save") => (skyView.view = skyView.view === view ? "settings" : view);
 
   interface Mode {
@@ -32,15 +25,11 @@
     tools,
     children,
   }: {
-    /** The half that is open. */
     mode: Mode;
-    /** Every half there is; the switch shows when there is more than one. */
     modes: Mode[];
     onmode?: (key: string) => void;
     open?: boolean;
-    /** Twice the width, for a view that needs the room. */
     wide?: boolean;
-    /** Shows "saved" in the foot bar for a moment. */
     savedNote?: boolean;
     tools: Snippet;
     children: Snippet;
@@ -87,7 +76,7 @@
         {:else if skyView.view === "save"}
           <SkySave />
         {:else}
-          <!-- Sliders let a finger scroll up and down over them, and take back a change a scroll made. -->
+          <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
           <div class="contents [&_input[type=range]]:touch-pan-y" use:steadySliders>
             {@render children()}
           </div>
@@ -95,7 +84,7 @@
       {/snippet}
     </Tabs>
 
-    <!-- Always two lines high and set from the top, so neither the panel nor the hint's first line moves when a hint shows or wraps. -->
+    <!-- WHY: docs/adr/0040-sky-and-bird-rendering-rules.md -->
     <p class="flex h-[calc(2lh+1rem)] shrink-0 items-start gap-3 border-t border-secondary/15 px-6 py-2 text-xs leading-relaxed text-foreground-darker max-sm:px-4" aria-live="off">
       <span class="line-clamp-2 min-w-0 flex-1">
       {#if skyHint.text}

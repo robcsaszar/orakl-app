@@ -6,9 +6,7 @@ import type { LayoutLoad } from "./$types";
 
 export const load: LayoutLoad = async ({ parent }) => {
   const { user } = await parent();
-  // Production access is `can-access-mimic` (ADR 0010, as amended). A 404
-  // rather than a 403: the fixtures stay concealed, not merely refused. Dev is
-  // unconditional.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   if (!dev && !hasPower(user, "can-access-mimic")) error(404, "Not found");
   return {};
 };

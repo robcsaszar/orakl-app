@@ -9,7 +9,7 @@
   } from "@/lib/legal/ledger.js";
   import { basisLabel, CHANGELOG, EFFECTIVE_DATE } from "@/lib/legal/pages.js";
 
-  // Single source: the dashboard URL lives in the analytics ledger row.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const dashboard =
     LEDGER.find((r) => r.id === "analytics")?.storage.match(
       /https:\/\/\S+[^.\s]/,

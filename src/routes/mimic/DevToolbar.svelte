@@ -30,7 +30,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
   const DISPLAY_VIEWS = ["waiting", "question", "final"] as const;
 
   let open = $state(false);
-  // Mirrors the old `lg:` split: sheet below, non-modal panel beside the FAB above.
   let isDesktop = $state(false);
   $effect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
@@ -48,9 +47,7 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
   const answerState = $derived(page.url.searchParams.get("state") ?? "unanswered");
   const difficulty = $derived(page.url.searchParams.get("difficulty") ?? "medium");
   const role = $derived(page.url.searchParams.get("role") ?? "player");
-  // Curator toolbox preview (ADR 0019 route unification) — layers on top of
-  // the ordinary player/observer perspective within the quiz mode, same as the
-  // real curator toolbox does; no separate mode/route anymore.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const curatorMode = $derived(page.url.searchParams.get("curator") === "1");
   const timer = $derived(parseInt(page.url.searchParams.get("timer") ?? "20", 10));
   const players = $derived(parseInt(page.url.searchParams.get("players") ?? "4", 10));
@@ -69,9 +66,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     qtotal - 1,
   ));
   const score = $derived(Math.max(0, parseInt(page.url.searchParams.get("score") ?? "0", 10)));
-  // Identity-pill prototype (see IdentityPill.svelte `variant`): layout 1/2/3
-  // plus the round's earned points, so the delta cue can be checked against the
-  // variable amounts time-based scoring hands out.
   const pill = $derived(Math.min(3, Math.max(1, parseInt(page.url.searchParams.get("pill") ?? "1", 10))));
   const earned = $derived(Math.max(0, parseInt(page.url.searchParams.get("earned") ?? "100", 10)));
   const PILL_VARIANTS = [
@@ -82,8 +76,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
   const soloMode = $derived(page.url.searchParams.get("mode") ?? "normal");
   const strikes = $derived(Math.min(3, Math.max(0, parseInt(page.url.searchParams.get("strikes") ?? "0", 10))));
   const streak = $derived(Math.max(0, parseInt(page.url.searchParams.get("streak") ?? "0", 10)));
-  // Streak flourish preview (see mimic/solo layout's `session.streakFlourish`)
-  // — at most one of these four params is set at a time.
   const FLOURISH_PARAMS = ["streaklost", "streaknearmiss", "streakbest", "streaklife"] as const;
   const streakLostParam = $derived(page.url.searchParams.get("streaklost"));
   const streakNearMissParam = $derived(page.url.searchParams.get("streaknearmiss"));
@@ -110,7 +102,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     qtype === "true_false" ? 2 : qtype === "image_matching" ? 3 : 4
   );
 
-  // ── Bot answer distribution (quiz overlay preview) ──
   const showingResult = $derived(
     answerState === "correct" || answerState === "incorrect" || answerState === "timeout"
   );
@@ -141,8 +132,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
       next[0] = botCount;
       setParam("dist", next.join(","));
     } else {
-      // allWrong: pile every bot onto a wrong slot and force the player wrong too,
-      // so the correct answer gets zero picks — previews the "everyone missed" badge.
       next[1] = botCount;
       setParams([["dist", next.join(",")], ["state", "incorrect"]]);
     }
@@ -162,7 +151,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     setParam(key, current ? "0" : "1");
   }
 
-  // ── Players (cast) — nickname + role per row, added/removed one at a time ──
   function setCast(rows: CastRow[]) {
     setParam("cast", serializeCast(rows));
   }
@@ -184,12 +172,7 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     setCast(castRows.map((r, i) => (i === index ? { ...r, role } : r)));
   }
 
-  // Turning emotes on while unanswered would leave canEmote's gate closed
-  // (it needs `answered` or a revealed `correctAnswerId`, neither true yet) —
-  // so also jump to "selected" in that case, matching the checkbox's own
-  // label ("...pre-reveal — state: selected"). A reveal state (correct/
-  // incorrect/timeout) already satisfies the gate on its own, so leave it
-  // alone rather than clobbering a reveal preview the user set up on purpose.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function toggleEmotes() {
     if (emotesParam) {
       setParam("emotes", "0");
@@ -209,7 +192,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
   const isQuizResults = $derived(page.url.pathname === "/mimic/quiz/results");
   const isSoloResults = $derived(page.url.pathname === "/mimic/solo/results");
 
-  // ── Solo results eligibility (leaderboard / streak-only / guest) ──
   type ResultEligibility = "leaderboard" | "streak" | "guest";
   const resultEligibility = $derived<ResultEligibility>(
     isGuestParam ? "guest" : soloMode === "endless" ? "streak" : "leaderboard"
@@ -228,9 +210,7 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     setParams(entries);
   }
 
-  // ── Solo results badge override — force specific earned badges instead of
-  // deriving them from the stat knobs above (stacking every combination via
-  // qtotal/pace/streak/etc. is impractical with 19 interacting thresholds).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const forcedBadges = $derived(
     (page.url.searchParams.get("badges") ?? "").split(",").filter(Boolean)
   );
@@ -241,9 +221,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     goto(url.toString(), { replaceState: true, noScroll: true, keepFocus: true });
   }
 
-  // Fires one of the streak flourishes (see mimic/solo layout's
-  // `session.streakFlourish`): zeroes the live streak, clears any other
-  // flourish param, and sets the one being previewed.
   function setFlourish(param: (typeof FLOURISH_PARAMS)[number], value: number) {
     const url = new URL(page.url.href);
     for (const k of FLOURISH_PARAMS) url.searchParams.delete(k);
@@ -324,13 +301,12 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     : QUIZ_NAV
   );
 
-  // ── Draggable FAB ──────────────────────────────────────────────────────────
   let fabEl = $state<HTMLButtonElement | HTMLAnchorElement | null>(null);
   let viewportWidth = $state(1024);
   let viewportHeight = $state(768);
   const dragFab = new DraggableFab("mimic-fab-pos");
 
-  // Initialise from sessionStorage after mount (fabEl binding signals readiness).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   $effect(() => {
     const el = fabEl;
     if (!el) return;
@@ -340,7 +316,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     }));
   });
 
-  // Keep the FAB on-screen if the window is resized after a drag.
   $effect(() => {
     if (!fabEl) return;
     dragFab.clampToViewport(fabEl, viewportWidth, viewportHeight);
@@ -351,20 +326,18 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
   }
 
   function onFabMove(e: PointerEvent) {
-    if (dragFab.onPointerMove(e)) open = false; // close panel when drag begins
+    if (dragFab.onPointerMove(e)) open = false;
   }
 
   function onFabUp(e: PointerEvent) {
     if (dragFab.onPointerUp(e) === "tap") open = !open;
   }
 
-  // The pointer never actually releases on an alt-tab/focus-stealing dialog,
-  // so pointer capture can't end the gesture — force it closed here instead.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   function onWindowBlur() {
     dragFab.forceEnd(fabEl ?? undefined);
   }
 
-  // Which edge is the FAB closest to?
   const fabEdge = $derived.by((): "left" | "right" | "top" | "bottom" => {
     if (typeof window === "undefined" || !fabEl || dragFab.x === null || dragFab.y === null) return "bottom";
     const bw = fabEl.offsetWidth, bh = fabEl.offsetHeight;
@@ -374,7 +347,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
     return min === cx ? "left" : min === vw - cx ? "right" : min === cy ? "top" : "bottom";
   });
 
-  // Inline style for the desktop panel (mobile stays full-screen via classes)
   const panelStyle = $derived.by(() => {
     if (typeof window === "undefined" || !fabEl || dragFab.x === null || dragFab.y === null) return "";
     const baseX = dragFab.x, baseY = dragFab.y;
@@ -402,7 +374,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
 
 <svelte:window bind:innerWidth={viewportWidth} bind:innerHeight={viewportHeight} onblur={onWindowBlur} />
 
-<!-- Draggable toggle pill -->
 <Button
   unstyled
   bind:ref={fabEl}
@@ -690,7 +661,6 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
   {@render section("Copy", copyBody, false)}
 {/snippet}
 
-<!-- Mobile: bottom sheet -->
 {#if !isDesktop}
   <ResponsiveOverlay
     id="mimic-dev-sheet"
@@ -705,7 +675,7 @@ import { BADGES, BADGE_ORDER } from "@orakl/shared";
   </ResponsiveOverlay>
 {/if}
 
-<!-- Desktop: non-modal panel next to the FAB, so the page stays live under it -->
+<!-- WHY: docs/adr/0044-route-and-page-rules.md -->
 {#if open && isDesktop}
   <Card
     padding="none"

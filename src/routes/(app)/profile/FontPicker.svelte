@@ -16,7 +16,6 @@ const fonts = FONT_PREFERENCES;
 const labels = FONT_LABELS;
 const descriptions = FONT_DESCRIPTIONS;
 
-// Per-option preview family — default inherits, dyslexic forces OpenDyslexic.
 const previewFamily: Record<FontPreference, string> = {
   default: "inherit",
   dyslexic: '"OpenDyslexic", sans-serif',

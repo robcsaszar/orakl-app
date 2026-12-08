@@ -10,8 +10,7 @@ import type { AvatarGroup, DbAvatar } from "@orakl/shared";
 
   let { profileAvatarId }: { profileAvatarId: string } = $props();
 
-  // Writable derived: picking an avatar reassigns locally; resets to server
-  // truth when the prop refreshes.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let selectedAvatarId = $derived(profileAvatarId);
   let dbAvatars = $state<DbAvatar[]>([]);
   let avatarGroups = $state<AvatarGroup[]>([]);
@@ -72,13 +71,12 @@ import type { AvatarGroup, DbAvatar } from "@orakl/shared";
         avatarGroups = buildAvatarGroups(dbAvatars);
       }
     } catch {
-      /* silent */
+      // WHY: docs/adr/0044-route-and-page-rules.md
     }
   });
 </script>
 
 <div class="flex flex-col gap-4">
-  <!-- Avatar button -->
   <Button
     variant="secondary"
     aria-haspopup="dialog"
@@ -90,7 +88,6 @@ import type { AvatarGroup, DbAvatar } from "@orakl/shared";
     <span class="text-sm">{selectedAvatarId ? "Change avatar" : "Choose avatar"}</span>
   </Button>
 
-  <!-- Avatar selector dialog -->
   <ResponsiveOverlay
     id="profile-avatar-overlay"
     open={avatarPickerOpen}
@@ -127,7 +124,6 @@ import type { AvatarGroup, DbAvatar } from "@orakl/shared";
                   : "border-background-lighter/30 bg-background-lighter/10 hover:border-secondary/35 hover:bg-background-lighter/20",
               ].join(" ")}
             >
-              <!-- loading=lazy defers fetching off-screen avatars until dialog opens and user scrolls near them -->
               <img src={av.src} alt={av.title} class="h-10 w-10" style="image-rendering: pixelated;" loading="lazy" decoding="async" />
             </Button>
           {/each}

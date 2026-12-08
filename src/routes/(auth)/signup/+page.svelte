@@ -4,7 +4,6 @@
   import { page } from "$app/state";
   import type { PageData } from "./$types";
 
-  /** What POST /api/auth/signup hands back on a refused sign-up. */
   type ActionData = { error?: string; email?: string; nickname?: string | null } | null;
   import Input from "$lib/components/ui/Input.svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -73,8 +72,7 @@
       minlength={8}
       showStrength
     />
-    <!-- Build-level flag: the constant (not `data`) is what lets the picker's
-         markup leave the bundle when SIGNUP_ROLE_SELECTION is off. -->
+    <!-- WHY: docs/adr/0033-auth-and-session-rules.md -->
     {#if __FEATURE_SIGNUP_ROLE_SELECTION__}
       <fieldset class="flex flex-col gap-2">
         <legend class="text-lg mb-2">Account type</legend>
@@ -91,8 +89,7 @@
       </fieldset>
     {/if}
     <Button type="submit" variant="primary" disabled={submitting} loading={submitting}>Create account</Button>
-    <!-- Age floor + acceptance by use (map #840, decision #10): one line, no
-         checkbox, nothing stored. -->
+    <!-- WHY: docs/adr/0033-auth-and-session-rules.md -->
     <p class="text-xs text-foreground-darker font-sans" data-testid="age-line">
       By creating an account you confirm you are 16 or older and accept the
       <Link href="/legal/terms" intent="inline" class="inline">terms</Link>

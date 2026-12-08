@@ -1,9 +1,3 @@
-<!--
-  The Life tab of the Sky part, for one time of day: how many clouds are in
-  the sky, how often flocks come and on how many days, how often star events
-  come, and what an hour of that sky holds. The values are the same ones the
-  Clouds, Birds and Stars parts keep.
--->
 <script lang="ts">
   import type { SkyPhase } from "@orakl/shared";
   import Slider from "@/lib/components/ui/Slider.svelte";
@@ -13,7 +7,7 @@
   import { cloudLab } from "@/lib/sky-clouds-lab.svelte";
   import { hinted, ui } from "./sky-panel.svelte";
 
-  let { phase, name }: { phase: SkyPhase; /** The time of day in words: "Sunset". */ name: string } = $props();
+  let { phase, name }: { phase: SkyPhase;  name: string } = $props();
 
   const track = `${ui.slider} [&_input]:bg-secondary/25`;
   const num = (v: number) => String(+v.toFixed(2));

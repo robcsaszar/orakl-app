@@ -1,4 +1,3 @@
-/** Names a cloud can be given at a roll: cloud kinds, and a few from myth. */
 export const CLOUD_NAMES = [
   "cumulus humilis",
   "cumulus mediocris",

@@ -9,8 +9,7 @@ import { toIsoTimestamp } from "@orakl/shared";
 
   let { data }: { data: PageData } = $props();
 
-  // Writable deriveds: loadMore appends locally; reset to server truth when
-  // `data` refreshes.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let entries = $derived(data.entries);
   let nextCursor = $derived<string | null>(data.nextCursor);
   let loading = $state(false);

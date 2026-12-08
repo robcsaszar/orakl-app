@@ -5,7 +5,6 @@ import { Either, Schema } from "effect";
 import { failLoad, fetchWithRetry } from "@/lib/page-data";
 import type { PageLoad } from "./$types";
 
-/** Declarative phase gate (ADR 0004). */
 export const _journey: JourneyState[] = ["final_scores"];
 
 export const load: PageLoad = async ({ fetch, url }) => {

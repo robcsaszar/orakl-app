@@ -8,9 +8,7 @@
   const session = new MockQuizSession();
   setQuizSession(session);
 
-  // `?joinerr=blocked|device|full|failed` drives the error the join page
-  // shows (its own key — `state` belongs to the play fixtures). The full-lobby
-  // notice is an info toast in production, fired once per entry into `full`.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let toasted: string | null = null;
   $effect(() => {
     const state = page.url.searchParams.get("joinerr");

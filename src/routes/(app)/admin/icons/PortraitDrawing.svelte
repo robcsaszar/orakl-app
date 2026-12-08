@@ -1,13 +1,11 @@
 <script lang="ts">
   import { page } from "$app/state";
 
-  /** One chunk per portrait, fetched when its drawing renders. */
   const portraits = import.meta.glob<string>("@/assets/icons/npcs/*.svg", {
     query: "?raw",
     import: "default",
   });
 
-  /** `class` sets the drawing size; the opponent card size is the default. */
   let { id, class: className = "size-40" }: { id: string; class?: string } = $props();
 
   const portrait = $derived(

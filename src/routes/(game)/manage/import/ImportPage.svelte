@@ -48,17 +48,13 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
   let checkingDb = $state(false);
   let dbDupes = $state<number | null>(null);
   let allClear = $state(false);
-  /** The duplicate check could not run; the import is not blocked, but the
-   *  "already in database" count is unknown and must not read as zero. */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let dupeCheckFailed = $state(false);
 
-  /** Images from a zip pack, by `images/<file>` path; empty for a plain JSON file. */
   let packImages = $state<Map<string, PackImage>>(new Map());
-  /** Object URLs for the pack thumbnails, revoked when the file changes. */
   let thumbnails = $state<Map<string, string>>(new Map());
   let isPack = $state(false);
   let imageProgress = $state<{ done: number; total: number } | null>(null);
-  /** Seconds the image upload is waiting out a 429, or null when not waiting. */
   let limitWaitSeconds = $state<number | null>(null);
 
   const IMAGE_RETRY_LIMIT = 10;
@@ -188,7 +184,6 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
     void checkDbDupes();
   }
 
-  /** Clean preview and no bank duplicates: the JSON import may run. */
   function settleClear(): boolean {
     return (
       dbDupes === 0 &&
@@ -204,8 +199,7 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
       .filter((fp): fp is string => typeof fp === "string" && fp.length > 0);
 
     if (fingerprints.length === 0) {
-      // Nothing to check against the bank; the server fingerprints each row.
-      // A pack's problems land after this, so it keeps its own gate.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       dbDupes = 0;
       allClear = !isPack && settleClear();
       return;
@@ -225,9 +219,7 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
         dbDupes = data.existingCount ?? 0;
         allClear = settleClear();
       } else {
-        // Swallowing this left dbDupes null, which renders as neither badge —
-        // so the duplicate check silently did not run and the import stayed
-        // enabled (#860). Say so instead.
+        // WHY: docs/adr/0044-route-and-page-rules.md
         dupeCheckFailed = true;
       }
     } catch {
@@ -301,7 +293,6 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
     }
   }
 
-  /** Uploads each distinct pack image once; resolves to path → stored URL, or an error message. */
   async function uploadPackImages(): Promise<Map<string, string> | string> {
     const urls = new Map<string, string>();
     const entries = [...packImages];
@@ -357,7 +348,6 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
     credit: string;
   }
 
-  /** A pack row as read from `questions.json`, before validation. */
   type PackRowSource = {
     id?: unknown;
     question?: {
@@ -394,7 +384,7 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
     return rows;
   });
 
-  /** A zip has no fingerprints to check, so its gate is clean rows rather than `allClear`. */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const canImport = $derived(
     isPack
       ? !checkingDb &&
@@ -429,7 +419,6 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
 </script>
 
 <div class="flex flex-col gap-6">
-  <!-- File picker -->
   <Card variant="mezzanine" class="gap-3">
     <h2 class="text-xl">Select file</h2>
     <FileInput
@@ -443,12 +432,10 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
     </FileInput>
   </Card>
 
-  <!-- Preview -->
   {#if preview !== null}
     <Card variant="mezzanine" class="gap-3">
       <h2 class="text-xl">Preview</h2>
 
-      <!-- Summary badges -->
       <div class="flex flex-wrap gap-2">
         <Badge variant="status">{preview.total} total</Badge>
         <Badge variant="status" tone="success">{preview.valid} valid</Badge>
@@ -476,14 +463,12 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
         {/if}
       </div>
 
-      <!-- By category -->
       <div class="flex flex-wrap gap-2">
         {#each Object.entries(preview.byCategory) as [cat, count]}
           <Badge variant="status">{cat}: {count}</Badge>
         {/each}
       </div>
 
-      <!-- Sample rows -->
       {#if preview.samples.length > 0}
         <div class="flex flex-col gap-2">
           <p class="text-xs text-foreground-darker">First {preview.samples.length} valid questions</p>
@@ -505,7 +490,6 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
         </div>
       {/if}
 
-      <!-- Pack images -->
       {#if packRows.length > 0}
         <div class="flex flex-col gap-2">
           <p class="text-xs text-foreground-darker">Questions with images ({packRows.length})</p>
@@ -528,7 +512,6 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
         </div>
       {/if}
 
-      <!-- Validation errors -->
       {#if preview.errors.length > 0}
         <Card variant="danger" padding="sm" class="gap-1 p-3 font-sans text-xs text-danger-light" role="alert">
           <p class="font-semibold">Validation errors ({preview.errors.length})</p>
@@ -550,7 +533,6 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
         {importButtonLabel}
       </Button>
 
-      <!-- Progress -->
       {#if limitWaitSeconds !== null}
         <p class="text-xs text-foreground-darker" role="status">Upload limit reached. Waiting {limitWaitSeconds} s…</p>
       {/if}
@@ -576,7 +558,6 @@ import { CREDIT_LICENCE_LABEL, percent as calcPercent } from "@orakl/shared";
     </Card>
   {/if}
 
-  <!-- Results -->
   {#if result !== null}
     <Card variant="mezzanine" class="gap-3">
       <h2 class="text-xl">Results</h2>

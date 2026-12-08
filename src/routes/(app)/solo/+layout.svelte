@@ -17,7 +17,7 @@
     children,
   }: { data: import("./$types").LayoutData; children: Snippet } = $props();
 
-  // Created once; survives navigation across /solo/*
+  // WHY: docs/adr/0044-route-and-page-rules.md
   // svelte-ignore state_referenced_locally
   let session = $state(
     createSoloModeStore(
@@ -42,13 +42,9 @@
 
   $effect(() => {
     if (!initialized) return;
-    // Only the phase-owned pages auto-redirect; side pages (e.g. the
-    // leaderboard) are visited intentionally and must not be bounced.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     if (!isSoloPhaseRoute(page.url.pathname)) return;
-    // Landing on setup while a finished game's results are still cached is
-    // exactly "start a new game" — reset instead of bouncing back to the
-    // stale results screen (a "playing" phase still protects an in-flight
-    // game by redirecting to /solo/play as usual).
+    // WHY: docs/adr/0044-route-and-page-rules.md
     if (page.url.pathname === "/solo/setup" && session.phase === "result") {
       session.playAgain();
       return;

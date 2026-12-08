@@ -9,9 +9,6 @@
   import Badge from '@/lib/components/ui/Badge.svelte';
 
   interface Props {
-    /** Null for a visitor who cannot host; `badge` is the allowance text for
-     *  a member (null for an entitled account); `open` false lands the
-     *  button on the profile's Host quizzes card. */
     host: { badge: string | null; open: boolean } | null;
   }
 

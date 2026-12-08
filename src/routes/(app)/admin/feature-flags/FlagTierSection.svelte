@@ -21,27 +21,18 @@ import type { UserRole } from "@orakl/shared";
     title: string;
     hint: string;
     flags: FlagRow[];
-    /** Whether this tier's rows may be switched on and off from here. */
     toggleable?: boolean;
-    /** Whether this tier's rows carry role targeting (role tier only). */
     targetable?: boolean;
   } = $props();
 
   const ALL_ROLES = Object.keys(ROLE_HIERARCHY) as UserRole[];
 
   let pending = $state<string | null>(null);
-  /** Flag whose role panel is open, and the ticks being edited in it. */
   let editing = $state<string | null>(null);
   let draftRoles = $state<UserRole[]>([]);
-  /**
-   * States the switch is showing ahead of the server. A flag sits here from the
-   * moment it is flipped until `invalidateAll` brings its row back, so the
-   * control never stalls on the round-trip. Cleared on failure too, which
-   * snaps the switch back to what the server still holds.
-   */
+  // WHY: docs/adr/0031-feature-flag-rules.md
   let optimistic = $state<Record<string, boolean>>({});
 
-  /** What the switch shows: the pending flip if there is one, else the row. */
   const switchedOn = (flag: FlagRow) =>
     optimistic[flag.name] ?? flag.state === "on";
 
@@ -57,20 +48,16 @@ import type { UserRole } from "@orakl/shared";
   }
 
   async function saveRoles(flag: FlagRow) {
-    // No ticks means no targeting — on for everyone. "On for nobody" is said
-    // by switching the flag off, so each state has exactly one spelling.
-    // Keep the panel open on a refusal or an ignored click, or the admin's
-    // ticks vanish with no idea whether they were saved.
+    // WHY: docs/adr/0031-feature-flag-rules.md
     const saved = await setEnabled(flag, flag.state === "on", {
       roles: draftRoles.length > 0 ? draftRoles : null,
     });
     if (saved) editing = null;
   }
 
-  /** Build rows are decided at build time, so nothing can toggle them live. */
+  // WHY: docs/adr/0031-feature-flag-rules.md
   const readOnly = (flag: FlagRow) => flag.tier === "build";
 
-  /** Off, rule-based and on-for-nobody read neutral; targeted reads info. */
   function tone(flag: FlagRow): "success" | "info" | "neutral" {
     if (flag.state !== "on" || flag.roles?.length === 0) return "neutral";
     return flag.roles ? "info" : "success";
@@ -80,20 +67,17 @@ import type { UserRole } from "@orakl/shared";
     if (readOnly(flag)) return flag.state === "on" ? "In build" : "Excluded";
     if (flag.state === "rules") return "Rule-based";
     if (flag.state === "off") return "Off";
-    // An empty role list admits nobody — that is what a corrupt roles cell
-    // narrows to, and it must never read as on for everyone.
+    // WHY: docs/adr/0031-feature-flag-rules.md
     if (flag.roles?.length === 0) return "On for no roles";
     return flag.roles ? `On for ${flag.roles.join(", ")}` : "On";
   }
 
-  /** What turning this flag on or off actually means for its audience. */
   function scopeLabel(flag: FlagRow, enabled: boolean): string {
     if (!enabled) return "off";
     const roles = flag.roles;
     return roles?.length ? `on for ${roles.join(", ")}` : "on";
   }
 
-  /** Env and database are worth naming; code and build are the baseline. */
   const sourceLabel = (flag: FlagRow) =>
     flag.source === "env"
       ? "environment"
@@ -101,12 +85,7 @@ import type { UserRole } from "@orakl/shared";
         ? "database"
         : "";
 
-  /**
-   * Why a row the tier would otherwise let through is fixed where it stands.
-   * The switch stays visible and disabled, so the row still reads at a glance;
-   * this is the sentence that says why it will not move. A tier no one can
-   * change at all is explained by its section hint instead.
-   */
+  // WHY: docs/adr/0031-feature-flag-rules.md
   function blockedReason(flag: FlagRow): string | null {
     if (!toggleable && !targetable) return null;
     if (flag.source === "env")
@@ -123,9 +102,7 @@ import type { UserRole } from "@orakl/shared";
     enabled: boolean,
     extra: { roles?: UserRole[] | null } = {},
   ): Promise<boolean> {
-    // Every switch in the section disables while a write is in flight, but
-    // the guard is here too: the control is not the gate, and two POSTs would
-    // write two audit rows.
+    // WHY: docs/adr/0031-feature-flag-rules.md
     if (pending) return false;
     pending = flag.name;
     try {
@@ -152,20 +129,11 @@ import type { UserRole } from "@orakl/shared";
     }
   }
 
-  /** How long the way back stays on screen. */
   const UNDO_MS = 10_000;
 
-  /**
-   * Move the switch, then write. A refusal or a dead connection snaps it back,
-   * so the control never shows a state the server did not take.
-   *
-   * The toast carries the way back for `UNDO_MS`. Undo is a second write, not
-   * a cancellation: the first change is already stored and already travelling
-   * to players on the five-minute resolution cache.
-   */
+  // WHY: docs/adr/0031-feature-flag-rules.md
   async function flip(flag: FlagRow, next: boolean, undoing = false) {
-    // Switches disable while a write is in flight, but the undo button does
-    // not — say why nothing happened rather than dropping the click.
+    // WHY: docs/adr/0031-feature-flag-rules.md
     if (pending) {
       toast.error("Another change is still saving. Try that again shortly.");
       return;
@@ -175,8 +143,7 @@ import type { UserRole } from "@orakl/shared";
     delete optimistic[flag.name];
     if (!saved) return;
     const settled = `${flag.name} is now ${scopeLabel(flag, next)}.`;
-    // An undo of an undo is the original change again, so the way back is
-    // offered once — but the change itself is always reported.
+    // WHY: docs/adr/0031-feature-flag-rules.md
     if (undoing) {
       toast.success(settled);
       return;
@@ -241,9 +208,7 @@ import type { UserRole } from "@orakl/shared";
                   {editing === flag.name ? "Done" : "Roles"}
                 </Button>
               {/if}
-              <!-- A rule-based flag answers per user, so no two-state control
-                   can state it truthfully — `role="switch"` has no mixed
-                   value. Its badge and reason carry the row instead. -->
+              <!-- WHY: docs/adr/0031-feature-flag-rules.md -->
               {#if flag.state !== "rules"}
                 <Switch
                   label={flag.name}

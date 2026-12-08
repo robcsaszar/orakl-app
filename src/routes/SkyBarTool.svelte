@@ -1,7 +1,3 @@
-<!--
-  One tool in the sky panel's top bar. `pressed` is for the ones that are on
-  or off.
--->
 <script lang="ts">
   import Button from "@/lib/components/ui/Button.svelte";
   import Icon from "@/lib/components/ui/Icon.svelte";

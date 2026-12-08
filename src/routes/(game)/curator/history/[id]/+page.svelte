@@ -15,8 +15,7 @@ import { toIsoTimestamp } from "@orakl/shared";
   const results = $derived(data.entry.results);
   const questions = $derived(data.entry.questions);
 
-  // Rows without a stored avatar (games before #1281 shipped) resolve
-  // avatarSrc to "", so PlayerRow falls back to its default quietly.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const leaderboardPlayers = $derived(
     results.map((r) => ({
       id: r.id,

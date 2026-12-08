@@ -28,12 +28,10 @@ import type { MediaCredit, QuestionType } from "@orakl/shared";
     difficulty?: string;
     categoryLabel?: string;
     castButton?: boolean;
-    /** Curator's explanation, shown at reveal. Never the source (map #912). */
+    // WHY: docs/adr/0044-route-and-page-rules.md
     postAnswerNote?: string;
   }
 
-  /** Superset covering every answer component's style-state shape (structural
-   *  typing — each component reads only the fields it needs). */
   export interface QuizDisplayStyleState {
     correctAnswerId: string;
     selectedAnswerId: string | null;
@@ -46,13 +44,10 @@ import type { MediaCredit, QuestionType } from "@orakl/shared";
     data: QuizDisplayData;
     variant?: "default" | "display";
     playerBar?: Snippet;
-    /** Interactive mode (playing curator, ADR 0019). Omitted → today's frozen
-     *  display-only literals (byte-identical for non-participating curators). */
+    // WHY: docs/adr/0044-route-and-page-rules.md
     styleState?: QuizDisplayStyleState;
     disabled?: boolean;
-    /** Single-answer select (text/image choice, true/false). */
     onSelect?: (answerId: string) => void;
-    /** Two-step match select (image_matching); pairing state lives in styleState. */
     onSelectMatch?: (column: "left" | "right", item: string) => void;
   }
 
@@ -66,8 +61,7 @@ import type { MediaCredit, QuestionType } from "@orakl/shared";
     onSelectMatch,
   }: Props = $props();
 
-  // Defaults recomputed whenever `data` changes and the prop is omitted —
-  // today's frozen per-branch literals, unchanged for non-interactive callers.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const effectiveStyleState = $derived<QuizDisplayStyleState>(
     styleState ?? {
       correctAnswerId: data.correctAnswerId,

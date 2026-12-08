@@ -24,22 +24,13 @@ import type { BadgeAward } from "@orakl/shared";
     { text: "Who wrote the Odyssey?", correct: "Homer", wrong: "Virgil", difficulty: "easy" },
   ];
 
-  // Cycled for the `cats` param so category-breadth badges (specialist,
-  // pantheon, master-of-none) are previewable.
   const MIMIC_CATEGORIES = ["science", "history", "geography", "art", "myth"];
 
   let session = $state(createSoloModeStore(FIXTURE_TOPICS_JSON, ""));
   setSoloSession(session);
 
-  // Re-seed whenever URL params or pathname change.
   $effect(() => {
     if (page.url.pathname.endsWith("/results")) {
-      // Badge-preview knobs (all optional). qtotal up to 30 so count-gated
-      // badges are reachable. pace = how the answer clock is spent: fast
-      // (no-hesitation/quick-draw), slow (clutch), or mixed. comeback puts the
-      // miss first so a recovery streak forms (phoenix). cats = distinct
-      // categories cycled (specialist/pantheon/master-of-none). timer feeds
-      // rarity + the timing badges.
       const params = page.url.searchParams;
       const qtotal = Math.max(1, Math.min(30, parseInt(params.get("qtotal") ?? "5", 10)));
       const scoreParam = Math.max(0, Math.min(qtotal, parseInt(params.get("score") ?? "4", 10)));
@@ -57,28 +48,22 @@ import type { BadgeAward } from "@orakl/shared";
         | "easy"
         | "medium"
         | "hard";
-      // `fastcount` drives the Wing-footed badge preview (number of answers that
-      // beat most earlier solvers); blank = none.
       const fasterParam = params.get("fastcount");
       const fastAnswerCount = fasterParam === null || fasterParam === ""
         ? 0
         : Math.max(0, parseInt(fasterParam, 10) || 0);
 
-      // One per-question model feeds both the review list and finalData.results.
       const model = Array.from({ length: qtotal }, (_, i) => {
         const q = FIXTURE_QUESTIONS[i % FIXTURE_QUESTIONS.length];
-        // comeback: miss question 0, then run `score` correct (recovery streak);
-        // otherwise the first `score` are correct and the rest wrong.
         const isCorrect = comeback ? i >= 1 && i <= scoreParam : i < scoreParam;
         const isTimeout =
           !params.has("notimeout") && !isCorrect && i === qtotal - 1;
-        // Fraction of the clock spent before answering.
         const frac =
           pace === "slow"
             ? 0.92
             : pace === "mixed"
               ? 0.1 + (0.85 * i) / Math.max(1, qtotal - 1)
-              : 0.1; // fast
+              : 0.1;
         const timeToAnswerMs = isTimeout
           ? timerDurationMs
           : Math.round(frac * timerDurationMs);
@@ -110,11 +95,7 @@ import type { BadgeAward } from "@orakl/shared";
         alreadyFlagged: false,
       }));
 
-      // Badges via the same pure function the server uses, so the preview
-      // matches real runs (US #14, #23, #24). `badges` param (DevToolbar's
-      // BADGES override) forces an exact set instead — stacking every
-      // combination through the stat knobs above is impractical with 19
-      // interacting thresholds.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       const forcedBadges = params.get("badges");
       const badges: BadgeAward[] = forcedBadges
         ? forcedBadges.split(",").filter(Boolean).map((id) => {
@@ -134,8 +115,6 @@ import type { BadgeAward } from "@orakl/shared";
             results: finalResults,
           });
 
-      // Server-authoritative payload the new results sections read (per-category
-      // accuracy, badges, playful takeaways, leaderboard eligibility, claim CTA).
       const finalData: SoloFinalMessage = {
         type: "solo:final",
         totalScore: correctCount * 100,
@@ -145,8 +124,6 @@ import type { BadgeAward } from "@orakl/shared";
         maxStreak: streakParam,
         isLeaderboardEligible: !isGuest && soloMode !== "endless",
         isStreakEligible: !isGuest,
-        // Captured-signal cues (US #23, #24): `away` = tab-blur count (default 0
-        // → "unbroken focus"); timer drives the decisiveness percentage.
         tabAwayCount,
         timerDurationMs,
         claimId: isGuest ? "mimic-claim-id" : null,
@@ -165,8 +142,6 @@ import type { BadgeAward } from "@orakl/shared";
       return;
     }
 
-    // Non-play side pages (setup, leaderboard, history) only need identity for
-    // the guest CTA / claim links.
     const guest = page.url.searchParams.get("guest") === "1";
     session.isGuest = guest;
     session.claimId = guest ? "mimic-claim-id" : null;
@@ -185,9 +160,6 @@ import type { BadgeAward } from "@orakl/shared";
     const soloMode = (page.url.searchParams.get("mode") ?? "normal") as "normal" | "endless";
     const strikes = Math.min(3, Math.max(0, parseInt(page.url.searchParams.get("strikes") ?? "0", 10)));
     const streakParam = Math.max(0, parseInt(page.url.searchParams.get("streak") ?? "0", 10));
-    // Flourish preview (see DevToolbar's FLOURISH buttons) — at most one of
-    // these four params is set at a time, independent of `streak` so it stays
-    // individually previewable.
     const streakLostParam = page.url.searchParams.get("streaklost");
     const streakNearMissParam = page.url.searchParams.get("streaknearmiss");
     const streakBestParam = page.url.searchParams.get("streakbest");
@@ -204,7 +176,6 @@ import type { BadgeAward } from "@orakl/shared";
     if (imgParam === "dark") { q.mediaUrl = PLACEHOLDER_IMG_DARK; q.mediaType = "image"; }
     else if (imgParam === "light") { q.mediaUrl = PLACEHOLDER_IMG_LIGHT; q.mediaType = "image"; }
 
-    // Override individual answer texts
     const aKeys = ["a1", "a2", "a3", "a4"] as const;
     for (let i = 0; i < q.answers.length; i++) {
       const override = page.url.searchParams.get(aKeys[i]);
@@ -221,8 +192,7 @@ import type { BadgeAward } from "@orakl/shared";
 
     const showing = paramState === "correct" || paramState === "incorrect" || paramState === "timeout";
 
-    // For image_matching, correctAnswerId must be pipe-delimited item text so
-    // resolveMatchItemState can split it and highlight the correct pair.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     const isMatch = qtype === "image_matching";
     const correctAnswerText = isMatch
       ? (q.answers.find((a) => a.id === CORRECT_ANSWER_ID)?.text ?? CORRECT_ANSWER_ID)
@@ -234,7 +204,6 @@ import type { BadgeAward } from "@orakl/shared";
       ? (q.matchItems.right.find((r: string) => r !== correctRightItem) ?? "")
       : "";
 
-    // Compute all values before touching session
     const localSelectedId: string | null =
       paramState === "correct" || paramState === "selected"
         ? (isMatch ? correctAnswerText : CORRECT_ANSWER_ID)
@@ -249,8 +218,7 @@ import type { BadgeAward } from "@orakl/shared";
       : isMatch && paramState === "incorrect" ? wrongRightItem
       : null;
 
-    // Fill questions with qtotal copies of the fixture so currentIndex and
-    // questions.length are consistent for progressPercent + currentQuestion.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     const solutionMap: Record<string, string> = {};
     const questionArray = Array.from({ length: qtotal }, (_, i) => {
       const copy = { ...q, answers: [...q.answers] };
@@ -258,7 +226,6 @@ import type { BadgeAward } from "@orakl/shared";
       return copy;
     });
 
-    // Apply all session state at once
     session.questions = questionArray;
     session.currentIndex = Math.min(qindex, qtotal - 1);
     session.timer = timer as TimerDuration;
@@ -273,13 +240,10 @@ import type { BadgeAward } from "@orakl/shared";
     session.matchItems = q.type === "image_matching" ? q.matchItems : null;
     session.mode = soloMode;
     session.score = scoreParam;
-    // A representative "+N" preview whenever the reveal shows a correct
-    // answer — mirrors /mimic/quiz/play's lastPointsEarned seeding.
     session.lastPointsEarned = paramState === "correct" ? 100 : 0;
     session.strikes = strikes;
     session.streak = streakParam;
-    // Each flourish kind's nonce lives in its own range so switching between
-    // previews (including two of the same kind) always remounts the pop.
+    // WHY: docs/adr/0044-route-and-page-rules.md
     if (streakLostParam !== null) {
       const value = Math.max(0, parseInt(streakLostParam, 10));
       session.streakFlourish = { kind: "loss", value };

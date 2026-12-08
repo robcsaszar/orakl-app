@@ -19,7 +19,6 @@
     category: string;
     label: string;
     created_at: string;
-    /** Thumbs counts since the last edit and all-time; absent with the rating flag off. */
     ratings?: { up: number; down: number; upAllTime: number; downAllTime: number };
   }
 
@@ -36,14 +35,12 @@
   } = $props();
 
   let editing = $state<QuestionFormQuestion | null>(null);
-  // Writable derived: optimistic count/add updates reassign locally; resets
-  // to server truth when the prop refreshes.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let localCategories = $derived<Category[]>(categories);
 
-  /** PATCH saves in flight by question id; `startEdit` waits on these before it fetches. */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const pendingSaves = new Map<string, Promise<void>>();
 
-  /** Saves the form's payload: POST for a new question, PATCH for the one being edited. */
   async function saveQuestion(payload: Record<string, unknown>): Promise<boolean> {
     const opened = editing;
     const editedId = opened?.id ?? null;
@@ -77,7 +74,7 @@
                   ...q,
                   label: String(payload.questionText),
                   category: newCategory?.name ?? q.category,
-                  // An edit restarts the since-edit window; all-time stays.
+                  // WHY: docs/adr/0044-route-and-page-rules.md
                   ratings: q.ratings && { ...q.ratings, up: 0, down: 0 },
                 }
               : q,
@@ -112,8 +109,7 @@
     }
   }
 
-  // Writable derived: optimistic deletes/appended pages reassign locally;
-  // resets to server truth when the prop refreshes.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let libraryQuestions = $derived<OwnQuestion[]>(ownQuestions);
   let nextCursor = $derived<string | null>(questionsCursor);
   let loadingMore = $state(false);
@@ -146,14 +142,13 @@
     deleting.add(id);
     try {
       const res = await fetch(`/api/custom-questions/${id}`, { method: "DELETE" });
-      // A 404 means the row is gone or its owner changed while the delete ran.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       if (!res.ok && res.status !== 404) {
         const d = await res.json().catch(() => ({})) as { error?: string };
         toast.error(d.error ?? "Delete failed.");
         return;
       }
-      // Look up in the loaded list (not the first-page prop) so questions
-      // appended via load more still decrement their category count.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       const deleted = libraryQuestions.find((q) => q.id === id);
       libraryQuestions = libraryQuestions.filter((q) => q.id !== id);
       localCategories = localCategories.map((c) =>
@@ -171,9 +166,8 @@
   }
 
 
-  /** Counts Edit clicks and Cancels; a load that a later one superseded is dropped, its errors too. */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let editClicks = 0;
-  /** Question whose latest Edit click is still waiting on its save or its GET. */
   let loadingEditId = $state<string | null>(null);
 
   function cancelEdit() {

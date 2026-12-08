@@ -29,15 +29,12 @@
     initialPage,
   }: {
     initial: AdminFlagRow[];
-    /** Whether a page beyond the first exists, as the server counted it. */
     initialHasMore: boolean;
     initialStatus: FlagStatus | "all";
-    /** 1-indexed page the server loaded, from ?page=. */
     initialPage: number;
   } = $props();
 
-  // Writable deriveds: fetch/optimistic updates reassign locally; reset to
-  // server truth when the props refresh.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let rows = $derived<AdminFlagRow[]>(initial);
   let statusFilter = $derived<FlagStatus | "all">(initialStatus);
   let page = $derived<number>(initialPage);
@@ -61,7 +58,8 @@
         rows: AdminFlagRow[];
         hasMore: boolean;
       };
-      if (token !== reqToken) return; // stale response — newer request in flight
+      // WHY: docs/adr/0044-route-and-page-rules.md
+      if (token !== reqToken) return;
       rows = data.rows;
       hasMore = data.hasMore;
       page = targetPage;

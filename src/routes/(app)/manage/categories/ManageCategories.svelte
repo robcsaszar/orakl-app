@@ -21,8 +21,7 @@
 
   const DRAWER_ID = "edit-category-drawer";
 
-  // Writable derived: local reassignments (optimistic add/edit/delete) win
-  // until the server prop refreshes, then it resets to server truth.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let categories = $derived<Category[]>(initial);
   let selected = $state<Category | null>(null);
   let isNew = $state(false);
@@ -33,14 +32,12 @@
   let saving = $state(false);
   let error = $state("");
 
-  // Writable derived, same as `categories`.
   let tags = $derived<Tag[]>(initialTags);
   let newTagName = $state("");
   let renamingId = $state<string | null>(null);
   let renameValue = $state("");
   let tagBusy = $state(false);
 
-  /** Sends one tag request; resolves with the parsed body, or null after a toast on refusal. */
   async function tagRequest(
     method: "POST" | "PATCH" | "DELETE",
     body: Record<string, unknown>,
@@ -200,11 +197,9 @@
       toast.error(error);
     }
   }
-  // ── Seasons ──
   const SEASON_DRAWER_ID = "edit-season-drawer";
   const POOL_DEBOUNCE_MS = 300;
 
-  // Writable derived, same as `categories`.
   let seasons = $derived<Season[]>(initialSeasons);
   let seasonSelected = $state<Season | null>(null);
   let seasonName = $state("");
@@ -226,7 +221,7 @@
     return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
   }
 
-  // Pool size follows the member lists; the server resolves it, never the client.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let poolSeq = 0;
   $effect(() => {
     const body = JSON.stringify({
@@ -285,13 +280,11 @@
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const MONTH_DAY = /^\d{2}-\d{2}$/;
 
-  /** `MM-DD` as "15 Oct"; anything else unchanged. */
   function monthDayText(md: string): string {
     if (!MONTH_DAY.test(md)) return md;
     return `${Number(md.slice(3))} ${MONTHS[Number(md.slice(0, 2)) - 1] ?? md.slice(0, 2)}`;
   }
 
-  /** Switches the window between yearly `MM-DD` and dated `YYYY-MM-DD`, keeping the days. */
   function setYearly(on: boolean) {
     if (on === seasonYearly) return;
     seasonYearly = on;
@@ -317,14 +310,12 @@
     seasonEnd = MONTH_DAY.test(seasonEnd) ? `${endYear}-${seasonEnd}` : "";
   }
 
-  /** The window as admin-facing text. */
   function windowText(s: Season): string {
     return s.repeats_yearly
       ? `Every year ${monthDayText(s.window_start)} to ${monthDayText(s.window_end)}`
       : `${formatDateShort(s.window_start)} to ${formatDateShort(s.window_end)}`;
   }
 
-  /** "In season", or when the window opens next; a finished dated window says "Ended". */
   function statusText(s: Season): string {
     if (isInWindow(s)) return "In season";
     const next = nextOpening(s, new Date());
@@ -405,7 +396,6 @@
 </script>
 
 <div>
-  <!-- Header row -->
   <div class="mb-6 flex items-center justify-between">
     <h1 class="text-lg font-semibold">Categories</h1>
     <Button intent="compact" onclick={openNew}>Add category</Button>
@@ -417,7 +407,6 @@
     </p>
   {/if}
 
-  <!-- Card grid -->
   <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
     {#each categories as cat (cat.id)}
       <Button
@@ -444,7 +433,6 @@
     {/each}
   </div>
 
-  <!-- Tags -->
   <section class="mt-10 flex flex-col gap-4">
     <h2 class="text-base font-semibold">Tags</h2>
     {#if tags.length === 0}
@@ -511,7 +499,6 @@
     </form>
   </section>
 
-  <!-- Seasons -->
   <section class="mt-10 flex flex-col gap-4">
     <div class="flex items-center justify-between">
       <h2 class="text-base font-semibold">Seasons</h2>
@@ -551,7 +538,6 @@
     </ul>
   </section>
 
-  <!-- Season drawer -->
   <Drawer id={SEASON_DRAWER_ID}>
     {#snippet title()}
       {seasonSelected ? "Edit season" : "Add season"}
@@ -628,8 +614,7 @@
       {/if}
 
       <div class="flex items-center gap-3">
-        <!-- The visible text is a second target for the same switch, hidden from
-             assistive tech so the Switch beside it stays the one accessible control. -->
+        <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
         <button
           type="button"
           tabindex="-1"
@@ -684,7 +669,6 @@
     {/snippet}
   </Drawer>
 
-  <!-- Edit drawer -->
   <Drawer id={DRAWER_ID}>
     {#snippet title()}
       {isNew ? "Add category" : "Edit category"}

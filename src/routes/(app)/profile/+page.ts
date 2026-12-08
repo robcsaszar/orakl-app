@@ -19,7 +19,7 @@ export const load: PageLoad = async ({ fetch, url }) => {
   return { ...(await pageData(res, ProfilePageSchema)), emotePacks };
 };
 
-/** The emote gallery for the picker; a failed read gives none, hiding the section. */
+// WHY: docs/adr/0044-route-and-page-rules.md
 async function loadEmotePacks(fetch: typeof globalThis.fetch) {
   if (!__FEATURE_PLAYER_EMOTES__) return [];
   try {

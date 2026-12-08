@@ -15,7 +15,6 @@
     selectedAnswerId: string | null;
     players: Player[];
     proportion: string;
-    /** True when nobody picked the correct answer — flags the wrong answers instead of leaving them neutral. */
     allIncorrect?: boolean;
   }
 

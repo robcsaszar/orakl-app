@@ -32,9 +32,7 @@ import { toIsoTimestamp } from "@orakl/shared";
     row: AuthoredQuestionRow;
     open: boolean;
     onClose: () => void;
-    /** Resolves to a refusal message, or null once promoted. */
     onPromote: (row: AuthoredQuestionRow) => Promise<string | null>;
-    /** Resolves to a refusal message, or null once reconfirmed. */
     onReconfirm: (row: AuthoredQuestionRow) => Promise<string | null>;
     onWithdraw: (row: AuthoredQuestionRow) => void;
   } = $props();
@@ -81,8 +79,6 @@ import { toIsoTimestamp } from "@orakl/shared";
     loadRevisions();
   });
 
-  // The decision is taken here, on the question just read; the row updates
-  // through the same handlers the table uses, and the detail re-reads.
   async function act(fn: (row: AuthoredQuestionRow) => Promise<string | null>) {
     actionError = "";
     const refusal = await fn(row);
@@ -108,8 +104,7 @@ import { toIsoTimestamp } from "@orakl/shared";
     detail?.snapshot.answers.find((a) => a.isCorrect)?.id ?? "",
   );
 
-  // The choice grids do not fit matching pairs; a plain table in stored
-  // order does, with the correct pair marked.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const pairs = $derived.by(() => {
     const items = detail?.matchItems;
     if (!items) return [];

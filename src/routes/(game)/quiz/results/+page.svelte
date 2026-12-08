@@ -24,35 +24,26 @@ import type { BadgeId, Rarity } from "@orakl/shared";
     stoppedAfterCopy,
   } from "$lib/results-metrics";
 
-  // Build-level PLAYER_EMOTES flag: the import() sits inside the guard, so
-  // with __FEATURE_PLAYER_EMOTES__ false the gesture layer never enters the
-  // bundle.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const emoteLayer = __FEATURE_PLAYER_EMOTES__
     ? import("$lib/components/quiz/EmoteReactionLayer.svelte")
     : null;
 
   const session = getQuizSession();
   let { data: loaded }: { data: PageData } = $props();
-  /** A refreshed copy of the load, tied to the load it refreshed so a newer load wins. */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let refreshed = $state.raw<{ base: PageData; value: PageData } | null>(null);
   const data = $derived(
     refreshed && refreshed.base === loaded ? refreshed.value : loaded,
   );
-  /** BADGE_DISPLAY off: the card keeps score and rank and drops the badges. */
   const showBadges = $derived(data.uiFlags.BADGE_DISPLAY === true);
-  /** ROLE_SELECTION off: no observers exist, so their tile and row badge go. */
   const roleSelection = $derived(data.uiFlags.ROLE_SELECTION === true);
 
   const alreadyFlagged = $derived(new Set(data.alreadyFlaggedIds));
 
-  /** The lobby is gone: the saved game, read-only — no socket, no emotes, no next quiz. */
   const archived = $derived(data.archived === true);
 
-  // The socket delivers this player's breakdown per-connection at
-  // final_scores (game-connection-handler.ts), ahead of the page-load data —
-  // which reads game_results and is the only source on a refresh or from
-  // history, since persistence is fire-and-forget from game-store.ts.
-  // An archived page has no socket: the saved row is the only source.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const breakdown = $derived(
     archived ? data.breakdown : (session.myBreakdown ?? data.breakdown),
   );
@@ -61,11 +52,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
     if (data.claimed) toast.success("Your results are saved to your new account.");
   });
 
-  // game_results may not be written yet when this page loads (persist from
-  // final_scores is fire-and-forget) — canFlag/alreadyFlaggedIds come back
-  // false/empty until it exists. Reload the load once the row is ready; a
-  // load that already saw the row (slow arrival, or a refresh) needs no
-  // reload, so this only fires when the signal arrives after loading.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let reloadedForResults = false;
   $effect(() => {
     if (session.resultsReadyCount > 0 && !reloadedForResults) {
@@ -74,18 +61,14 @@ import type { BadgeId, Rarity } from "@orakl/shared";
     }
   });
 
-  // A socket flap can swallow the live results-ready frame: reload when the
-  // socket returns, and once when the tab wakes without the breakdown row.
-  // Fetches the results itself rather than invalidating the load: a failed
-  // refresh must leave the live page and its socket in place.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   async function refreshResults() {
     const base = loaded;
     try {
       const res = await fetch(
         `/api/quiz/results${data.claimed ? "?claimed=1" : ""}`,
       );
-      // The game moved on while the socket was down: the layout's phase
-      // effect takes the page there, so there is nothing to refresh.
+      // WHY: docs/adr/0044-route-and-page-rules.md
       if (res.status === 409) return;
       if (!res.ok) throw new Error(String(res.status));
       const decoded = Schema.decodeUnknownEither(QuizResultsPageSchema)(
@@ -129,8 +112,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
     }
   });
 
-  // The roster as it stood at game end (roles included) — a later role flip
-  // (e.g. curator "Stop playing along") must not move rows on this podium.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const finalPlayers = $derived(
     data.standings
       ? data.standings.map((s, index) => ({
@@ -144,7 +126,6 @@ import type { BadgeId, Rarity } from "@orakl/shared";
         }))
       : [...session.finalRoster].sort((a, b) => b.score - a.score),
   );
-  /** The caller's row: the session's player, or the saved game's own row. */
   const currentPlayerId = $derived(
     data.standings
       ? String(data.standings.findIndex((s) => s.isViewer))
@@ -156,10 +137,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
       : session.isObserver,
   );
 
-  // A non-participating curator ("NPC") isn't a spectator the way a regular
-  // observer is — a regular observer is still shown, marked apart from the
-  // contest (see CeremonyLeaderboard's showObserverBadge); the curator's row
-  // has nothing to rank at all when they're not playing along.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const leaderboardPlayers = $derived(
     finalPlayers
       .filter((p) => !(p.isCurator && p.role === "observer"))
@@ -169,8 +147,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
       })),
   );
 
-  // Own badges only — the server enriches this player's final-scores frame;
-  // rarity is derived client-side from the run params (never stored).
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const badgeRarity = $derived((id: BadgeId): Rarity => {
     if (!session.badgeRun) return "common";
     return computeBadgeRarity(id, session.badgeRun);
@@ -180,14 +157,14 @@ import type { BadgeId, Rarity } from "@orakl/shared";
     isObserver ? null : performanceFromBreakdown(breakdown),
   );
 
-  /** Observers see the results page's emotes but cannot send; no answered rule applies. */
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const canEmote = $derived(
     session.phase === "final_scores" &&
       !session.isObserver &&
       session.pickedEmotes.length > 0,
   );
 
-  // An archived page has no session nickname: the viewer's saved row has it.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   const claimNickname = $derived(
     archived
       ? (data.standings?.find((s) => s.isViewer)?.nickname ?? "")
@@ -375,8 +352,7 @@ import type { BadgeId, Rarity } from "@orakl/shared";
 {/snippet}
 
 {#if emoteLayer && !archived}
-  <!-- Pending branch renders the results bare, so SSR HTML carries the full
-       page and only the emote gesture wrapper arrives with the chunk. -->
+  <!-- WHY: docs/adr/0044-route-and-page-rules.md -->
   {#await emoteLayer}
     {@render content()}
   {:then { default: EmoteReactionLayer }}

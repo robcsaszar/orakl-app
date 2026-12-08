@@ -1,8 +1,7 @@
 <script lang="ts">
   import RealPage from "@/routes/(app)/solo/results/+page.svelte";
 
-  // The real page gates its board CTAs on layout data; the mimic mirror
-  // inherits the same resolved flags, so the fixture shows what a player sees.
+  // WHY: docs/adr/0044-route-and-page-rules.md
   let { data } = $props();
 </script>
 

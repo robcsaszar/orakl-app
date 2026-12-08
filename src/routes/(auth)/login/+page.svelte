@@ -5,7 +5,6 @@
   import { page } from "$app/state";
   import type { PageData } from "./$types";
 
-  /** What POST /api/auth/login hands back on a refused sign-in. */
   type ActionData = { error?: string; email?: string } | null;
   import Input from "$lib/components/ui/Input.svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -13,8 +12,7 @@
   import { toast } from "@/lib/toast.js";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
-  // Writable derived: input binding writes locally; re-seeds from the action
-  // result when a failed submit returns the typed email.
+  // WHY: docs/adr/0033-auth-and-session-rules.md
   let email = $derived(form?.email ?? "");
   let submitting = $state(false);
 
