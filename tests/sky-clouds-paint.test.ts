@@ -88,7 +88,6 @@ describe("discCells", () => {
   });
 });
 
-/** A grid of sky with a filled rectangle of cloud, hollow where `hole` says. */
 function grid(
   rows: number,
   box: [number, number, number, number],

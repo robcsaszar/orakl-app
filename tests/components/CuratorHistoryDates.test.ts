@@ -11,8 +11,7 @@ vi.mock("../../src/lib/format.js", () => ({
   formatDateShort: (value: string) => formatDateShort(value),
 }));
 
-// SQLite datetime('now') shape — no "T", no zone. Rendered via toIsoTimestamp
-// so every engine reads it as UTC instead of Invalid Date or local time.
+// WHY: docs/adr/0045-test-suite-rules.md
 const SQLITE_STAMP = "2026-03-05 23:30:00";
 
 describe("curator history dates", () => {

@@ -1,7 +1,3 @@
-/**
- * QuizSession join, validate, reconnect, fatal and leave paths — driven through
- * the injectable PlayerSessionFactory seam and a stubbed fetch.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   PlayerSession,
@@ -59,7 +55,6 @@ vi.mock("@orakl/client-core", async (importOriginal) => {
 
 type Reply = { status?: number; body?: unknown; throws?: boolean };
 
-/** fetch keyed by `METHOD pathname`; unlisted routes answer 404 `{}`. */
 function stubFetch(routes: Record<string, Reply>) {
   const fn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
@@ -192,7 +187,6 @@ describe("emote set", () => {
     });
     const { session } = makeSession();
     session.emotePacks = gallery;
-    // A stale, repeated or over-long stored choice is cut down, not sent as is.
     session.selectedEmoteIds = [
       "e2",
       "retired",
@@ -719,7 +713,7 @@ describe("profile emote set", () => {
         emotes: [emote("laugh"), emote("heart")],
       },
     ];
-    // "gone" is not live (retired): sending it would refuse the whole save.
+    // WHY: docs/adr/0045-test-suite-rules.md
     session.selectedEmoteIds = ["laugh", "gone", "heart"];
 
     expect(await session.saveEmotesToProfile()).toBe(true);

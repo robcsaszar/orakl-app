@@ -8,8 +8,7 @@ type Row = { id: string; label: string };
 const DATA: Row[] = [{ id: "1", label: "Alpha" }];
 const COLUMNS = [{ field: "label", header: "Label" }];
 
-// jsdom has no matchMedia by default; DataGrid reads the narrow breakpoint
-// via MediaQuery, so tests stub it before render.
+// WHY: docs/adr/0045-test-suite-rules.md
 function stubMatchMedia(matches: boolean) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches,
@@ -382,11 +381,7 @@ describe("DataGrid", () => {
     expect(details?.className).toBe("group mt-2 border-t border-border pt-2");
   });
 
-  // @testing-library/svelte's render() flushSyncs right after mount, which
-  // runs the `mounted = true` effect before assertions ever see the
-  // pre-mount frame. These two cases mount via raw `svelte.mount` instead,
-  // which renders synchronously but leaves effects unflushed, to inspect
-  // the skeleton svelte itself renders before that effect fires.
+  // WHY: docs/adr/0045-test-suite-rules.md
   it("data.length === 1: the pre-mount skeleton renders 1 row, not 12", () => {
     stubMatchMedia(false);
     const target = document.createElement("div");

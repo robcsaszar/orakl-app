@@ -27,8 +27,7 @@ function makeSession(intermission: boolean) {
 }
 
 function revealBlock(container: HTMLElement) {
-  // The reveal ring sits in its own centred block below the question; the
-  // question timer ring lives in the header.
+  // WHY: docs/adr/0045-test-suite-rules.md
   return container
     .querySelector("div.py-4 svg.-rotate-90")
     ?.closest("div.py-4");

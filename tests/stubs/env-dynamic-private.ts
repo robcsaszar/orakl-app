@@ -1,3 +1,2 @@
-// Vitest stand-in for SvelteKit's `$env/dynamic/private`: the process env,
-// which tests set directly.
+// WHY: docs/adr/0045-test-suite-rules.md
 export const env: Record<string, string | undefined> = process.env;

@@ -10,7 +10,6 @@ describe("RarityLegend", () => {
     const chips = RARITY_ORDER.map((r) => screen.getByText(RARITY_LABELS[r]));
     expect(chips).toHaveLength(RARITY_ORDER.length);
     const positions = chips.map((c) => c.compareDocumentPosition(chips[0]));
-    // every later chip follows the first one in document order
     for (const p of positions.slice(1))
       expect(p & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });

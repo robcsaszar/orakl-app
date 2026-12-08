@@ -7,7 +7,6 @@ import { load as sessionsLoad } from "../../src/routes/(app)/profile/sessions/+p
 
 type Answer = { status?: number; body: unknown };
 
-/** A fetch keyed by API path; every load under test calls exactly one. */
 function apiFetch(answers: Record<string, Answer>) {
   const calls: { url: URL; method: string }[] = [];
   const fetchFn = vi.fn(

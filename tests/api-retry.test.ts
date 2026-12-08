@@ -17,7 +17,6 @@ const journey = {
   miss: null,
 };
 
-/** A fetch answering each call from `steps` in order, then repeating the last. */
 function sequence(steps: Array<number | "network">, okBody: unknown = journey) {
   let i = 0;
   const fn = vi.fn(async () => {
@@ -30,7 +29,6 @@ function sequence(steps: Array<number | "network">, okBody: unknown = journey) {
   return { fn, fetchFn: fn as unknown as typeof fetch };
 }
 
-/** Runs `p` to settlement while the fake clock sleeps through every backoff. */
 async function settle<T>(p: Promise<T>) {
   const out = p.then(
     (v) => ({ ok: true as const, v }),

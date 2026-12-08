@@ -1,12 +1,4 @@
-/**
- * ADR 0010 enforcement — QuizSession (real) and MockQuizSession (dev fixture)
- * must both satisfy the exact same `PlayerSessionView` interface. Each class
- * already declares `implements PlayerSessionView`, so a drift is a compile
- * error there too; this file re-asserts it independently (a class could drop
- * the `implements` clause without either of those compile errors surfacing
- * here) and adds a tiny runtime smoke test that the mock's no-op stubs never
- * throw when a page calls them.
- */
+// WHY: docs/adr/0045-test-suite-rules.md
 import { describe, expect, it, vi } from "vitest";
 import { MockQuizSession } from "../src/lib/svelte/mockQuizSession.svelte.js";
 import type { PlayerSessionView } from "../src/lib/svelte/player-session-view.js";

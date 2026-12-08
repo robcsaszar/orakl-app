@@ -71,7 +71,6 @@ describe("sky lab", () => {
     changeSky("Noon: out of the clock", (c) => {
       (c.looks.noon as SkyLook).hours = null;
     });
-    // An hour nothing holds is night.
     expect(skyKeyAt(start)).toBe("night");
   });
 
@@ -89,7 +88,6 @@ describe("sky lab", () => {
       l.theme = look("dusk").theme === "dark" ? "light" : "dark";
       l.hours = [...SKY_SCHEDULE.dusk];
     });
-    // Until it is shown, dusk is still dusk.
     expect(skyStops("dusk").colors[0]).toBe(look("dusk").stops.colors[0]);
     showSky(id);
     expect(document.documentElement.dataset.skyPhase).toBe("dusk");
@@ -101,7 +99,6 @@ describe("sky lab", () => {
     showSky("dusk");
     expect(skyStops("dusk").colors[0]).toBe(look("dusk").stops.colors[0]);
 
-    // Undo past its making takes it out of the sky too.
     showSky(id);
     skyHistory.goTo(SKY, -1);
     expect(skyLab.showing).toBeNull();
@@ -169,7 +166,6 @@ describe("sky lab", () => {
       ["star", 10, 11],
       ["moon", 30, 31],
     ]);
-    // A swatch with neither sun nor moon keeps its stars alone.
     loadSkyColours({
       looks: {
         noon: { scene: { body: { kind: "none", x: 0, y: 0 }, stars: [] } },
@@ -182,7 +178,6 @@ describe("sky lab", () => {
     for (const { colors } of Object.values(PHASE_STOPS)) {
       for (const hex of colors) {
         const back = hslToHex(...hexToHsl(hex));
-        // Whole-number hue, strength and light lose a little: each channel stays close.
         for (const i of [1, 3, 5]) {
           const a = Number.parseInt(hex.slice(i, i + 2), 16);
           const b = Number.parseInt(back.slice(i, i + 2), 16);

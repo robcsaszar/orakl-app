@@ -49,7 +49,7 @@ describe("maybeGzipJson", () => {
     });
     const res = await maybeGzipJson(sse, "gzip");
     expect(res.headers.get("content-encoding")).toBeNull();
-    // Same object — body left untouched so SSE keeps streaming incrementally.
+    // WHY: docs/adr/0045-test-suite-rules.md
     expect(res).toBe(sse);
   });
 

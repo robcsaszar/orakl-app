@@ -3,7 +3,6 @@ import type { FromWorker } from "@/lib/birds/driver";
 import { defaultBirdSettings } from "@/lib/birds/settings";
 import { WorkerHost } from "@/lib/birds/worker-host";
 
-// A canvas whose 2D context accepts every call: the loop only draws.
 function fakeCanvas(): OffscreenCanvas {
   const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
   return {
@@ -29,7 +28,6 @@ describe("WorkerHost", () => {
       small: false,
     });
     expect(canvas.width).toBe(2560);
-    // Nothing is posted until the page asks.
     vi.advanceTimersByTime(1000);
     expect(posted).toHaveLength(0);
     host.handle({ type: "watch", every: 250 });
@@ -64,7 +62,7 @@ describe("WorkerHost", () => {
 
   it("takes settings and staging by message, and reports faster while watched", () => {
     vi.useFakeTimers();
-    // The schedule is laid out a clock hour at a time: start at the top of one, so flocks are still to come.
+    // WHY: docs/adr/0045-test-suite-rules.md
     vi.setSystemTime(1_800_000_000_000);
     const posted: FromWorker[] = [];
     const host = new WorkerHost((m) => posted.push(m));
@@ -93,7 +91,6 @@ describe("WorkerHost", () => {
     expect(up).toBeDefined();
     host.handle({ type: "retire", id: up?.id ?? -1 });
     vi.advanceTimersByTime(300);
-    // A flock asked to leave is on its way out, or out of sight and gone.
     expect(stats().live.every((e) => e.leaving)).toBe(true);
 
     const settings = defaultBirdSettings();

@@ -33,7 +33,6 @@ function detail(id: string, text: string) {
   };
 }
 
-/** Routes fetch by method and URL; the PATCH for q-a stays pending until release(). */
 function stubApi() {
   let release!: () => void;
   const gate = new Promise<void>((r) => {

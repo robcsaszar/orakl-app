@@ -4,7 +4,7 @@ import { subscribeSkyPhase } from "@/lib/sky-phase";
 const setPhase = (p: string) => {
   document.documentElement.dataset.skyPhase = p;
 };
-// MutationObserver callbacks are async; let the queue flush.
+// WHY: docs/adr/0045-test-suite-rules.md
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe("subscribeSkyPhase", () => {

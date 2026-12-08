@@ -12,8 +12,8 @@ describe("computeAnchoredPosition", () => {
       gap: 8,
     });
     expect(r.placement).toBe("bottom");
-    expect(r.top).toBe(128); // anchor.bottom + gap
-    expect(r.left).toBe(70); // anchorCenter(220) - panelWidth/2(150)
+    expect(r.top).toBe(128);
+    expect(r.left).toBe(70);
   });
 
   it("flips above when there is not enough room below", () => {
@@ -24,7 +24,7 @@ describe("computeAnchoredPosition", () => {
       gap: 8,
     });
     expect(r.placement).toBe("top");
-    expect(r.top).toBe(492); // anchor.top - gap - panelHeight = 700 - 8 - 200
+    expect(r.top).toBe(492);
   });
 
   it("stays below near the bottom when above is even tighter", () => {
@@ -34,7 +34,6 @@ describe("computeAnchoredPosition", () => {
       viewport,
       gap: 8,
     });
-    // spaceBelow (20) < needed (108) but spaceAbove (40) > spaceBelow (20) → flips top
     expect(r.placement).toBe("top");
   });
 
@@ -45,7 +44,7 @@ describe("computeAnchoredPosition", () => {
       viewport,
       safezone: 8,
     });
-    expect(r.left).toBe(viewport.width - 300 - 8); // 692
+    expect(r.left).toBe(viewport.width - 300 - 8);
   });
 
   it("clamps the top edge to the safezone", () => {
@@ -56,7 +55,6 @@ describe("computeAnchoredPosition", () => {
       placement: "top",
       safezone: 8,
     });
-    // placement flips to bottom (no room above), but top is clamped ≥ safezone regardless
     expect(r.top).toBeGreaterThanOrEqual(8);
   });
 });

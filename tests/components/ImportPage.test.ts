@@ -21,7 +21,7 @@ const media = {
 function zipFile(files: Record<string, Uint8Array>) {
   const bytes = zipSync(files);
   const file = new File([bytes], "pack.zip", { type: "application/zip" });
-  // jsdom's File has no arrayBuffer
+  // WHY: docs/adr/0045-test-suite-rules.md
   file.arrayBuffer = async () => bytes.buffer.slice(0) as ArrayBuffer;
   return file;
 }

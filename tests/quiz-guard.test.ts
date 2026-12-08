@@ -13,7 +13,6 @@ type Journey = {
   savedResults?: boolean;
 };
 
-/** A fetch that answers `GET /api/quiz/journey` and records the URL it saw. */
 function journeyFetch(body: Journey | null, status = 200) {
   const seen: URL[] = [];
   const fetchFn = vi.fn(async (input: RequestInfo | URL) => {

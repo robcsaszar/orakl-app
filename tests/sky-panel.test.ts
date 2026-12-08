@@ -10,7 +10,6 @@ describe("sky panel folds", () => {
     stars.Comet = false;
     expect(stars.Comet).toBe(false);
     expect(stars.Aurora).toBe(true);
-    // Another part's section of the same name is its own.
     expect(skyFolds("test-birds").Comet).toBe(true);
     expect(
       JSON.parse(localStorage.getItem("orakl-sky-open") ?? "{}"),

@@ -17,8 +17,7 @@ vi.mock("../../src/lib/toast.js", () => ({
   },
 }));
 
-// Layout constructs its own QuizSession — swap in MockQuizSession and capture
-// the instance so the test can watch reconnectNow.
+// WHY: docs/adr/0045-test-suite-rules.md
 let capturedSession: MockQuizSession | undefined;
 vi.mock(
   "../../src/lib/svelte/quizSession.svelte.js",

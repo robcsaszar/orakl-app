@@ -34,11 +34,7 @@ function renderAt(initialPage: number) {
   });
 }
 
-/**
- * The load function has always returned the page it parsed from `?page=`; the
- * component is what has to start there. A test over `load` alone passes either
- * way, so these assert the rendered pager.
- */
+// WHY: docs/adr/0045-test-suite-rules.md
 describe("ManageFlaggedQuestions deep link", () => {
   it("starts on the page the server loaded", async () => {
     renderAt(3);

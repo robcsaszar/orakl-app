@@ -19,22 +19,18 @@ function create() {
   return soloMode(topicData, profileAvatarSrc);
 }
 
-// A guest-tier store (still a guest on refresh).
 function createGuest() {
   return soloMode(topicData, profileAvatarSrc, true, "anon");
 }
 
-// A signed-in store owned by a specific user id.
 function createUser(id = "user-1") {
   return soloMode(topicData, profileAvatarSrc, false, id);
 }
 
-// A native (Capacitor) store: a bearer-token source drives first-message auth.
 function createNative(token: string | null = "native-token", id = "user-1") {
   return soloMode(topicData, profileAvatarSrc, false, id, () => token);
 }
 
-// Minimal WebSocket mock — jsdom lacks it
 class FakeWS {
   static OPEN = 1;
   static CONNECTING = 0;
@@ -58,7 +54,6 @@ class FakeWS {
     }, 0);
   }
 
-  /** Close from the network or server side, not through close(). */
   drop(code = 1006) {
     this.readyState = 3;
     this.closedAt = Date.now();
@@ -70,13 +65,12 @@ class FakeWS {
   }
 
   close() {
-    this.readyState = 3; // CLOSED
+    this.readyState = 3;
     this.onclose?.();
   }
 
   static lastInstance: FakeWS | null = null;
   static instances: FakeWS[] = [];
-  /** New sockets close (1006) instead of opening. */
   static failOpen = false;
   static reset() {
     FakeWS.lastInstance = null;
@@ -101,8 +95,6 @@ describe("soloMode (WS store)", () => {
     vi.restoreAllMocks();
   });
 
-  // ── Setup phase ──────────────────────────────────────────────────────────
-
   describe("setup phase", () => {
     it("starts in setup phase with defaults", () => {
       const q = create();
@@ -124,8 +116,6 @@ describe("soloMode (WS store)", () => {
     });
   });
 
-  // ── Validation ───────────────────────────────────────────────────────────
-
   describe("validate", () => {
     it("fails when no categories selected", () => {
       const q = create();
@@ -146,8 +136,6 @@ describe("soloMode (WS store)", () => {
       expect(q.phase).toBe("setup");
     });
   });
-
-  // ── startQuiz ────────────────────────────────────────────────────────────
 
   describe("startQuiz", () => {
     it("resets state and opens WebSocket", async () => {
@@ -176,8 +164,6 @@ describe("soloMode (WS store)", () => {
     });
   });
 
-  // ── _handleServerMessage ─────────────────────────────────────────────────
-
   function serverMsg(q: ReturnType<typeof create>, msg: SoloServerMessage) {
     q._handleServerMessage(JSON.stringify(msg));
   }
@@ -198,10 +184,9 @@ describe("soloMode (WS store)", () => {
       const q = create();
       q.selectedCategories = ["science"];
       await q.startQuiz();
-      vi.advanceTimersByTime(0); // fire WS onopen
+      vi.advanceTimersByTime(0);
       const ws = FakeWS.lastInstance!;
-      // The opening message must be sent immediately — otherwise the guest/web
-      // connection deadlocks (server waits for a message, client waits for ready).
+      // WHY: docs/adr/0045-test-suite-rules.md
       expect(ws.sent.some((s) => s.includes("solo:start"))).toBe(true);
     });
 
@@ -218,13 +203,11 @@ describe("soloMode (WS store)", () => {
       expect(q.isGuest).toBe(true);
     });
 
-    // ── Native (token-first) auth, US #26 / ADR 0014 ─────────────────────────
-
     it("native: sends auth (not solo:start) on open when a token is sourced", async () => {
       const q = createNative("native-token");
       q.selectedCategories = ["science"];
       await q.startQuiz();
-      vi.advanceTimersByTime(0); // fire WS onopen
+      vi.advanceTimersByTime(0);
       const ws = FakeWS.lastInstance!;
       const authMsg = ws.sent.find((s) => s.includes('"auth"'));
       expect(authMsg).toBeTruthy();
@@ -232,7 +215,6 @@ describe("soloMode (WS store)", () => {
         type: "auth",
         token: "native-token",
       });
-      // Start is held until solo:ready confirms auth.
       expect(ws.sent.some((s) => s.includes("solo:start"))).toBe(false);
     });
 
@@ -540,7 +522,7 @@ describe("soloMode (WS store)", () => {
       try {
         window.sessionStorage.clear();
       } catch {
-        /* jsdom */
+        // WHY: docs/adr/0045-test-suite-rules.md
       }
     });
 
@@ -582,7 +564,7 @@ describe("soloMode (WS store)", () => {
       q.init();
       expect(q.reconnecting).toBe(true);
       expect(q.phase).toBe("playing");
-      vi.advanceTimersByTime(0); // fire WS onopen
+      vi.advanceTimersByTime(0);
       const ws = FakeWS.lastInstance!;
       expect(ws.sent.some((s) => s.includes("solo:resume"))).toBe(true);
     });
@@ -827,7 +809,7 @@ describe("soloMode (WS store)", () => {
       expect(FakeWS.instances).toHaveLength(2);
       vi.advanceTimersByTime(1);
       expect(FakeWS.instances).toHaveLength(3);
-      vi.advanceTimersByTime(1); // fire the reopened socket's onopen
+      vi.advanceTimersByTime(1);
       expect(sentTypes(FakeWS.instances[2])).toEqual(["solo:resume"]);
     });
 
@@ -851,7 +833,6 @@ describe("soloMode (WS store)", () => {
         (_, i) => RESUME_DELAYS_MS[Math.min(i, RESUME_DELAYS_MS.length - 1)],
       ).reduce((a, b) => a + b, 0);
       vi.advanceTimersByTime(backoffTotal + 1000);
-      // start socket + the first reopen + one per failed attempt
       expect(FakeWS.instances).toHaveLength(MAX_RESUME_ATTEMPTS + 2);
       expect(q.phase).toBe("setup");
       expect(q.reconnecting).toBe(false);
@@ -865,13 +846,13 @@ describe("soloMode (WS store)", () => {
       await playing();
       FakeWS.failOpen = true;
       FakeWS.lastInstance!.drop();
-      vi.advanceTimersByTime(1); // the failed reopen now waits a backoff
+      vi.advanceTimersByTime(1);
       const before = FakeWS.instances.length;
       vi.advanceTimersByTime(RESUME_DELAYS_MS[0] - 10);
       expect(FakeWS.instances).toHaveLength(before);
       document.dispatchEvent(new Event("visibilitychange"));
       expect(FakeWS.instances).toHaveLength(before + 1);
-      vi.advanceTimersByTime(1); // that reopen fails and waits again
+      vi.advanceTimersByTime(1);
       window.dispatchEvent(new Event("online"));
       expect(FakeWS.instances).toHaveLength(before + 2);
     });
@@ -879,15 +860,15 @@ describe("soloMode (WS store)", () => {
     it("a visible tab reopens a resume socket silent past STALE_SOCKET_MS", async () => {
       await playing();
       FakeWS.lastInstance!.drop();
-      vi.advanceTimersByTime(0); // the resume socket opens
+      vi.advanceTimersByTime(0);
       const stale = FakeWS.lastInstance!;
       const before = FakeWS.instances.length;
-      // A sleeping device runs no timers: the clock jumps, nothing fires.
+      // WHY: docs/adr/0045-test-suite-rules.md
       vi.setSystemTime(Date.now() + STALE_SOCKET_MS + 1);
       document.dispatchEvent(new Event("visibilitychange"));
       expect(stale.readyState).toBe(3);
       vi.advanceTimersByTime(0);
-      // Earlier tests' undestroyed stores also hear the event; count this run's.
+      // WHY: docs/adr/0045-test-suite-rules.md
       const reopened = FakeWS.instances
         .slice(before)
         .filter((ws) =>
@@ -1108,12 +1089,9 @@ describe("soloMode (WS store)", () => {
       });
       expect(q.guestLimit?.reason).toMatch(/Guests max 3 categories/);
       expect(q.guestLimit?.upgradeHint).toMatch(/Sign in to unlock/);
-      // Not surfaced as an error toast.
       expect(q.errors).toHaveLength(0);
     });
   });
-
-  // ── selectAnswer ─────────────────────────────────────────────────────────
 
   describe("selectAnswer", () => {
     it("sets selectedAnswerId and answered=true", async () => {
@@ -1153,8 +1131,6 @@ describe("soloMode (WS store)", () => {
     });
   });
 
-  // ── advance ───────────────────────────────────────────────────────────────
-
   describe("advance", () => {
     it("sends solo:next and clears showingAnswer", async () => {
       const q = create();
@@ -1181,8 +1157,6 @@ describe("soloMode (WS store)", () => {
     });
   });
 
-  // ── playAgain ─────────────────────────────────────────────────────────────
-
   describe("playAgain", () => {
     it("resets to setup phase", () => {
       const q = create();
@@ -1205,8 +1179,6 @@ describe("soloMode (WS store)", () => {
     });
   });
 
-  // ── endRound ──────────────────────────────────────────────────────────────
-
   describe("endRound", () => {
     it("transitions to result and closes WS", async () => {
       const q = create();
@@ -1218,8 +1190,6 @@ describe("soloMode (WS store)", () => {
       expect(q.phase).toBe("result");
     });
   });
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
 
   describe("isTimerLow", () => {
     it("returns true when timeRemaining <= 5", () => {

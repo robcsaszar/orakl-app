@@ -27,8 +27,6 @@ describe("registerHeaderActions", () => {
     const second = () => {};
 
     const cleanupFirst = registerHeaderActions(slot, { onFoo: first });
-    // A second registration overwrites the slot before the first's cleanup runs
-    // (e.g. a new route/component claims the same header-action slot).
     registerHeaderActions(slot, { onFoo: second });
 
     cleanupFirst();

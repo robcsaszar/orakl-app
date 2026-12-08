@@ -70,7 +70,7 @@ function data(over: Record<string, unknown> = {}) {
     runs: { completed_at: number }[];
     games: { started_at: string }[];
   };
-  // Lifetime heads default to the listed rows, as the loader does for "all".
+  // WHY: docs/adr/0045-test-suite-rules.md
   return {
     trendRuns: base.runs,
     latestRunAt: base.runs[0]?.completed_at ?? null,
@@ -376,7 +376,7 @@ describe("/history page — lifetime reads under a range", () => {
 describe("/history page — chosen tab survives a data reload", () => {
   it("keeps Multiplayer after the load data refreshes", async () => {
     const { rerender } = render(HistoryPage, { props: { data: data() } });
-    // Default fixture: the game (2024-05-30) is newer than the run → Multiplayer.
+    // WHY: docs/adr/0045-test-suite-rules.md
     await fireEvent.click(screen.getByRole("tab", { name: "Solo" }));
     expect(screen.getByRole("tab", { name: "Solo" })).toHaveAttribute(
       "aria-selected",

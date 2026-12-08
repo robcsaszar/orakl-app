@@ -10,7 +10,6 @@ import {
 
 describe("storage module", () => {
   beforeEach(() => {
-    // Clear both storages before each test
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -173,7 +172,6 @@ describe("storage module", () => {
           throw new Error("Storage full");
         });
 
-      // Should not throw
       expect(() => {
         setStorageItem("orakl-nickname", "test");
       }).not.toThrow();

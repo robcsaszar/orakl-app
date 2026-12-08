@@ -18,7 +18,6 @@ import {
 } from "@/lib/sky-clouds";
 import { CALM } from "@/lib/sky-wind";
 
-/** The settings with the pool emptied of its own designs, shared shape and counts: the day's clouds as they come. */
 const PLAIN = {
   ...CLOUD_SETTINGS,
   model: {},
@@ -186,7 +185,6 @@ describe("paintRows", () => {
 });
 
 describe("skyClouds", () => {
-  // A pool with nothing of its own, so each test sets what it reads.
   const settings = { ...PLAIN, count: 4 };
 
   it("lays out the day's clouds with ids in order", () => {
@@ -257,7 +255,6 @@ describe("templateOver", () => {
         const own = templateOver(preset, shared);
         expect({ ...CLOUD_MODEL, ...shared, ...own }).toEqual(want);
       }
-      // Over its own template it holds nothing of its own.
       expect(templateOver(preset, preset.model)).toEqual({});
     }
   });
@@ -282,14 +279,12 @@ describe("the cloud pool", () => {
       seen.add(n);
     }
     expect(seen.size).toBe(5);
-    // A time with no range of its own shows no more than the pool holds.
     expect(cloudRange("morning", s)[1]).toBeLessThanOrEqual(s.count);
   });
 
   it("designs show a second time only where the sky needs more clouds than the pool holds", () => {
     const enough = settings({ count: 3, inSky: { noon: [1, 3] } });
     expect(skyClouds(7, enough, true).map((c) => c.id)).toEqual([0, 1, 2]);
-    // Five wanted at noon, three designs, one of them never drawn: three more showings, none of that one.
     const s = settings({
       count: 3,
       inSky: { noon: [5, 5] },
@@ -329,7 +324,6 @@ describe("the cloud pool", () => {
     if (!a || !b) throw new Error("needs two clouds");
     for (const roll of [0, 0.3, 0.7, 0.999])
       expect(drawCloud(pool, "noon", [a], roll)?.id).toBe(b.id);
-    // With every design in the sky, one comes again.
     expect(drawCloud(pool, "noon", [a, b], 0.1)).not.toBeNull();
   });
 });

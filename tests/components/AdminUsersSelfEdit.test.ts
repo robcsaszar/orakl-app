@@ -8,7 +8,6 @@ const SELF = "self-1";
 const OTHER = "other-1";
 const HELD: UserPower = "can-import-quizzes";
 const NOT_HELD: UserPower = "can-manage-features";
-/** Gates nothing, so self-edit leaves it open. */
 const DISPLAY: UserPower = "is-power-user";
 
 function listItem(id: string, role: string, powers: UserPower[]) {
@@ -26,8 +25,7 @@ function listItem(id: string, role: string, powers: UserPower[]) {
 }
 
 beforeEach(() => {
-  // Opening the editor fetches the grant history; the rule under test is the
-  // modal's own, so an empty ledger is enough.
+  // WHY: docs/adr/0045-test-suite-rules.md
   vi.stubGlobal(
     "fetch",
     vi.fn().mockResolvedValue({
@@ -67,7 +65,7 @@ async function openEditorFor(email: string) {
     /edit/i.test(b.textContent ?? ""),
   );
   await fireEvent.click(edit as HTMLButtonElement);
-  // The history fetch resolves a microtask later; let it settle.
+  // WHY: docs/adr/0045-test-suite-rules.md
   await Promise.resolve();
 }
 
@@ -81,7 +79,6 @@ const powersPanel = () => document.getElementById("powers-panel");
 
 const powersSummary = () => document.getElementById("powers-summary");
 
-/** The list opens on request, so anything inspecting a toggle opens it first. */
 async function expandPowers() {
   await fireEvent.click(powersToggle());
 }
@@ -107,12 +104,11 @@ describe("AdminUsers — editing your own account", () => {
   });
 
   it("offers every rank at or below your own, and none above", async () => {
-    // A curator, so there is a rank above to withhold — an admin fixture would
-    // pass this whether or not anything is disabled.
+    // WHY: docs/adr/0045-test-suite-rules.md
     renderUsers("curator");
     await openEditorFor(`${SELF}@test.local`);
     expect(roleOption("member")?.disabled).toBe(false);
-    expect(roleOption("curator")?.disabled).toBe(false); // your own rank is not a raise
+    expect(roleOption("curator")?.disabled).toBe(false);
     expect(roleOption("admin")?.disabled).toBe(true);
   });
 
@@ -157,7 +153,6 @@ describe("AdminUsers — the powers list explains itself", () => {
     renderUsers();
     await openEditorFor(`${OTHER}@test.local`);
     await expandPowers();
-    // Without aria-describedby a screen reader hears the bare identifier.
     expect(powerBox(HELD)?.getAttribute("aria-describedby")).toBe(
       `power-${HELD}-desc`,
     );
@@ -205,8 +200,7 @@ describe("AdminUsers — the powers section opens on request", () => {
   });
 
   it("names a live element in aria-controls whether open or shut", async () => {
-    // A dangling `aria-controls` is announced as a broken reference; the panel
-    // stays mounted and hides, rather than unmounting.
+    // WHY: docs/adr/0045-test-suite-rules.md
     renderUsers();
     await openEditorFor(`${OTHER}@test.local`);
     const target = powersToggle().getAttribute("aria-controls") ?? "";
@@ -235,7 +229,6 @@ describe("AdminUsers — the powers section opens on request", () => {
     await fireEvent.click(powerBox(NOT_HELD) as HTMLInputElement);
     await fireEvent.click(powersToggle());
 
-    // The row started with none, so the tick is the whole of the summary.
     expect(powersSummary()).toBeVisible();
     expect(powersSummary()).toHaveTextContent(NOT_HELD);
     expect(powersSummary()).not.toHaveTextContent(/no powers granted/i);

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import ImageMatchingGrid from "$lib/components/quiz/ImageMatchingGrid.svelte";
 
-// jsdom lacks SVG path methods; mock the drawing helpers to prevent crashes
+// WHY: docs/adr/0045-test-suite-rules.md
 vi.mock("../../src/lib/question-helpers.js", () => ({
   drawMatchLines: vi.fn(),
   drawPendingLine: vi.fn(),

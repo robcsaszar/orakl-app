@@ -2,8 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { load } from "../../src/routes/(game)/quiz/+layout.js";
 
-// Load-event untrack: identity passthrough (SvelteKit only strips dependency
-// tracking, the callback still runs).
+// WHY: docs/adr/0045-test-suite-rules.md
 const untrack = <T>(fn: () => T) => fn();
 
 function contextFetch(body: unknown, status = 200) {
@@ -21,7 +20,6 @@ function contextFetch(body: unknown, status = 200) {
   return { fetchFn, calls };
 }
 
-/** A realistic `GET /api/quiz/context` body — every field the layout reads. */
 const contextPayload = {
   membership: "active",
   phase: "lobby",

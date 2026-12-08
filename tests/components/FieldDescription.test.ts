@@ -2,8 +2,6 @@ import { render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import FieldDescription from "../../src/lib/components/ui/partials/FieldDescription.svelte";
 
-/** What `setPowerUser` publishes; read here by key so the test drives the
- *  same channel the root layout does. */
 const POWER_USER = Symbol.for("orakl.power-user");
 
 const show = (holder: boolean) =>

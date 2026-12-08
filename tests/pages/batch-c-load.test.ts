@@ -11,7 +11,6 @@ import { load as displayLoad } from "../../src/routes/(display)/curator/display/
 
 type Answer = { status?: number; body: unknown };
 
-/** A fetch keyed by API path; every load under test calls exactly one. */
 function apiFetch(answers: Record<string, Answer>) {
   const calls: { url: URL; method: string }[] = [];
   const fetchFn = vi.fn(
@@ -79,7 +78,6 @@ describe("admin/users load", () => {
   });
 });
 
-/** A full HistoryPageSchema body, `range` overridden per test. */
 function historyPayload(range: "all" | "30d" | "7d") {
   return {
     range,

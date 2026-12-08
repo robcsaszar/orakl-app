@@ -3,7 +3,6 @@ import { BirdEngine } from "@/lib/birds/engine";
 import { SkyLoop } from "@/lib/birds/loop";
 import { BirdRenderer } from "@/lib/birds/render";
 
-/** A 2D context that counts fills and strokes and accepts everything else. */
 function counting() {
   const n = { fill: 0, stroke: 0, image: 0 };
   const ctx = new Proxy({} as CanvasRenderingContext2D, {
@@ -57,7 +56,6 @@ describe("the bird canvas", () => {
     });
     loop.resize(1000, 500, 2);
     expect(surface.width).toBe(2000);
-    // Pretend frames are slow, then run the governor's two-second window.
     loop.frameMs = 20;
     const inner = loop as unknown as { frames: number; govern(): void };
     for (let i = 0; i < 120; i++) {
@@ -65,7 +63,6 @@ describe("the bird canvas", () => {
       inner.govern();
     }
     expect(loop.engine.budget).toBeLessThan(1);
-    // Fast frames earn it back.
     loop.frameMs = 2;
     for (let i = 0; i < 1200; i++) {
       inner.frames++;

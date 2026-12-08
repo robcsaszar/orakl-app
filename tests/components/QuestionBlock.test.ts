@@ -30,7 +30,6 @@ describe("QuestionBlock", () => {
     const { container } = render(QuestionBlock, {
       props: { ...baseProps, children: makeChildren("Q") },
     });
-    // RingTimer renders two SVG circles (track + ring)
     expect(container.querySelectorAll("circle")).toHaveLength(2);
   });
 

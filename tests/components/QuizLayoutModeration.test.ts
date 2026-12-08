@@ -17,10 +17,7 @@ vi.mock("../../src/lib/toast.js", () => ({
   },
 }));
 
-// Layout constructs its own QuizSession and hands it to context via
-// setQuizSession — swap the class for MockQuizSession (no init/SSE side
-// effects) and capture the instance setQuizSession receives so the test can
-// drive session.error directly.
+// WHY: docs/adr/0045-test-suite-rules.md
 let capturedSession: MockQuizSession | undefined;
 vi.mock(
   "../../src/lib/svelte/quizSession.svelte.js",

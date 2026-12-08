@@ -12,7 +12,7 @@ const on = { enabled: true, browserSignal: false };
 
 beforeEach(() => {
   localStorage.clear();
-  // jsdom: popover API + matchMedia are absent.
+  // WHY: docs/adr/0045-test-suite-rules.md
   HTMLElement.prototype.togglePopover ??= vi.fn();
   HTMLElement.prototype.showPopover ??= vi.fn();
   HTMLElement.prototype.hidePopover ??= vi.fn();
@@ -37,7 +37,6 @@ describe("Footer — variants (decision #13)", () => {
       "href",
       "/legal/credits",
     );
-    // The analytics control sits beside the Cookies link, in the nav.
     expect(
       within(nav).getByRole("button", { name: "Analytics on" }),
     ).toBeInTheDocument();
@@ -101,9 +100,7 @@ describe("Footer — use-case notice", () => {
     });
     const i = screen.getByRole("button", { name: "What this page collects" });
     await user.click(i);
-    // jsdom keeps a closed popover display:none, which hides it from ARIA
-    // name computation; the wiring (aria-controls → id) and its content are
-    // what we assert on.
+    // WHY: docs/adr/0045-test-suite-rules.md
     const dialog = container.querySelector(
       `#${i.getAttribute("aria-controls")}`,
     ) as HTMLElement;
@@ -170,12 +167,10 @@ describe("Footer — persistent layout, client-side navigation", () => {
     const i = () =>
       screen.getByRole("button", { name: "What this page collects" });
     await new Promise((r) => setTimeout(r, 0));
-    expect(i().dataset.shine).toBeUndefined(); // already seen
+    expect(i().dataset.shine).toBeUndefined();
     await user.click(i());
     expect(i()).toHaveAttribute("aria-expanded", "true");
 
-    // Navigate to a collection point not yet seen: panel closes, shine plays,
-    // the new path is recorded.
     await rerender({
       showNav: false,
       useCases: ["uploads" as const],

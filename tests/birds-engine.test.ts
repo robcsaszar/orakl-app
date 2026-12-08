@@ -53,7 +53,7 @@ describe("BirdEngine scheduling", () => {
   it("every other phase gets its first event inside the configured window", () => {
     for (const phase of SKY_PHASES) {
       if (phase === "night") continue;
-      // A fixed clock: the shared timeline is laid out per real hour.
+      // WHY: docs/adr/0045-test-suite-rules.md
       const e = new BirdEngine({
         width: 1280,
         height: 800,
@@ -181,8 +181,7 @@ describe("each event kind", () => {
       });
       const f = event.flock;
       expect(f.n).toBe(kind === "raptor" ? 1 : n);
-      // Starts outside the frustum horizontally (gulls wheel about a centre
-      // at the edge, so some of them start just inside).
+      // WHY: docs/adr/0045-test-suite-rules.md
       if (kind !== "soar") {
         const halfW = (f.pz[0] * 1280) / (2 * e.view.f);
         expect(Math.abs(f.px[0])).toBeGreaterThan(halfW);
@@ -216,8 +215,6 @@ describe("each event kind", () => {
     });
     run(e, 5);
     const f = event.flock;
-    // Along the direction of travel, exactly one bird is at the front and the
-    // rest are spread behind it within the arm length.
     const dir = Math.sign(f.vx[0]);
     const xs = Array.from(f.px).map((x) => x * dir);
     const front = Math.max(...xs);
@@ -283,9 +280,8 @@ describe("event stories", () => {
       };
       const small = Math.min(armL.length, armR.length);
       expect(small).toBeGreaterThanOrEqual(11);
-      // An arm stays on its side of the flight line and bends back at most once.
       expect(geoL.side.every((v) => v < 0)).toBe(true);
-      // (Smoothed over five birds so per-bird jitter does not count.)
+      // WHY: docs/adr/0045-test-suite-rules.md
       const smooth = geoL.side.map((_, i, a) => {
         const w = a.slice(Math.max(0, i - 2), i + 3);
         return w.reduce((x, y) => x + y, 0) / w.length;
@@ -297,7 +293,6 @@ describe("event stories", () => {
         if (d1 !== d2 && d1 !== 0 && d2 !== 0) bends++;
       }
       expect(bends).toBeLessThanOrEqual(2);
-      // Spacing varies along an arm: consecutive side offsets are not a constant step.
       const steps = geoL.side
         .slice(1)
         .map((v, i) => Math.abs(v - geoL.side[i]));
@@ -327,7 +322,6 @@ describe("event stories", () => {
     expect(early).toBeLessThan(10);
     run(e, 20);
     expect(active()).toBe(10);
-    // Departures start about 30 s after the last arrival and are staggered.
     run(e, 28);
     const leaving = Array.from(state).filter((s) => s >= 2).length;
     expect(leaving).toBeGreaterThan(0);
@@ -484,10 +478,8 @@ describe("sky hand-over", () => {
     expect(e.events.length).toBeGreaterThan(0);
     const old = [...e.events];
     e.setPhase("sunset");
-    // Still the old events, nothing new while they fly out.
     run(e, 5);
     for (const ev of e.events) expect(old).toContain(ev);
-    // Sunset spawns only murmurations and skeins; once the sky is empty one appears.
     let t = 0;
     while (e.events.some((ev) => old.includes(ev)) && t < 200) {
       e.step(STEP);
@@ -539,7 +531,6 @@ describe("sky hand-over", () => {
     const f = ev.flock;
     let minZ = Number.POSITIVE_INFINITY;
     for (let i = 0; i < f.n; i++) minZ = Math.min(minZ, f.pz[i]);
-    // Centre at 30 m; the cloud itself reaches nearer.
     const cloud = (ev as unknown as { cloud: number }).cloud;
     expect(minZ).toBeGreaterThan(30 - cloud - 1);
   });
@@ -597,7 +588,7 @@ describe("modifiers", () => {
     for (let k = 0; k < 20; k++) e.step(1 / 60);
     expect(scared()).toBeGreaterThan(first);
 
-    // Long enough for the fright to fade, with the next wave held off.
+    // WHY: docs/adr/0045-test-suite-rules.md
     ev.waveIn = Number.POSITIVE_INFINITY;
     for (let k = 0; k < 600; k++) e.step(1 / 60);
     expect(scared()).toBe(0);
@@ -712,8 +703,6 @@ describe("the day's sky", () => {
       clock: () => base + 40,
       month: 10,
     });
-    // (Dawn: small, cheap events.) Step both through the same wall-clock window, noting each event's
-    // kind, modifiers and start second as it appears.
     const seen = (e: BirdEngine, from: number, to: number) => {
       const out = new Set<string>();
       for (let t = from; t < to; t += 1) {
@@ -726,7 +715,6 @@ describe("the day's sky", () => {
     };
     const sa = seen(a, base + 12, base + 1500);
     const sb = seen(b, base + 40, base + 1500);
-    // The local first events aside, both viewers share timeline events.
     const common = [...sa].filter((x) => sb.has(x));
     expect(common.length).toBeGreaterThan(0);
     expect(a.snapshot().seed).toBe(b.snapshot().seed);
@@ -810,7 +798,6 @@ describe("the day's sky", () => {
     expect(
       new Set(Array.from(f.tempo).map((v) => v.toFixed(3))).size,
     ).toBeGreaterThan(6);
-    // The leader changes every 8–18 s; force one and watch the old point peel.
     const inner = ev as unknown as {
       peel: Float32Array;
       rotateLeader(): void;

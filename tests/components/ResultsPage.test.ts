@@ -300,7 +300,7 @@ describe("results page — emote layer", () => {
   afterEach(() => vi.restoreAllMocks());
 
   function renderResults(session: MockQuizSession) {
-    // jsdom lays nothing out; give every box a size so the fan can place itself.
+    // WHY: docs/adr/0045-test-suite-rules.md
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
       left: 0,
       top: 0,
@@ -320,7 +320,6 @@ describe("results page — emote layer", () => {
     );
   }
 
-  /** Waits for the lazy layer: a received emote is drawn once it arrives. */
   async function layerReady(container: HTMLElement) {
     await waitFor(() =>
       expect(
@@ -400,7 +399,7 @@ describe("results page — archived (the lobby is gone; its saved game, read-onl
 
   function archivedSession() {
     const session = new MockQuizSession();
-    // No socket: nothing live, except a stray emote the layer would draw.
+    // WHY: docs/adr/0045-test-suite-rules.md
     session.pickedEmotes = ["heart"];
     session.activeEmotes = [
       {

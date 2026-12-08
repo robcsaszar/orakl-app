@@ -61,7 +61,7 @@ describe("curator library rating counts", () => {
       .closest("[data-tooltip]");
     expect(up).toHaveAttribute("data-tooltip", "7 all time");
     expect(down).toHaveAttribute("data-tooltip", "4 all time");
-    // A screen reader hears both numbers, not only the all-time total.
+    // WHY: docs/adr/0045-test-suite-rules.md
     expect(up).not.toHaveAttribute("aria-label");
     expect(up).toHaveTextContent("3 good since last edit, 7 all time");
     expect(down).toHaveTextContent("1 bad since last edit, 4 all time");

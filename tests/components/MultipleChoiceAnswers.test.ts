@@ -87,7 +87,6 @@ describe("MultipleChoiceAnswers", () => {
       answered: true,
     };
     const { buttons } = setup(revealed, true);
-    // a3 was not selected and not correct → dimmed
     expect(buttons[2].className).toMatch(/opacity-50/);
   });
 });

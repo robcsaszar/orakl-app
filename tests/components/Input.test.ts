@@ -19,7 +19,7 @@ describe("Input", () => {
           description: "Tell us about yourself",
         },
       });
-      // getByLabelText may fail if aria-describedby text pollutes label name — query by id
+      // WHY: docs/adr/0045-test-suite-rules.md
       const input = document.getElementById("bio");
       expect(input).toHaveAttribute(
         "aria-describedby",
@@ -50,7 +50,7 @@ describe("Input", () => {
           error: "Required",
         },
       });
-      // error <p> inside <label> pollutes accessible name — query by id directly
+      // WHY: docs/adr/0045-test-suite-rules.md
       const input = document.getElementById("email2");
       expect(input).toHaveAttribute("aria-invalid", "true");
     });

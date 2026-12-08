@@ -26,7 +26,7 @@ vi.mock("$app/state", () => ({
 
 import { goto } from "$app/navigation";
 
-// jsdom has no setPointerCapture — the FAB's drag handling calls it on tap.
+// WHY: docs/adr/0045-test-suite-rules.md
 Element.prototype.setPointerCapture = vi.fn();
 
 function setUrl(search: string) {

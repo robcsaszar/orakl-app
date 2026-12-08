@@ -4,7 +4,7 @@ import Birds from "$lib/components/Birds.svelte";
 
 describe("Birds", () => {
   it("renders a hidden, non-interactive canvas and survives a canvas-less DOM", () => {
-    // jsdom has no 2D context; the component must bail without throwing.
+    // WHY: docs/adr/0045-test-suite-rules.md
     const spy = vi
       .spyOn(HTMLCanvasElement.prototype, "getContext")
       .mockReturnValue(null);

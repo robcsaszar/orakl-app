@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildWsUrl } from "../src/lib/ws-url";
 
-// https:->wss: and the SSR case need a real window absence / origin the
-// jsdom environment here won't let a running test reconfigure (window.location
-// is non-configurable) — covered instead by tests/ws-client-ssr.test.ts (node
-// environment) and tests/ws-client-https.test.ts (jsdom booted on an https
-// origin via the environment docblock).
+// WHY: docs/adr/0045-test-suite-rules.md
 describe("buildWsUrl", () => {
   it("builds a ws: url over http, using the jsdom default (http) origin", () => {
     expect(buildWsUrl("/api/x")).toBe(`ws://${window.location.host}/api/x`);

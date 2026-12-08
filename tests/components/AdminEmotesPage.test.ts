@@ -147,7 +147,6 @@ describe("/admin/emotes page", () => {
     await userEvent.clear(laugh);
     await userEvent.type(laugh, "Giggle");
 
-    // Heart was saved elsewhere; the reload brings its new title.
     await rerender({ data: data({ heart: "Hearty", laugh: "Laugh" }) });
 
     expect(screen.getByLabelText("Title of Laugh")).toHaveValue("Giggle");

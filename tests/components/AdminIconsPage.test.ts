@@ -32,7 +32,7 @@ const mdPx = () =>
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
-  // The vm-context structuredClone returns objects Svelte does not proxy, so edits to the clone would not re-render.
+  // WHY: docs/adr/0045-test-suite-rules.md
   vi.stubGlobal("structuredClone", (value: unknown) =>
     JSON.parse(JSON.stringify(value)),
   );
@@ -76,10 +76,9 @@ describe("admin icons page", () => {
       screen.getAllByRole("button", { name: controlRoles[0] })[0],
     );
     const input = screen.getByLabelText("Stroke") as HTMLInputElement;
-    // The largest stroke the field allows, read from the field itself.
     const stroke = Number(input.max);
     await user.type(input, String(stroke));
-    // The panel may render in a portalled sheet, so look in the whole document.
+    // WHY: docs/adr/0045-test-suite-rules.md
     const overridden = () =>
       document.body.querySelector<HTMLElement>('[style*="--inst-stroke"]');
     expect(overridden()?.style.getPropertyValue("--inst-stroke")).toBe(

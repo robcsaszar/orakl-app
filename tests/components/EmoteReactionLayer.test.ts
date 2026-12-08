@@ -9,8 +9,7 @@ import EmoteReactionLayer, {
 const EMOTE = "heart";
 const emoteSrc = (id: string) => `/emotes/${id}.webp`;
 
-// jsdom has no matchMedia by default; EmoteReactionLayer reads
-// prefers-reduced-motion via MediaQuery, so tests stub it before render.
+// WHY: docs/adr/0045-test-suite-rules.md
 function stubMatchMedia(matches: boolean | ((query: string) => boolean)) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: typeof matches === "function" ? matches(query) : matches,
@@ -22,8 +21,7 @@ function stubMatchMedia(matches: boolean | ((query: string) => boolean)) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  // jsdom doesn't implement pointer capture — stub it so handlePointerDown's
-  // setPointerCapture call doesn't throw (real browsers always have it).
+  // WHY: docs/adr/0045-test-suite-rules.md
   Element.prototype.setPointerCapture = vi.fn();
   stubMatchMedia(false);
 });
@@ -38,8 +36,7 @@ function makeChildren() {
 
 async function openFan(container: HTMLElement) {
   const area = container.querySelector(".emote-area") as HTMLElement;
-  // pointToFraction bails on a zero-size rect — the outer wrapper (areaEl)
-  // is this element's parent.
+  // WHY: docs/adr/0045-test-suite-rules.md
   const wrapper = area.parentElement as HTMLElement;
   wrapper.getBoundingClientRect = () =>
     ({ left: 0, top: 0, width: 300, height: 100 }) as DOMRect;
@@ -120,9 +117,7 @@ describe("EmoteReactionLayer — mobile hold-to-react dismiss", () => {
       container.querySelector('[aria-label="Dismiss emote menu"]'),
     ).toBeTruthy();
 
-    // Dispatched on window directly (not on the captured element) — mirrors
-    // a mobile browser that drops/reroutes the release away from the
-    // element that opened the fan.
+    // WHY: docs/adr/0045-test-suite-rules.md
     window.dispatchEvent(new PointerEvent("pointerup"));
     await tick();
 
@@ -187,8 +182,7 @@ describe("EmoteReactionLayer — spring-driven fan and sent emote", () => {
       },
     });
     await openFan(container);
-    // jsdom drives no animation frames, so the spring never advances here;
-    // the stagger itself (20 ms per index) is asserted on the timer spy below.
+    // WHY: docs/adr/0045-test-suite-rules.md
     const wrappers = container.querySelectorAll(
       ".pointer-events-auto.absolute",
     );
@@ -211,8 +205,6 @@ describe("EmoteReactionLayer — spring-driven fan and sent emote", () => {
       },
     });
     await openFan(container);
-    // Each petal names its own stagger delay via data-stagger-ms — the
-    // timer that fires it reads the same value.
     const petals = container.querySelectorAll<HTMLElement>("[data-stagger-ms]");
     const delays = Array.from(petals).map((petal) =>
       Number(petal.dataset.staggerMs),
@@ -245,7 +237,6 @@ describe("EmoteReactionLayer — spring-driven fan and sent emote", () => {
           pointerType: "mouse",
         }),
       );
-    // macOS order: contextmenu on press, then the right button's release.
     area.dispatchEvent(
       new MouseEvent("contextmenu", {
         clientX: 50,
@@ -262,7 +253,6 @@ describe("EmoteReactionLayer — spring-driven fan and sent emote", () => {
       '[aria-label="Send emote_heart"]',
     ) as HTMLElement;
     expect(petal).toBeTruthy();
-    // A click is pointerdown → pointerup (bubbles to window) → click.
     mouse(petal, "pointerdown", 0);
     mouse(petal, "pointerup", 0);
     await tick();
@@ -379,7 +369,6 @@ describe("EmoteReactionLayer — spring-driven fan and sent emote", () => {
       const sources = [...container.querySelectorAll("img")].map((i) =>
         i.getAttribute("src"),
       );
-      // One sent emote, one petal.
       expect(sources.filter((s) => s === expected)).toHaveLength(2);
     },
   );
@@ -461,7 +450,6 @@ describe("EmoteReactionLayer — spring-driven fan and sent emote", () => {
       },
     });
     const area = await openFan(container);
-    // One petal sits straight up from the tap point (50, 50) at the fan radius.
     area.dispatchEvent(
       new PointerEvent("pointermove", {
         clientX: 50,
@@ -538,7 +526,7 @@ describe("EmoteReactionLayer — double tap (play page)", () => {
     touch(area, "pointerdown", 60, 40);
     await tick();
     touch(area, "pointerup", 60, 40);
-    // The release's own click must not land on the fan's dismiss surface.
+    // WHY: docs/adr/0045-test-suite-rules.md
     area.parentElement?.click();
     await tick();
     expect(fanOpen(container)).toBe(true);
@@ -652,7 +640,6 @@ describe("EmoteReactionLayer — wrapper mode (results page)", () => {
     await tick();
     expect(onClick).not.toHaveBeenCalled();
     expect(container.querySelector('[aria-label="Send heart"]')).toBeTruthy();
-    // The swallow is one click only: the content works again afterwards.
     vi.advanceTimersByTime(1);
     button.click();
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -691,9 +678,8 @@ describe("EmoteReactionLayer — wrapper mode (results page)", () => {
     at(txt, "pointerdown", 50, 50);
     vi.advanceTimersByTime(LONG_PRESS_MS);
     await tick();
-    at(txt, "pointerup", 50, 50); // bubbles to window, as in a browser
+    at(txt, "pointerup", 50, 50);
     await tick();
-    // One petal: straight up from the press point, 88 px on a fine pointer.
     const petal = container.querySelector(
       '[aria-label="Send heart"]',
     ) as HTMLElement;

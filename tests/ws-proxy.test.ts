@@ -8,9 +8,6 @@ import {
   UPSTREAM_HANDSHAKE_TIMEOUT_MS,
 } from "../src/lib/ws-proxy.js";
 
-/** An upstream that behaves like the API's socket server: echoes frames,
- *  reports what the upgrade carried, sets a cookie on the 101, and refuses
- *  a `reject` path with a bare 401. */
 function startUpstream(): Promise<{ server: Server; origin: string }> {
   const server = createServer();
   const wss = new WebSocketServer({ noServer: true });
@@ -19,8 +16,7 @@ function startUpstream(): Promise<{ server: Server; origin: string }> {
   });
   server.on("upgrade", (req, socket, head) => {
     if (req.url?.startsWith("/stall")) {
-      // Never answers the handshake; an upgraded socket's owner must close it
-      // on the peer's FIN, as a real socket server does.
+      // WHY: docs/adr/0045-test-suite-rules.md
       socket.resume();
       socket.on("end", () => socket.destroy());
       return;

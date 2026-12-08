@@ -157,7 +157,6 @@ describe("getPageConfig", () => {
     expect(getPageConfig("/curator/questions")).toBe(
       PAGE_CONFIG["/curator/questions"],
     );
-    // /profile exact vs /profile/* wildcard (#829).
     expect(getPageConfig("/profile")).toBe(PAGE_CONFIG["/profile"]);
     expect(getPageConfig("/profile/sessions")).toBe(PAGE_CONFIG["/profile/*"]);
   });
@@ -166,7 +165,6 @@ describe("getPageConfig", () => {
     const fallback = getPageConfig("/unknown/route");
     expect(fallback.header.href).toBe("/");
     expect(fallback.header.showWordmark).toBe(false);
-    // Every route has a footer (decision #13); the fallback is compact.
     expect(fallback.footer).toEqual({ showNav: false });
   });
 });
@@ -189,8 +187,6 @@ describe("page config shape", () => {
     expect(getPageConfig("/legal/privacy").footer?.useCases).toBeUndefined();
   });
 });
-
-// ── power-gated links (map #859, decision 9) ─────────────────────────────────
 
 describe("shouldShow — showWhenPower", () => {
   const withPowers = (role: UserRole, powers: UserPower[]) => ({
@@ -262,8 +258,7 @@ describe("shouldShowFlag", () => {
   });
 
   it("hides a gated link when the flag never resolved, rather than leaking it", () => {
-    // A link pointing at a refusal is worse than a missing link, so an
-    // unresolved flag reads as off.
+    // WHY: docs/adr/0045-test-suite-rules.md
     expect(shouldShowFlag("PLAYER_HISTORY", {})).toBe(false);
   });
 });
@@ -276,8 +271,7 @@ describe("nav links into the player's record", () => {
         .map((l) => [route, l] as const),
     );
 
-  // Each area the surface flags govern, and the flag that must cover any link
-  // into it. A link the flag does not cover points straight at a refusal.
+  // WHY: docs/adr/0045-test-suite-rules.md
   const GATED_AREAS = [
     ["/history", "PLAYER_HISTORY"],
     ["/curator/history", "CURATOR_HISTORY"],
@@ -297,8 +291,7 @@ describe("nav links into the player's record", () => {
   });
 
   it("resolves every flag a page template reads off uiFlags", () => {
-    // A template reading a flag the layout never resolved gets `undefined`,
-    // which hides the control for good while the flag is on — and typechecks.
+    // WHY: docs/adr/0045-test-suite-rules.md
     const read = new Set<string>();
     for (const file of globSync("src/**/*.svelte")) {
       for (const m of readFileSync(file, "utf8").matchAll(
@@ -311,8 +304,6 @@ describe("nav links into the player's record", () => {
     for (const flag of read) expect(UI_FLAGS).toContain(flag);
   });
 });
-
-// ── Cast in the lobby header (#979) ───────────────────────────────────────────
 
 describe("/quiz/lobby cast entry", () => {
   const castEntry = getPageConfig("/quiz/lobby").header.rightLinks?.find(
@@ -346,7 +337,6 @@ describe("AppHeader renders every LinkEntry.type", () => {
 });
 
 describe("back targets for the profile's Tools tab", () => {
-  // Every page the Tools tab links to returns to that tab, not home.
   for (const path of [
     "/admin/users",
     "/admin/settings",

@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Pure oklch -> sRGB -> relative luminance -> WCAG contrast ratio conversion.
 function oklchToLinearSrgb(
   L: number,
   C: number,
@@ -49,7 +48,6 @@ function contrastRatio(lum1: number, lum2: number): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-// Alpha-blend a *-dark token over the background in linear sRGB, as a *-dark/15 wash would.
 function washLuminance(
   dark: [number, number, number],
   bg: [number, number, number],
@@ -114,8 +112,7 @@ describe("light-phase state token contrast", () => {
   });
 
   it("declares every overridden token in the non-inline @theme block so utilities reference var()", () => {
-    // Tokens inside `@theme inline` are baked into utilities as literals and a
-    // cascade override on the phase selector never reaches them.
+    // WHY: docs/adr/0045-test-suite-rules.md
     const nonInline = themeCss.match(/@theme\s*\{([^}]+)\}/)?.[1] ?? "";
     for (const line of lightPhaseCss.split("\n")) {
       const name = line.match(/^\s*(--color-[a-z-]+):/)?.[1];

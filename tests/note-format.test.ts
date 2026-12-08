@@ -3,9 +3,7 @@ import { renderNoteHtml } from "../src/lib/note-format.js";
 
 const ALLOWED_TAGS = new Set(["<strong>", "</strong>", "<em>", "</em>"]);
 
-/** Every literal tag-shaped substring in the output must be one of the four
- *  emphasis tags the parser is allowed to emit — anything else (including an
- *  anchor) would mean escaping missed a `<`. */
+// WHY: docs/adr/0045-test-suite-rules.md
 function assertOnlyAllowedTags(output: string) {
   const tags = output.match(/<[^>]*>/g) ?? [];
   for (const tag of tags) {
@@ -14,7 +12,6 @@ function assertOnlyAllowedTags(output: string) {
 }
 
 const CASES: Array<[string, string, string]> = [
-  // [label, input, expected output]
   ["empty string", "", ""],
   ["whitespace only", "   ", "   "],
   ["plain text", "no markup here", "no markup here"],

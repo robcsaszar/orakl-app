@@ -80,7 +80,6 @@ describe("saved-preset count on the create page", () => {
     );
 
     expect(screen.getByText("Delete preset?")).toBeTruthy();
-    // The mount's lobby probe aside, nothing is sent.
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual([
       "/api/lobby",
     ]);

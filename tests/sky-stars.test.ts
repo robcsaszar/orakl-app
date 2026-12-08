@@ -74,9 +74,7 @@ describe("seeded star events", () => {
 });
 
 describe("changing the stars' settings", () => {
-  // A context that accepts every call: the field only draws to it.
   const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
-  /** What is in the sky, read from the field's own state. */
   const sky = (field: StarField) =>
     field as unknown as {
       stars: { n: number; x: number; y: number; radius: number }[];
@@ -88,7 +86,7 @@ describe("changing the stars' settings", () => {
     const field = new StarField(ctx as never, 11);
     field.setSettings({ ...structuredClone(STAR_SETTINGS), ...over });
     field.resize(1280, 800);
-    // Turn the sky a while, so nothing stands where it was first laid out.
+    // WHY: docs/adr/0045-test-suite-rules.md
     field.step(600, Date.now());
     return field;
   };
@@ -132,7 +130,6 @@ describe("changing the stars' settings", () => {
     expect(now.size).toBe(fewer);
     for (const [n, at] of now) expect(at).toBe(stars.get(n));
 
-    // The stars that come back are new arrivals; the ones that stayed have not moved.
     field.setSettings(structuredClone(STAR_SETTINGS));
     const back = places(field);
     expect(back.size).toBe(STAR_SETTINGS.count);
