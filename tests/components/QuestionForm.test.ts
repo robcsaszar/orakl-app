@@ -373,7 +373,6 @@ describe("QuestionForm", () => {
       );
     });
 
-    /** Fills a standard question, picks a file and a licence; leaves the tick to the test. */
     async function pickFileAndLicence(
       user: ReturnType<typeof userEvent.setup>,
       licence: string,
@@ -675,7 +674,6 @@ describe("QuestionForm", () => {
       question: { text: "Water boils at 100 C." },
     };
 
-    /** Holds the upload request open; resolve() completes it with a stored URL. */
     function holdUpload() {
       let resolve!: () => void;
       const gate = new Promise<void>((r) => {
@@ -691,7 +689,6 @@ describe("QuestionForm", () => {
       return resolve;
     }
 
-    /** Picks a file in upload mode and starts the submit; the upload stays pending. */
     async function startUpload(user: ReturnType<typeof userEvent.setup>) {
       await user.click(screen.getByRole("button", { name: "Add an image" }));
       await user.upload(

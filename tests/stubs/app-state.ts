@@ -1,4 +1,4 @@
-// jsdom stand-in for SvelteKit's `$app/state` — enough for components that read the current URL.
+// WHY: docs/adr/0045-test-suite-rules.md
 export const page = {
   url: new URL("http://localhost/"),
   params: {} as Record<string, string>,

@@ -8,7 +8,6 @@ import { load as setupLoad } from "../../src/routes/(game)/quiz/setup/+page.js";
 
 type Answer = { status?: number; body: unknown };
 
-/** A fetch keyed by API path; every universal load under test calls one. */
 function apiFetch(answers: Record<string, Answer>) {
   const calls: URL[] = [];
   const fetchFn = vi.fn(async (input: RequestInfo | URL) => {

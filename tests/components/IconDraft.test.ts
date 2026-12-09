@@ -14,11 +14,9 @@ import Icon from "$lib/components/ui/Icon.svelte";
 import { ICON_USAGES, type IconUsage, usageKey } from "$lib/icon-usages";
 import { ICON_SCALE, ROLES } from "$lib/icons";
 
-/** A preview usage: draws any role, never has its own drawing. */
 const USAGE = (Object.keys(ICON_USAGES) as IconUsage[]).find(
   (u) => ICON_USAGES[u].roles === "any",
 ) as IconUsage;
-/** A usage that can split, with one role it shows. */
 const SPLIT = (Object.keys(ICON_USAGES) as IconUsage[]).find(
   (u) => ICON_USAGES[u].roles !== "any",
 ) as IconUsage;

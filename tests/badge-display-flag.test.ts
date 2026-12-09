@@ -12,7 +12,6 @@ describe("BADGE_DISPLAY registry entry", () => {
   });
 });
 
-// History tally page (aggregate badge tally at src/routes/(app)/history/+page.svelte)
 describe("/history badge tally surface", () => {
   function baseData(uiFlags: { BADGE_DISPLAY?: boolean }) {
     return {
@@ -49,8 +48,6 @@ describe("/history badge tally surface", () => {
   });
 });
 
-// Game history detail page (badge section at
-// src/routes/(app)/history/game/[id]/+page.svelte)
 describe("/history/game/[id] badge section", () => {
   function baseData(uiFlags: { BADGE_DISPLAY?: boolean }) {
     return {

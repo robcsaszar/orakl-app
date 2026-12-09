@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { load } from "../../src/routes/(game)/join/+page.js";
 
-/** A fetch answering GET /api/quiz/journey with a setup journey. */
 function journeyFetch() {
   const seen: URL[] = [];
   const fetchFn = vi.fn(async (input: RequestInfo | URL) => {

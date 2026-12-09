@@ -38,7 +38,7 @@ describe("toSourceLink", () => {
   it("clamps a very long label but keeps the full value", () => {
     const longLabel = "a".repeat(MAX_LABEL_LENGTH + 40);
     const link = toSourceLink({ url: "https://example.com", label: longLabel });
-    expect(link?.label.length).toBe(MAX_LABEL_LENGTH + 1); // clamp + ellipsis
+    expect(link?.label.length).toBe(MAX_LABEL_LENGTH + 1);
     expect(link?.label.endsWith("…")).toBe(true);
     expect(link?.fullLabel).toBe(longLabel);
   });

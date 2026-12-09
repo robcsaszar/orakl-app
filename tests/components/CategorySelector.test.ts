@@ -107,15 +107,13 @@ describe("CategorySelector", () => {
     try {
       reducedMotion = false;
       setup([]);
-      // Selecting Science alone targets 100% — animate() requests a frame but
-      // (RAF stubbed, never fired) displayedPcts stays at 0, i.e. in flight.
+      // WHY: docs/adr/0045-test-suite-rules.md
       await user.click(screen.getByRole("checkbox", { name: /science/i }));
       expect(rafSpy).toHaveBeenCalled();
       const pendingId = rafSpy.mock.results[0]?.value;
 
       reducedMotion = true;
-      // Reselecting History changes Science's target from 100% to 63%
-      // (50 of 80) — animate() re-fires for the still-pending Science frame.
+      // WHY: docs/adr/0045-test-suite-rules.md
       await user.click(screen.getByRole("checkbox", { name: /history/i }));
       expect(cafSpy).toHaveBeenCalledWith(pendingId);
       expect(screen.getByText("63%")).toBeInTheDocument();

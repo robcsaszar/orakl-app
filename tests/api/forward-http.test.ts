@@ -10,19 +10,17 @@ vi.mock("@sentry/sveltekit", () => ({
   handleErrorWithSentry: (fn: unknown) => fn,
 }));
 
-// API_ORIGIN set: the forward hook proxies over HTTP to this upstream.
 const env: Record<string, string> = {};
 vi.mock("$env/dynamic/private", () => ({ env }));
 
 const { handle, init } = await import("../../src/hooks.server.js");
 
-/** Big enough that the API's compression would kick in. */
+// WHY: docs/adr/0045-test-suite-rules.md
 const BODY = JSON.stringify({ items: "x".repeat(4000) });
 let seenAcceptEncoding: string | undefined;
 let upstream: Server;
 
 beforeAll(async () => {
-  // Stands in for orakl-api: gzips JSON whenever the caller accepts gzip.
   upstream = createServer((req, res) => {
     seenAcceptEncoding = req.headers["accept-encoding"];
     res.setHeader("content-type", "application/json");
@@ -97,9 +95,7 @@ describe("handleApiForward — upstream unreachable", () => {
 
 describe("handleApiForward — upstream hangs", () => {
   it("gives up after API_FORWARD_TIMEOUT_MS and answers 503", async () => {
-    const silent = createServer(() => {
-      /* never answers */
-    });
+    const silent = createServer(() => {});
     await new Promise<void>((r) => silent.listen(0, "127.0.0.1", r));
     const { port } = silent.address() as AddressInfo;
     const origin = env.API_ORIGIN;

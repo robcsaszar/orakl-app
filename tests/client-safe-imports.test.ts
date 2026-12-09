@@ -2,10 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-/** Server-only modules: each reaches `node:` builtins or the database and
- *  cannot be bundled for the browser. A `.svelte` file may import types from
- *  them, never values — the production build fails otherwise, and CI here is
- *  manual, so this pins it. */
+// WHY: docs/adr/0045-test-suite-rules.md
 const SERVER_ONLY = [
   "@/lib/question-bank.js",
   "@/lib/question-flags.js",

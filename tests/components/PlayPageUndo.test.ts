@@ -9,7 +9,6 @@ vi.mock("$app/state", () => ({
   page: { url: new URL("http://localhost/quiz/play"), data: {} },
 }));
 
-/** An answered hero mid-question, one undo left. */
 function answeredSession() {
   const session = new MockQuizSession();
   session.phase = "playing";

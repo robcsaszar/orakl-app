@@ -228,8 +228,7 @@ describe("drawMatchLines", () => {
   }
 
   it("draws no path when the correct answer's right half is missing", () => {
-    // jsdom has no getTotalLength; stub it so a path drawn by mistake reaches
-    // the count assertion instead of throwing inside makeMatchPath.
+    // WHY: docs/adr/0045-test-suite-rules.md
     Object.defineProperty(SVGElement.prototype, "getTotalLength", {
       configurable: true,
       value: () => 0,

@@ -16,7 +16,7 @@ import { goto, invalidateAll } from "$app/navigation";
 const NOW = Math.floor(Date.now() / 1000);
 
 beforeEach(() => {
-  // jsdom lacks the Web Animations API — stub so any transition is inert.
+  // WHY: docs/adr/0045-test-suite-rules.md
   Element.prototype.animate = vi.fn().mockReturnValue({
     cancel: vi.fn(),
     onfinish: null,
@@ -59,7 +59,6 @@ const two = () => [
   }),
 ];
 
-/** ConfirmButton needs a reveal click then a confirm click on the same el. */
 async function confirm(user: ReturnType<typeof userEvent.setup>, el: Element) {
   await user.click(el);
   await user.click(el);
@@ -97,11 +96,10 @@ describe("/profile/sessions page", () => {
   it("per-row sign out revokes that device in place (non-current)", async () => {
     const user = userEvent.setup();
     renderPage(two());
-    // Two per-row "Sign out" controls; index 1 is the non-current row (s2).
     const rows = screen.getAllByRole("button", { name: "Sign out" });
-    await user.click(rows[1]); // reveal the confirm
+    await user.click(rows[1]);
     expect(screen.getByText("Are you sure?")).toBeInTheDocument();
-    await user.click(rows[1]); // confirm
+    await user.click(rows[1]);
 
     expect(fetch).toHaveBeenCalledWith("/api/profile/sessions/s2", {
       method: "DELETE",
@@ -114,7 +112,7 @@ describe("/profile/sessions page", () => {
     const user = userEvent.setup();
     renderPage(two());
     const rows = screen.getAllByRole("button", { name: "Sign out" });
-    await confirm(user, rows[0]); // current device (s1)
+    await confirm(user, rows[0]);
 
     expect(fetch).toHaveBeenCalledWith("/api/profile/sessions/s1", {
       method: "DELETE",
@@ -172,7 +170,7 @@ describe("/profile/sessions page", () => {
   });
 
   it("hides the bulk card when only the current device exists", () => {
-    renderPage(); // single current-only device
+    renderPage();
     expect(
       screen.queryByRole("button", { name: "Sign out other devices" }),
     ).not.toBeInTheDocument();

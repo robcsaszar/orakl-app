@@ -116,7 +116,6 @@ describe("RingTimer — observer mode", () => {
 
   it("renders the eye SVG (observer icon)", () => {
     const { container } = setup("counting", 20, 0.5, true);
-    // The iris path is unique to the observer eye icon
     expect(container.querySelector(".iris")).not.toBeNull();
   });
 });
@@ -125,6 +124,6 @@ describe("RingTimer — SVG ring", () => {
   it("renders the track and progress circles", () => {
     const { container } = setup("counting");
     const circles = container.querySelectorAll("circle");
-    expect(circles).toHaveLength(2); // track + ring
+    expect(circles).toHaveLength(2);
   });
 });

@@ -28,7 +28,6 @@ describe("IdentityPill", () => {
 
   it("steps the displayed score up to the target instead of jumping", async () => {
     render(IdentityPill, { props: { score: 100, lastPointsEarned: 100 } });
-    // Immediately after mount the step hasn't run yet — starts at 0.
     expect(screen.getByText("0")).toBeInTheDocument();
     vi.advanceTimersByTime(SCORE_COUNT_MS);
     await tick();
@@ -54,9 +53,9 @@ describe("IdentityPill", () => {
     });
     vi.advanceTimersByTime(SCORE_COUNT_MS);
     await tick();
-    expect(screen.getByText("200")).toBeInTheDocument(); // previous total
-    expect(screen.getByText("+50")).toBeInTheDocument(); // round gain
-    expect(screen.getByText("250")).toBeInTheDocument(); // new total
+    expect(screen.getByText("200")).toBeInTheDocument();
+    expect(screen.getByText("+50")).toBeInTheDocument();
+    expect(screen.getByText("250")).toBeInTheDocument();
   });
 
   it("variant 3 splits standing total and round gain into labelled segments", async () => {

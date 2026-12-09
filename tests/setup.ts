@@ -1,8 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-// JSDOM lacks ResizeObserver; components that observe layout (CategorySelector)
-// construct one on mount. Provide a real constructor globally so it holds under
-// every worker schedule, not just files that stub it themselves.
+// WHY: docs/adr/0045-test-suite-rules.md
 if (!globalThis.ResizeObserver) {
   globalThis.ResizeObserver = class {
     observe() {}
@@ -11,8 +9,7 @@ if (!globalThis.ResizeObserver) {
   } as unknown as typeof ResizeObserver;
 }
 
-// JSDOM lacks the Popover API. `ui/Input.svelte` calls `hidePopover()` on
-// mount, so any page carrying an Input needs these to exist.
+// WHY: docs/adr/0045-test-suite-rules.md
 for (const name of ["showPopover", "hidePopover", "togglePopover"] as const) {
   if (typeof HTMLElement === "undefined") break;
   if (!(name in HTMLElement.prototype)) {
@@ -24,9 +21,7 @@ for (const name of ["showPopover", "hidePopover", "togglePopover"] as const) {
   }
 }
 
-// JSDOM lacks matchMedia. svelte/motion imports MediaQuery(prefers-reduced-motion)
-// at module load, so this must exist before any test file imports it — tests
-// that care about the result override window.matchMedia themselves.
+// WHY: docs/adr/0045-test-suite-rules.md
 if (typeof window !== "undefined" && !window.matchMedia) {
   window.matchMedia = (query: string) =>
     ({
@@ -37,7 +32,7 @@ if (typeof window !== "undefined" && !window.matchMedia) {
     }) as unknown as MediaQueryList;
 }
 
-// JSDOM lacks Web Animations API; stub so Svelte transitions don't throw
+// WHY: docs/adr/0045-test-suite-rules.md
 if (typeof Element !== "undefined" && !Element.prototype.animate) {
   Element.prototype.animate = () =>
     ({

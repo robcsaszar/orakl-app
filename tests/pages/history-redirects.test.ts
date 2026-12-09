@@ -6,8 +6,7 @@ import { load as trialsLoad } from "../../src/routes/(app)/trials/+page.js";
 import { load as trialsGameLoad } from "../../src/routes/(app)/trials/game/[id]/+page.js";
 import { load as trialsSoloLoad } from "../../src/routes/(app)/trials/solo/[id]/+page.js";
 
-// Legacy player-record URLs (/solo, /solo/history*, /trials*) redirect
-// straight to their surviving target — one hop, no chain (#788).
+// WHY: docs/adr/0045-test-suite-rules.md
 describe("legacy player-record routes redirect", () => {
   const cases: [string, () => unknown, number, string][] = [
     ["/solo", () => soloLoad({} as any), 302, "/solo/setup"],

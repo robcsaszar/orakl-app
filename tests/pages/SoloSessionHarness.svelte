@@ -7,10 +7,7 @@
   const { session, children }: { session: SoloModeStore; children: Snippet } =
     $props();
 
-  // Test-only context seam (mirrors LobbySessionHarness) so
-  // solo-play-continue.test.ts can render (app)/solo/play/+page.svelte
-  // outside its layout. `session` must already be a $state-wrapped store
-  // (see reactiveSoloStore.svelte.ts) for mutations to reach the page.
+  // WHY: docs/adr/0045-test-suite-rules.md
   untrack(() => setSoloSession(session));
 </script>
 

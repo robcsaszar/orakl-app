@@ -8,20 +8,13 @@ vi.mock("../../src/lib/toast.js", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
 
-/**
- * A switched-off feature must not be named anywhere a user can see — no link,
- * no label, no heading, no prose. These are the surfaces that stay reachable
- * while the flags are off, so they are where a stray mention would surface.
- */
+// WHY: docs/adr/0045-test-suite-rules.md
 const FORBIDDEN = {
   SOLO_LEADERBOARDS: [/leaderboard/i, /ranking/i, /no board/i],
   PLAYER_HISTORY: [/your history/i, /your record/i, /your ledger/i],
 };
 
-/**
- * Everything the page says, less the dev fixture links — `/mimic/*` exists to
- * preview UI that is switched off, so its labels are not product copy.
- */
+// WHY: docs/adr/0045-test-suite-rules.md
 function productText(container: HTMLElement): string {
   const clone = container.cloneNode(true) as HTMLElement;
   for (const link of clone.querySelectorAll('a[href^="/mimic"]')) link.remove();
@@ -67,8 +60,7 @@ const profileData = (uiFlags: Record<string, boolean>) => ({
 });
 
 describe("the profile ledger card names only what is switched on", () => {
-  // The page starts a dynamic import of ThemePicker on render; a worker that
-  // closes while it is in flight rejects it after the suite has finished.
+  // WHY: docs/adr/0045-test-suite-rules.md
   afterEach(() => vi.dynamicImportSettled());
 
   it("drops the card entirely when both are off", () => {
@@ -78,8 +70,7 @@ describe("the profile ledger card names only what is switched on", () => {
     );
     assertSilent(productText(container), "SOLO_LEADERBOARDS");
     assertSilent(productText(container), "PLAYER_HISTORY");
-    // Not merely silent — gone. With nothing to point at, the card does not
-    // render at all; a trial starts from the home page instead.
+    // WHY: docs/adr/0045-test-suite-rules.md
     const headings = [...container.querySelectorAll("h2")].map((h) =>
       h.textContent?.trim(),
     );
@@ -116,7 +107,6 @@ describe("the guest pitch sells only what is switched on", () => {
 });
 
 describe("user management offers exclusion only when there is a board", () => {
-  // An actually-excluded user, so the marker has something to render from.
   const excludedUser = {
     id: "u1",
     email: "barred@test.local",

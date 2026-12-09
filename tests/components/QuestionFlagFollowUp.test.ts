@@ -16,7 +16,7 @@ vi.mock("../../src/lib/toast.js", () => ({
 }));
 
 beforeEach(() => {
-  // ResponsiveOverlay's onMount always queries matchMedia, even while closed.
+  // WHY: docs/adr/0045-test-suite-rules.md
   window.matchMedia = vi.fn().mockReturnValue({
     matches: false,
     addEventListener: vi.fn(),

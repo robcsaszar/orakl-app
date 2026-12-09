@@ -6,7 +6,7 @@ vi.mock("../../src/lib/toast.js", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
-// jsdom lacks the popover API the password-strength hint uses.
+// WHY: docs/adr/0045-test-suite-rules.md
 beforeEach(() => {
   HTMLElement.prototype.showPopover ??= vi.fn();
   HTMLElement.prototype.hidePopover ??= vi.fn();
@@ -22,8 +22,7 @@ describe("/signup — age floor line (map #840, decision #10)", () => {
       } as never,
     });
     const line = screen.getByTestId("age-line");
-    // Link renders as a flex box with a trailing whitespace text node, so
-    // allow it before the full stop.
+    // WHY: docs/adr/0045-test-suite-rules.md
     expect(line).toHaveTextContent(
       /By creating an account you confirm you are 16 or older and accept the terms and privacy policy\s*\./,
     );
@@ -34,7 +33,7 @@ describe("/signup — age floor line (map #840, decision #10)", () => {
     expect(
       screen.getByRole("link", { name: "privacy policy" }),
     ).toHaveAttribute("href", "/legal/privacy");
-    // No age field or checkbox — self-declaration by use only.
+    // WHY: docs/adr/0045-test-suite-rules.md
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 });

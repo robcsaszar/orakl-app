@@ -7,7 +7,7 @@ import {
 } from "../../src/lib/svelte/tooltipStore.store.js";
 import { Position } from "../../src/lib/types/tooltip.types.js";
 
-// jsdom has no IntersectionObserver; the host uses it to hide on scroll-out
+// WHY: docs/adr/0045-test-suite-rules.md
 class IntersectionObserverStub {
   observe() {}
   unobserve() {}
@@ -59,12 +59,13 @@ describe("Tooltip", () => {
 
   it("shows a tooltip when an element with data-tooltip is hovered", async () => {
     render(Tooltip);
-    await nextFrame(); // host attaches its MutationObserver one frame after mount
+    // WHY: docs/adr/0045-test-suite-rules.md
+    await nextFrame();
 
     const target = document.createElement("button");
     target.setAttribute("data-tooltip", "Cast to display");
     document.body.appendChild(target);
-    await Promise.resolve(); // MutationObserver callback
+    await Promise.resolve();
 
     target.dispatchEvent(new MouseEvent("mouseenter"));
 
@@ -94,7 +95,6 @@ describe("Tooltip", () => {
     await nextFrame();
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-    /** Shows a tooltip, and says whether it is still up after the wait. */
     const stillUpAfter = async (text: string, ms: number) => {
       const target = document.createElement("span");
       target.setAttribute("data-tooltip", text);
@@ -109,7 +109,6 @@ describe("Tooltip", () => {
       target.remove();
       return up;
     };
-    // The pointer never leaves, yet the short one is gone and the long one is not.
     expect(await stillUpAfter("Undo", 2400)).toBe(false);
     expect(
       await stillUpAfter(

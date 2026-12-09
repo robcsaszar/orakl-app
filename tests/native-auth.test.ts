@@ -72,7 +72,7 @@ describe("native-auth", () => {
     });
 
     it("null on web even if a token sits in localStorage", () => {
-      // Web auth is the HttpOnly cookie; never source a token from JS storage.
+      // WHY: docs/adr/0045-test-suite-rules.md
       store[NATIVE_TOKEN_KEY] = "should-be-ignored";
       expect(getNativeAuthToken()).toBeNull();
     });

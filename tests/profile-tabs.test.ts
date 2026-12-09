@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { showsToolsTab } from "../src/routes/(app)/profile/tabs.js";
 
-// The gate short-circuits outside production; force the production branch to
-// exercise the role/power checks, and restore whatever the runner had set.
+// WHY: docs/adr/0045-test-suite-rules.md
 const initialNodeEnv = process.env.NODE_ENV;
 afterEach(() => {
   process.env.NODE_ENV = initialNodeEnv;
@@ -28,8 +27,7 @@ describe("showsToolsTab", () => {
 });
 
 describe("showsToolsTab for admin-only powers", () => {
-  // These powers gate pages that also need the admin role, so on their own
-  // they would open a Tools tab with nothing a member can use.
+  // WHY: docs/adr/0045-test-suite-rules.md
   it.each(["can-manage-icons", "can-manage-features"] as const)(
     "stays hidden for a member holding only %s",
     (power) => {

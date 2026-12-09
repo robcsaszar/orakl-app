@@ -49,7 +49,6 @@ describe("calculateMaxGameTime", () => {
   });
 
   it("computes seconds-only duration (no advance mode)", () => {
-    // 5 * 10 = 50 seconds, no overhead
     expect(calculateMaxGameTime(5, 10)).toBe("50 seconds");
   });
 
@@ -58,7 +57,6 @@ describe("calculateMaxGameTime", () => {
   });
 
   it("computes minutes + seconds", () => {
-    // 10 * 30 = 300s = 5 minutes 0 seconds
     expect(calculateMaxGameTime(10, 30)).toBe("5 minutes 0 seconds");
   });
 
@@ -75,7 +73,6 @@ describe("calculateMaxGameTime", () => {
   );
 
   it("computes hours + minutes for long games", () => {
-    // 100 * 60 = 6000s = 1 hour 40 minutes
     expect(calculateMaxGameTime(100, 60)).toBe("1 hour 40 minutes");
   });
 });

@@ -63,14 +63,10 @@ describe("Drawer", () => {
     render(Drawer, {
       props: { id: "test-drawer-7", children: makeSnippet("Closeable") },
     });
-    // Open then close — verify the open state can be toggled
     openDrawer("test-drawer-7");
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
-    // Close event dispatched — Svelte will schedule microtask update
     closeDrawer("test-drawer-7");
-    // Verify no error is thrown and the event is handled (regression smoke)
-    // Full DOM teardown is integration territory due to Svelte 5 batching + jsdom
   });
 
   it("renders a string title inside the dialog", async () => {

@@ -37,7 +37,7 @@ describe("/closed", () => {
     url = new URL("http://localhost/closed?reason=no_lobby");
     const { container } = render(ClosedPage);
     expect(container.textContent).toContain("This lobby has closed");
-    // A reconnect after a finished, saved Game lands here too.
+    // WHY: docs/adr/0045-test-suite-rules.md
     expect(container.textContent).not.toContain("saved");
     expect(container.textContent).not.toContain("curator");
   });

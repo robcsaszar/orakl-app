@@ -35,12 +35,10 @@ describe("bird lab", () => {
     const was = birdLab.settings.scale;
     setBirdValue(["scale"], "Size", was * 2);
     expect(birdHistory.of(BIRDS).changes).toHaveLength(1);
-    // The same control, moved home again before the merge window closes.
     setBirdValue(["scale"], "Size", was);
     expect(birdHistory.of(BIRDS).changes).toHaveLength(0);
     expect(birdHistory.of(BIRDS).at).toBe(-1);
 
-    // A change that stays, then another taken back, keeps the first.
     setBirdValue(["twoTwists"], "Two twists", birdLab.settings.twoTwists + 0.1);
     setBirdValue(["scale"], "Size", was * 2);
     setBirdValue(["scale"], "Size", was);
@@ -79,7 +77,6 @@ describe("saved sky text", () => {
     expect(loaded.clouds).toEqual({ clouds: [{ id: 0 }] });
     expect(loaded.birds).toEqual({ scale: 2 });
 
-    // Text from before the birds were saved holds the clouds alone.
     delete loaded.birds;
     loadSkyText(JSON.stringify({ clouds: [{ id: 1 }] }));
     expect(loaded.clouds).toEqual({ clouds: [{ id: 1 }] });

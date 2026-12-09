@@ -7,7 +7,7 @@ vi.mock("../../src/lib/toast.js", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
-// jsdom's location.reload is unimplemented; a full reload is the contract.
+// WHY: docs/adr/0045-test-suite-rules.md
 const reload = vi.hoisted(() => vi.fn());
 vi.mock("../../src/lib/reload.js", () => ({ reload }));
 

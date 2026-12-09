@@ -139,7 +139,7 @@ describe("updateTimer", () => {
   });
 
   it("adjusts for server lag when serverTs provided", () => {
-    const serverTs = Date.now() - 2000; // 2s lag
+    const serverTs = Date.now() - 2000;
     const s = updateTimer(createCuratorStore(), 20, serverTs);
     expect(s.timeRemaining).toBe(18);
   });

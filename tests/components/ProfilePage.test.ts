@@ -15,12 +15,11 @@ vi.mock("../../src/lib/toast.js", () => ({
 import { invalidateAll, replaceState } from "$app/navigation";
 import { toast } from "../../src/lib/toast.js";
 
-// The page starts a dynamic import of ThemePicker on render; a worker that
-// closes while it is in flight rejects it after the suite has finished.
+// WHY: docs/adr/0045-test-suite-rules.md
 afterEach(() => vi.dynamicImportSettled());
 
 beforeEach(() => {
-  // jsdom lacks the Web Animations API — stub so any transition is inert.
+  // WHY: docs/adr/0045-test-suite-rules.md
   Element.prototype.animate = vi.fn().mockReturnValue({
     cancel: vi.fn(),
     onfinish: null,
@@ -112,8 +111,7 @@ describe("/profile page — tabs", () => {
   });
 
   it("offers the curator application only to a holder of the power", () => {
-    // Map #1124, decision 3: a member without the power is concealed from the
-    // apply path, not shown a control that refuses them.
+    // WHY: docs/adr/0045-test-suite-rules.md
     renderPage();
     expect(
       screen.queryByRole("button", { name: "Apply for curator" }),
@@ -132,7 +130,6 @@ describe("/profile page — tabs", () => {
     expect(
       screen.getByRole("button", { name: "Apply for curator" }),
     ).toBeInTheDocument();
-    // The subscribe path stays present for both: monthly and lifetime.
     expect(
       screen.getAllByRole("button", { name: /Subscribe to host/ }),
     ).toHaveLength(2);
@@ -432,7 +429,7 @@ describe("/profile page — tabs", () => {
         role: "member",
         powers: [],
         avatar: "",
-        // "gone" was retired after it was saved: it is not counted or sent.
+        // WHY: docs/adr/0045-test-suite-rules.md
         emoteIds: ["gone", "laugh"],
         emailVerified: true,
       },

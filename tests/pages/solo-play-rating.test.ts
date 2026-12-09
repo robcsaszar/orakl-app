@@ -54,7 +54,6 @@ function revealStore(isGuest: boolean) {
       fasterThanPercent: 10,
     }),
   );
-  // isGuest is set by solo:ready on a live run; the page reads the store field.
   store.isGuest = isGuest;
   return store;
 }

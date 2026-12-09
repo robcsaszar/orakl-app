@@ -111,7 +111,7 @@ describe("QuizSetupFields — is-power-user", () => {
     expect(
       screen.queryAllByRole("button", { name: /toggle description/i }),
     ).toEqual([]);
-    // The legends stay — the power hides the explanations, not the fields.
+    // WHY: docs/adr/0045-test-suite-rules.md
     expect(screen.getByText("Categories")).toBeInTheDocument();
     expect(screen.getByText("Answer time")).toBeInTheDocument();
   });

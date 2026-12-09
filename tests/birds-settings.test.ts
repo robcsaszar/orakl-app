@@ -17,7 +17,7 @@ const SKEIN = {
   exact: true,
 };
 
-/** The top of a clock hour: the schedule is laid out an hour at a time, so a test that reads it must not start near an hour's end. */
+// WHY: docs/adr/0045-test-suite-rules.md
 const HOUR_START = 500_000 * 3600;
 
 function engine(phase: "noon" | "night" = "noon") {
@@ -30,7 +30,6 @@ function engine(phase: "noon" | "night" = "noon") {
   });
 }
 
-/** Every bird's place, to tell two flocks apart. */
 function places(e: BirdEngine): number[] {
   return e.events.flatMap((ev) => [...ev.flock.px, ...ev.flock.py]);
 }
@@ -40,7 +39,7 @@ describe("bird settings", () => {
     const plain = engine();
     const set = engine();
     set.setSettings(defaultBirdSettings());
-    // Countdowns run on the wall clock, so compare what comes, not when.
+    // WHY: docs/adr/0045-test-suite-rules.md
     const what = (e: BirdEngine) =>
       e.upcoming(5).map(({ kind, label, birds }) => ({ kind, label, birds }));
     expect(what(set)).toEqual(what(plain));
@@ -118,7 +117,6 @@ describe("bird settings", () => {
       exact: true,
     });
     expect(sent.flock.n).toBe(RANGES.skein.count[1]);
-    // Bounds set wider than the kind allows are held to what it allows.
     s.limits.skein = { count: [1e5, 1e6], depth: [0, 1e6] };
     e.setSettings(s);
     expect(e.spawn({ kind: "skein", weight: 1 }).flock.n).toBe(
@@ -141,7 +139,6 @@ describe("bird settings", () => {
     expect(Object.values(read.twistShare)).toEqual([0.4, 0.4, 0.4, 0.4]);
     expect(read.scale).toBe(2);
     expect(read.limits).toEqual(base.limits);
-    // Settings saved with the rates keep them.
     expect(readBirdSettings(structuredClone(base))).toEqual(base);
   });
 
@@ -193,7 +190,6 @@ describe("staging flocks", () => {
     expect(places(e)).not.toEqual(first);
     e.replay();
     expect(places(e)).toEqual(first);
-    // A fresh send is another flock.
     e.spawn(SKEIN, []);
     expect(places(e)).not.toEqual(first);
   });

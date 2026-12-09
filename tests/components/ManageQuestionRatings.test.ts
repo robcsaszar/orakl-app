@@ -347,7 +347,6 @@ describe("ManageQuestionRatings delete", () => {
 
   const REMAINING = ROWS.slice(1);
 
-  /** DELETE answers `deleteResult`; GET list pages answer from `pages`. */
   function mockDeleteAndList(
     pages: Record<string, { rows: typeof ROWS; hasMore: boolean }>,
     deleteResult: Promise<unknown> | null = null,
@@ -597,9 +596,9 @@ describe("ManageQuestionRatings delete", () => {
         }),
       );
     };
-    await arm(0); // A, left pending
-    await arm(1); // B, left pending
-    await arm(0); // A again while both are in flight
+    await arm(0);
+    await arm(1);
+    await arm(0);
     const deletes = fetchMock.mock.calls.filter(
       (c) => c[1]?.method === "DELETE",
     );

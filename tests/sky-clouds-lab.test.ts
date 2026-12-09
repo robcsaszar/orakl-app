@@ -14,7 +14,6 @@ import {
   undoCloud,
 } from "@/lib/sky-clouds-lab.svelte";
 
-/** Makes one change to a cloud and logs it. */
 function change(id: number, label: string, apply: () => void) {
   const before = cloudSnapshot(id);
   apply();
@@ -25,7 +24,6 @@ describe("cloud history", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     localStorage.clear();
-    // A pool with nothing of its own, so each test sets what it reads.
     cloudLab.settings = {
       ...structuredClone(CLOUD_SETTINGS),
       model: {},

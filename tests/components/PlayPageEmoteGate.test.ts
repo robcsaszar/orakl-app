@@ -9,7 +9,6 @@ vi.mock("$app/state", () => ({
   page: { url: new URL("http://localhost/quiz/play"), data: {} },
 }));
 
-/** A hero with emotes, on a text question. */
 function heroSession() {
   const session = new MockQuizSession();
   session.phase = "playing";

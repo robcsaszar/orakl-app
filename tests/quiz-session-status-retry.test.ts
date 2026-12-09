@@ -1,6 +1,3 @@
-/**
- * Pre-join lobby watch — connectStatusStream polls /api/lobby on an interval.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   QuizSession,
@@ -100,8 +97,7 @@ describe("connectStatusStream (pre-join poll)", () => {
     session.connectStatusStream();
     await vi.advanceTimersByTimeAsync(0);
 
-    // A transient/anonymous miss must not strand them: the entered code survives
-    // and the phase is preserved (no bounce back to the join screen).
+    // WHY: docs/adr/0045-test-suite-rules.md
     expect(session.lobbyCode).toBe("iron-vault");
     expect(session.phase).toBe("lobby");
     session.destroy();
@@ -130,7 +126,7 @@ describe("connectStatusStream (pre-join poll)", () => {
     session.connectStatusStream();
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(fetchMock.mock.calls.length).toBe(1); // one immediate poll, not two
+    expect(fetchMock.mock.calls.length).toBe(1);
     session.destroy();
   });
 
@@ -145,7 +141,7 @@ describe("connectStatusStream (pre-join poll)", () => {
 
     session.destroy();
     await vi.advanceTimersByTimeAsync(STATUS_POLL_MS * 5);
-    expect(fetchMock.mock.calls.length).toBe(count); // no further polls
+    expect(fetchMock.mock.calls.length).toBe(count);
   });
   it("resumes polling after a failed first join (409 nickname_taken)", async () => {
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
@@ -240,7 +236,6 @@ describe("connectStatusStream (pre-join poll)", () => {
     await pending;
     await vi.advanceTimersByTimeAsync(STATUS_POLL_MS * 3);
 
-    // The one lookup initCodeEntry made itself; no poll follows it.
     expect(
       fetchMock.mock.calls.filter(([u]) => String(u).startsWith("/api/lobby"))
         .length,

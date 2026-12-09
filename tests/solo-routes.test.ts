@@ -17,7 +17,6 @@ describe("isSoloPhaseRoute", () => {
   });
 
   it("excludes side pages so the layout doesn't bounce them", () => {
-    // The bug: the leaderboard was auto-redirected to the phase route.
     expect(isSoloPhaseRoute("/solo/leaderboard")).toBe(false);
     expect(isSoloPhaseRoute("/solo")).toBe(false);
     expect(isSoloPhaseRoute("/")).toBe(false);

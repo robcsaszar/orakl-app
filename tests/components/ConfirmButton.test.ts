@@ -4,7 +4,7 @@ import { createRawSnippet } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ConfirmButton from "$lib/components/ui/ConfirmButton.svelte";
 
-// jsdom does not implement the Web Animations API — stub it
+// WHY: docs/adr/0045-test-suite-rules.md
 beforeEach(() => {
   Element.prototype.animate = vi.fn().mockReturnValue({
     cancel: vi.fn(),

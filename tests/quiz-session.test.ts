@@ -1,7 +1,3 @@
-/**
- * QuizSession unit tests — drive state via the injectable PlayerSessionFactory
- * seam; no real socket, no network.
- */
 import { createCountdown } from "@orakl/client-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GAME } from "../data/game.settings.js";
@@ -19,8 +15,6 @@ import { toast } from "../src/lib/toast.js";
 
 const AUTO_5_S = GAME.roundConfig.autoAdvanceMsMap.auto_5 / 1000;
 const AUTO_10_S = GAME.roundConfig.autoAdvanceMsMap.auto_10 / 1000;
-
-// ── Mocks ─────────────────────────────────────────────────────────────────────
 
 vi.mock("../src/lib/storage.js", () => ({
   storage: {
@@ -61,8 +55,6 @@ vi.mock("@orakl/client-core", async (importOriginal) => {
   };
 });
 
-// ── Factory helper ─────────────────────────────────────────────────────────────
-
 function makeFactory() {
   let captured: PlayerSessionCallbacks | null = null;
   const stub: PlayerSession = {
@@ -83,8 +75,6 @@ function makeFactory() {
   return { factory, stub, send };
 }
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
 describe("QuizSession (injectable factory)", () => {
   let session: QuizSession;
   let send: (msg: Record<string, unknown>) => void;
@@ -95,12 +85,8 @@ describe("QuizSession (injectable factory)", () => {
     session = new QuizSession({ sessionFactory: f.factory });
     send = f.send;
     stub = f.stub;
-    // Instantiate the transport so server frames can be fed and action sends
-    // captured (connectStatusStream now polls REST, not the socket factory).
     (session as unknown as { getSession(): PlayerSession }).getSession();
   });
-
-  // ── lobby:update ────────────────────────────────────────────────────────────
 
   describe("lobby:update", () => {
     it("updates players list", () => {
@@ -196,8 +182,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── game:final-scores ────────────────────────────────────────────────────────
-
   describe("game:final-scores", () => {
     it("sets finalRoster from the frame; a following lobby:update role flip changes players but not finalRoster", () => {
       send({
@@ -242,8 +226,6 @@ describe("QuizSession (injectable factory)", () => {
   const NOT_CONNECTED =
     "Not connected — your role wasn't submitted. Try again.";
 
-  // ── submitRoleChoice (optimistic) ─────────────────────────────────────────────
-
   describe("submitRoleChoice (optimistic)", () => {
     it("locks roleSubmitted and sends player:role over the socket", () => {
       session.playerId = "p1";
@@ -281,8 +263,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── reconnectNow (page wake / back online) ──────────────────────────────────
-
   describe("reconnectNow", () => {
     it("asks the open transport to reconnect at once", () => {
       session.reconnectNow();
@@ -296,8 +276,6 @@ describe("QuizSession (injectable factory)", () => {
       expect(factory).not.toHaveBeenCalled();
     });
   });
-
-  // ── player:removed ──────────────────────────────────────────────────────────
 
   describe("player:removed", () => {
     it("sets wasRemoved and clears playerId when it is this player", () => {
@@ -314,8 +292,6 @@ describe("QuizSession (injectable factory)", () => {
       expect(session.playerId).toBe("p1");
     });
   });
-
-  // ── lobby:ended ─────────────────────────────────────────────────────────────
 
   describe("lobby:ended", () => {
     it("clears identity and resets membership", () => {
@@ -417,8 +393,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── lobby:reset ─────────────────────────────────────────────────────────────
-
   describe("lobby:reset", () => {
     it("player: keeps membership and playerId, drops phase to lobby, flags curatorEditing", () => {
       session.playerId = "p1";
@@ -454,8 +428,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── lobby:rejected ──────────────────────────────────────────────────────────
-
   describe("lobby:rejected", () => {
     it("sets error message and resets membership", () => {
       session.membership = "pending";
@@ -469,8 +441,6 @@ describe("QuizSession (injectable factory)", () => {
       expect(stub.destroy).toHaveBeenCalled();
     });
   });
-
-  // ── lobby:approved ──────────────────────────────────────────────────────────
 
   describe("lobby:approved", () => {
     it("sets membership to active and clears reconnecting state", () => {
@@ -517,8 +487,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── game:intermission / game:resume ─────────────────────────────────────────
-
   describe("game:intermission and game:resume", () => {
     it("sets isIntermission on intermission", () => {
       send({ type: "game:intermission" });
@@ -531,8 +499,6 @@ describe("QuizSession (injectable factory)", () => {
       expect(session.isIntermission).toBe(false);
     });
   });
-
-  // ── player:unanswered (curator roster after an undo) ───────────────────────
 
   describe("player:unanswered", () => {
     it("drops the player from answeredPlayerIds and takes the frame's tally", () => {
@@ -559,8 +525,6 @@ describe("QuizSession (injectable factory)", () => {
       expect(session.totalToAnswer).toBe(2);
     });
   });
-
-  // ── curator actions on a closed socket ──────────────────────────────────────
 
   describe("curator actions", () => {
     beforeEach(() => {
@@ -609,8 +573,6 @@ describe("QuizSession (injectable factory)", () => {
       expect(stub.send).toHaveBeenCalledWith({ type: "curator:start" });
     });
   });
-
-  // ── between-question countdown (#1094) ────────────────────────────────────
 
   describe("between-question countdown", () => {
     const reveal = () =>
@@ -735,8 +697,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── role:selection-start ─────────────────────────────────────────────────────
-
   describe("role:selection-start", () => {
     it("sets phase to role_selection and updates players", () => {
       send({
@@ -757,8 +717,6 @@ describe("QuizSession (injectable factory)", () => {
       expect(session.roleSelectionLocked).toBe(false);
     });
   });
-
-  // ── game:round-result (own streak) ───────────────────────────────────────
 
   describe("game:round-result — streak", () => {
     it("sets streak and flourish from the reveal message", () => {
@@ -800,7 +758,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── applyStateMessages (SSR seed) ──────────────────────────────────────────
   describe("applyStateMessages (SSR seed)", () => {
     it("replays state messages through the normal handler", () => {
       session.applyStateMessages([
@@ -838,7 +795,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── seedLobbyRoster (SSR first-paint seed) ──────────────────────────────────
   describe("seedLobbyRoster", () => {
     it("seeds playerId, roster, access mode and max players", () => {
       session.seedLobbyRoster({
@@ -874,7 +830,7 @@ describe("QuizSession (injectable factory)", () => {
       ];
       session.seedLobbyRoster({ playerId: "p9" });
       expect(session.playerId).toBe("p9");
-      expect(session.players).toHaveLength(1); // unchanged
+      expect(session.players).toHaveLength(1);
     });
 
     it("does not overwrite playerId with a null/empty seed", () => {
@@ -884,7 +840,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── optimistic profile edits on the self roster row (LOBBY-3) ───────────────
   describe("optimistic profile (self roster row)", () => {
     beforeEach(() => {
       session.playerId = "p1";
@@ -909,7 +864,7 @@ describe("QuizSession (injectable factory)", () => {
         ),
       );
       const pending = session.saveNickname("NewName");
-      expect(self()?.nickname).toBe("NewName"); // optimistic, pre-resolve
+      expect(self()?.nickname).toBe("NewName");
       resolveFetch({ ok: true });
       expect(await pending).toBeNull();
       expect(session.nickname).toBe("NewName");
@@ -925,7 +880,7 @@ describe("QuizSession (injectable factory)", () => {
         }),
       );
       expect(await session.saveNickname("NewName")).toBe("Taken");
-      expect(self()?.nickname).toBe("Old"); // reverted
+      expect(self()?.nickname).toBe("Old");
       vi.unstubAllGlobals();
     });
 
@@ -960,10 +915,10 @@ describe("QuizSession (injectable factory)", () => {
         ),
       );
       const pending = session.updateAvatarOnServer();
-      expect(self()?.avatar).toBe("a9"); // optimistic
+      expect(self()?.avatar).toBe("a9");
       resolveFetch({ ok: false, status: 400 });
       await pending;
-      expect(self()?.avatar).toBe("a1"); // reverted
+      expect(self()?.avatar).toBe("a1");
       vi.unstubAllGlobals();
     });
 
@@ -985,12 +940,10 @@ describe("QuizSession (injectable factory)", () => {
             }),
         ),
       );
-      // Optimistic nickname edit in flight.
       const pending = session.saveNickname("NewName");
       expect(self()?.nickname).toBe("NewName");
 
-      // An unrelated lobby:update swaps the whole roster (p1 keeps an avatar
-      // change that landed server-side; p3 joined).
+      // WHY: docs/adr/0045-test-suite-rules.md
       send({
         type: "lobby:update",
         players: [
@@ -1013,18 +966,15 @@ describe("QuizSession (injectable factory)", () => {
         maxPlayers: null,
       });
 
-      // Now the nickname save fails → only nickname reverts; avatar + the new
-      // roster row stay intact (keyed revert + field-scoped restore).
       resolveFetch({ ok: false, json: async () => ({ error: "Taken" }) });
       expect(await pending).toBe("Taken");
-      expect(self()?.nickname).toBe("Old"); // reverted to the captured value
-      expect(self()?.avatar).toBe("a-server"); // untouched by the revert
+      expect(self()?.nickname).toBe("Old");
+      expect(self()?.avatar).toBe("a-server");
       expect(session.players.find((p) => p.id === "p3")?.nickname).toBe("Cara");
       vi.unstubAllGlobals();
     });
   });
 
-  // ── selectAnswer / sendEmote (socket actions + echo de-dupe) ────────────────
   describe("selectAnswer", () => {
     it("locks and sends player:answer over the socket", () => {
       session.playerId = "p1";
@@ -1065,7 +1015,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── question rating at the reveal ───────────────────────────────────────────
   describe("question rating", () => {
     function question(questionId: string) {
       send({
@@ -1199,7 +1148,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── game:tick (folded from gameStore.store.ts — ADR 0010) ──────────────────
   describe("game:tick", () => {
     it("lag-compensates timeRemaining via serverTs", () => {
       send({
@@ -1255,7 +1203,7 @@ describe("QuizSession (injectable factory)", () => {
     it("on the results page sends without an answer (timed out, or reloaded there)", () => {
       session.answered = false;
       session.sendEmote("smile", 0.5, 0.5);
-      expect(stub.send).not.toHaveBeenCalled(); // mid-Game: answer first
+      expect(stub.send).not.toHaveBeenCalled();
       session.phase = "final_scores";
       session.sendEmote("smile", 0.5, 0.5);
       expect(stub.send).toHaveBeenCalledWith(
@@ -1266,8 +1214,8 @@ describe("QuizSession (injectable factory)", () => {
     it("swallows the server echo of our own emote (no duplicate)", () => {
       session.sendEmote("smile", 0.5, 0.5);
       expect(session.activeEmotes).toHaveLength(1);
-      emote("p1"); // server echoes the sender back
-      expect(session.activeEmotes).toHaveLength(1); // echo swallowed
+      emote("p1");
+      expect(session.activeEmotes).toHaveLength(1);
     });
 
     it("keeps at most MAX_ACTIVE_EMOTES, dropping the oldest", () => {
@@ -1288,7 +1236,6 @@ describe("QuizSession (injectable factory)", () => {
       session.sendEmote("smile", 0.5, 0.5);
       expect(session.activeEmotes).toHaveLength(1);
 
-      // A new question clears active emotes AND the stuck swallow counter.
       send({
         type: "game:question",
         questionIndex: 1,
@@ -1302,13 +1249,12 @@ describe("QuizSession (injectable factory)", () => {
       });
       expect(session.activeEmotes).toHaveLength(0);
 
-      // The next self echo must render (counter was reset, not still pending).
+      // WHY: docs/adr/0045-test-suite-rules.md
       emote("p1", "wave");
       expect(session.activeEmotes).toHaveLength(1);
     });
   });
 
-  // ── undo answer ─────────────────────────────────────────────────────────────
   describe("undo answer", () => {
     function start(undoBudget?: number) {
       send({
@@ -1475,7 +1421,6 @@ describe("QuizSession (injectable factory)", () => {
     });
   });
 
-  // ── last call (undo on, every hero answered) ───────────────────────────────
   describe("last call", () => {
     const countdown = vi.mocked(createCountdown);
     const seconds = GAME.undo.lastCallSeconds;

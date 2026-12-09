@@ -58,7 +58,6 @@ describe("levels of detail", () => {
 describe("model", () => {
   const out = new Float32Array(MAX_VERTS * 3);
 
-  /** Vertex index range [start, end) of card polygon `p` in buildLocal order. */
   function range(sp: (typeof SPECIES)["goose"], p: number): [number, number] {
     const poly = layoutFor(sp, "card").polys[p];
     return [poly[0], poly[0] + poly.length];
@@ -82,7 +81,6 @@ describe("model", () => {
     const sp = SPECIES.goose;
     buildLocal(sp, 0, 0, out, 0, "mesh");
     const layout = layoutFor(sp, "mesh");
-    // A belly-side face (centroid below the axis) must have a downward normal.
     let checked = 0;
     for (let p = 0; p < layout.bodyPolys; p++) {
       const poly = layout.polys[p];
@@ -109,7 +107,6 @@ describe("model", () => {
     buildLocal(sp, Math.PI / 2, 1, out);
     const [rs, re] = range(sp, 2);
     const [ls] = range(sp, 3);
-    // The tip is the right-wing vertex furthest out along z.
     let tip = rs;
     for (let v = rs; v < re; v++)
       if (out[v * 3 + 2] > out[tip * 3 + 2]) tip = v;
@@ -154,7 +151,6 @@ describe("model", () => {
     const b = new Float32Array(MAX_VERTS * 3);
     buildLocal(sp, 0, 0, a);
     buildLocal(sp, Math.PI, 0, b);
-    // Only the slow glide sway differs, and only a little.
     for (let i = 0; i < a.length; i++)
       expect(Math.abs(a[i] - b[i])).toBeLessThan(0.02);
   });
@@ -172,11 +168,8 @@ describe("flight basis", () => {
     expect(dot(0, 3)).toBeCloseTo(0);
     expect(dot(0, 6)).toBeCloseTo(0);
     expect(dot(3, 6)).toBeCloseTo(0);
-    // Flying left to right the right wing points away and up: the viewer
-    // sees the underside and spread wings, not an edge-on profile.
     expect(out[5]).toBeGreaterThan(0);
     expect(out[4]).toBeGreaterThan(0);
-    // Flying toward the viewer, the bird's right is screen right.
     basis(0, 0, -1, out);
     expect(out[3]).toBeCloseTo(1);
   });

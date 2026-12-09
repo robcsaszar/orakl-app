@@ -5,8 +5,7 @@ import { birdLab } from "@/lib/birds/lab.svelte";
 import { BirdRunner } from "@/lib/birds/runner";
 import BirdControls from "../../src/routes/BirdControls.svelte";
 
-// jsdom has no 2D context; a context that accepts every call is enough for
-// the renderer, which only draws.
+// WHY: docs/adr/0045-test-suite-rules.md
 function fakeContext(): CanvasRenderingContext2D {
   return new Proxy({} as CanvasRenderingContext2D, {
     get: () => () => {},

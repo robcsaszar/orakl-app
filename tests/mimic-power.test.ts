@@ -1,8 +1,7 @@
 import type { AuthUser, UserPower, UserRole } from "@orakl/shared";
 import { describe, expect, it, vi } from "vitest";
 
-// The stub reports `dev: true`, which short-circuits the gate — force the
-// production branch, which is the only one that gates at all.
+// WHY: docs/adr/0045-test-suite-rules.md
 vi.mock("$app/environment", () => ({
   dev: false,
   browser: false,
@@ -54,7 +53,7 @@ describe("/mimic in production gates on the power", () => {
     "curator",
   ] as UserRole[]) {
     it(`conceals them from ${role} with no power — 404, not 403`, async () => {
-      // Concealment, not refusal: a 403 would confirm the routes exist.
+      // WHY: docs/adr/0045-test-suite-rules.md
       await expect(run(user(role, []))()).rejects.toMatchObject({
         status: 404,
       });

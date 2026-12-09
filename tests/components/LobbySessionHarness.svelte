@@ -6,8 +6,7 @@
 
   const { session, children }: { session: MockQuizSession; children: Snippet } = $props();
 
-  // Test-only context seam (mirrors the (game)/quiz +layout.svelte pattern)
-  // so LobbyPage.test.ts can render lobby/+page.svelte outside its layout.
+  // WHY: docs/adr/0045-test-suite-rules.md
   untrack(() => setQuizSession(session));
 </script>
 
