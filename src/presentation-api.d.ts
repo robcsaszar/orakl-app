@@ -1,4 +1,4 @@
-// Presentation API stubs — not yet in TypeScript's standard lib.dom.d.ts
+// WHY: docs/adr/0046-build-script-and-tooling-rules.md
 
 type FrozenArray<T> = ReadonlyArray<T>;
 

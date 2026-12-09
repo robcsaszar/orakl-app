@@ -4,13 +4,7 @@ import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 
 const config: Config = {
   preprocess: vitePreprocess(),
-  // SVELTE_DEV_META=1 compiles a production build with Svelte's dev metadata
-  // (`__svelte_meta` on every element) so the feedback widget can name the
-  // owning components. Set for review apps via fly.review.toml; never in prod.
-  // Applied per file through dynamicCompileOptions: vite-plugin-svelte forces
-  // a static `compilerOptions.dev` back to false on production builds. Client
-  // compiles only — dev-compiled SSR calls `push_element`, which needs a dev
-  // context the production server runtime never sets up (every route 500s).
+  // WHY: docs/adr/0046-build-script-and-tooling-rules.md
   ...(process.env.SVELTE_DEV_META === "1"
     ? {
         vitePlugin: {

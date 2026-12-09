@@ -4,10 +4,6 @@ import {
   SITE_URL,
 } from "../src/lib/constants/index.js";
 import type { IconSettings } from "../src/lib/types/settings.types.js";
-/**
- * Settings for icon optimization.
- * @see https://github.com/svg/svgo#configuration for `svgoOptions` configuration.
- */
 export const iconSettings: IconSettings = {
   iconDir: "src/assets/icons",
   svgoOptions: {
@@ -39,9 +35,6 @@ export const iconSettings: IconSettings = {
   },
 };
 
-/**
- * Metadata for project settings, such as title, description, and other relevant information.
- */
 export const meta = {
   name: SITE_NAME,
   description: SITE_DESCRIPTION,
