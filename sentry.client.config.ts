@@ -5,7 +5,7 @@ Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN,
   environment: import.meta.env.MODE,
   tracesSampleRate: 0,
-  // Reset, display and media URLs carry a credential in the query string.
+  // WHY: docs/adr/0046-build-script-and-tooling-rules.md
   beforeSend: scrubSentryEvent,
   beforeBreadcrumb: scrubSentryBreadcrumb,
 });

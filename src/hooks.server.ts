@@ -22,23 +22,14 @@ import { logger, runWithRequestId } from "@/lib/logger";
 import { applySecurityHeaders } from "@/lib/security-headers";
 import { env } from "$env/dynamic/private";
 
-// ─── Server init ──────────────────────────────────────────────────────────────
-
-// The API is a separate service (`orakl-api`); the web app only forwards to it.
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 export const init: ServerInit = () => {
   if (!env.API_ORIGIN) throw new Error("API_ORIGIN must name the API service");
 };
 
-// ─── API forward ──────────────────────────────────────────────────────────────
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 
-// The paths in `src/lib/api-forward-paths.ts` are answered by the Hono API at
-// `API_ORIGIN`; the request is proxied there over HTTP. The API learns the
-// public host and protocol from `x-forwarded-host` / `x-forwarded-proto`,
-// which only this hop may set.
-
-// Headers that describe this hop, not the request: forwarding them makes the
-// upstream client reject the request (RFC 9110 §7.6.1). `host` is the upstream's
-// to set. `accept-encoding` is replaced, not dropped (see below).
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 const UPSTREAM_STRIPPED_HEADERS = [
   "connection",
   "expect",
@@ -52,15 +43,12 @@ const UPSTREAM_STRIPPED_HEADERS = [
   "upgrade",
 ];
 
-/** Longest wait for the API to start answering a forwarded request; a hung
- *  API then reads as unreachable instead of holding the page. Overridable
- *  through `API_FORWARD_TIMEOUT_MS` (tests use a short one). */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 const API_FORWARD_TIMEOUT_MS = 60_000;
 
-/** Owner routing's replay header (ADR 0024); only Fly Proxy may act on it. */
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 const FLY_REPLAY_HEADER = "fly-replay";
 
-/** The retryable answer for an API this hop cannot use. */
 function apiUnavailable(): Response {
   return Response.json(
     { error: "api_unavailable" },
@@ -77,9 +65,7 @@ const handleApiForward: Handle = async ({ event, resolve }) => {
   for (const name of UPSTREAM_STRIPPED_HEADERS) headers.delete(name);
   headers.set("x-forwarded-host", event.url.host);
   headers.set("x-forwarded-proto", event.url.protocol.replace(":", ""));
-  // Node's fetch fills a missing accept-encoding with gzip, then decodes the
-  // body but keeps its content-encoding header. Asking for identity keeps
-  // header and body in step; the gzip decision is made once, below.
+  // WHY: docs/adr/0035-access-gates-and-api-runtime.md
   headers.set("accept-encoding", "identity");
   const init: RequestInit & { duplex?: "half" } = {
     method: event.request.method,
@@ -95,7 +81,7 @@ const handleApiForward: Handle = async ({ event, resolve }) => {
   try {
     upstream = await fetch(new Request(url, init));
   } catch (err) {
-    // One line per failed request, no stack: an outage repeats this per hop.
+    // WHY: docs/adr/0035-access-gates-and-api-runtime.md
     logger.warn(
       {
         url: pathname,
@@ -105,9 +91,7 @@ const handleApiForward: Handle = async ({ event, resolve }) => {
     );
     return apiUnavailable();
   }
-  // A replay answer (ADR 0024) names the machine that owns the lobby, but this
-  // hop reaches the API over 6PN where no Fly Proxy honours it: passed on, it
-  // would reach the browser as an empty 200.
+  // WHY: docs/adr/0035-access-gates-and-api-runtime.md
   if (upstream.headers.has(FLY_REPLAY_HEADER)) {
     await upstream.body?.cancel();
     logger.warn({ url: pathname }, "api answered fly-replay to the web hop");
@@ -116,12 +100,7 @@ const handleApiForward: Handle = async ({ event, resolve }) => {
   return maybeGzipJson(upstream, event.request.headers.get("accept-encoding"));
 };
 
-// SvelteKit's internal `event.fetch` (what a universal load's server-side run
-// uses to reach `/api/layout`) forwards only cookie, authorization, accept and
-// accept-language from the page request — never GPC/DNT or the color-scheme
-// client hint. Without this, the SSR pass answers analytics/theme questions
-// from the wrong signals while the client-side rerun (a real browser fetch)
-// answers them correctly, so the two disagree.
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 const FORWARDED_HINT_HEADERS = [
   "sec-gpc",
   "dnt",
@@ -137,8 +116,6 @@ export const handleFetch: HandleFetch = ({ event, request, fetch }) => {
   }
   return fetch(request);
 };
-
-// ─── Logging ──────────────────────────────────────────────────────────────────
 
 const handleLogging: Handle = async ({ event, resolve }) => {
   const requestId = crypto.randomUUID();
@@ -165,8 +142,6 @@ const handleLogging: Handle = async ({ event, resolve }) => {
   return response;
 };
 
-// ─── Theme ────────────────────────────────────────────────────────────────────
-
 const handleTheme: Handle = async ({ event, resolve }) => {
   const modeCookie = event.cookies.get(THEME_COOKIE);
   const mode = parseThemeMode(modeCookie);
@@ -182,7 +157,7 @@ const handleTheme: Handle = async ({ event, resolve }) => {
   const hour = new Date().getHours();
   event.locals.theme = resolveTheme(mode, hour, sysPref);
   event.locals.font = parseFont(event.cookies.get(FONT_COOKIE));
-  // Analytics opt-out (decision #12): cookie or GPC/DNT → no script served.
+  // WHY: docs/adr/0035-access-gates-and-api-runtime.md
   event.locals.analytics = analyticsState(
     event.request,
     event.cookies.get(ANALYTICS_COOKIE),
@@ -196,10 +171,7 @@ const handleTheme: Handle = async ({ event, resolve }) => {
   return response;
 };
 
-// ─── HTML injection ───────────────────────────────────────────────────────────
-
-// Theme script lives in app.html with nonce="%sveltekit.nonce%" — SvelteKit
-// substitutes the nonce before transformPageChunk runs, satisfying the CSP.
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 const handleHtml: Handle = async ({ event, resolve }) => {
   const { mode, effective, phase } = event.locals.theme;
   const font = event.locals.font;
@@ -216,24 +188,16 @@ const handleHtml: Handle = async ({ event, resolve }) => {
   });
 };
 
-// ─── Security headers ─────────────────────────────────────────────────────────
-
 const handleSecurity: Handle = async ({ event, resolve }) => {
   const response = await resolve(event);
   return applySecurityHeaders(response);
 };
 
-// ─── Compression ────────────────────────────────────────────────────────────
-
-// Gzip JSON API responses (Accept-Encoding aware). Outermost wrapper so it
-// compresses the fully-decorated final body. MUST stay scoped to
-// application/json — SSE (text/event-stream) must keep flushing incrementally.
+// WHY: docs/adr/0035-access-gates-and-api-runtime.md
 const handleCompression: Handle = async ({ event, resolve }) => {
   const response = await resolve(event);
   return maybeGzipJson(response, event.request.headers.get("accept-encoding"));
 };
-
-// ─── Composed handle ──────────────────────────────────────────────────────────
 
 export const handle = sequence(
   handleApiForward,
@@ -243,8 +207,6 @@ export const handle = sequence(
   handleHtml,
   handleSecurity,
 );
-
-// ─── Error handler ────────────────────────────────────────────────────────────
 
 export const handleError = handleErrorWithSentry(
   ({ error, status }: { error: unknown; status: number }) => {
